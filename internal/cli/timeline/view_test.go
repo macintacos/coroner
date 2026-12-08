@@ -194,15 +194,25 @@ var _ = Describe("timelineLoader", func() {
 		Expect(shownSeqs(submit(m, "s", "mongod"))).To(Equal(listedSeqs(ctx, append(overlayFlags, "--source", "mongod")...)))
 	})
 
-	It("shows a tag's grammar error with its suggestion, keeping the events it showed", func(ctx SpecContext) {
-		m, _ := open(ctx).Update(tea.WindowSizeMsg{Width: 400, Height: 24})
+	It("turns down a tag that can't be one and loads its did-you-mean on tab", func(ctx SpecContext) {
+		m := open(ctx)
 		shown := shownSeqs(m)
 
-		m = submit(m, "t", "Election")
+		m, _ = m.Update(tea.KeyPressMsg{Code: 't', Text: "t"})
+		for _, r := range "Election" {
+			m, _ = m.Update(tea.KeyPressMsg{Code: r, Text: string(r)})
+		}
+		m, cmd := m.Update(tea.KeyPressMsg{Code: tea.KeyEnter})
 
-		Expect(m.View().Content).To(ContainSubstring(`tag "Election"`))
-		Expect(m.View().Content).To(ContainSubstring("Did you mean `election`?"))
+		Expect(cmd).To(BeNil())
 		Expect(shownSeqs(m)).To(Equal(shown))
+		Expect(m.View().Content).To(ContainSubstring("election"))
+
+		m, cmd = m.Update(tea.KeyPressMsg{Code: tea.KeyTab})
+		Expect(cmd).NotTo(BeNil())
+		m, _ = m.Update(cmd())
+
+		Expect(shownSeqs(m)).To(Equal(listedSeqs(ctx, "--tag", "election")))
 	})
 
 	Describe("attachments", func() {

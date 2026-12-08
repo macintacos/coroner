@@ -65,6 +65,11 @@ func (p prompt) label() string {
 	return ""
 }
 
+// filters reports whether p sets a filter, and so suggests the timeline's names.
+func (p prompt) filters() bool {
+	return p == sourcePrompt || p == tagPrompt || p == containsPrompt
+}
+
 // placeholder shows the forms a prompt takes; "" when its label says enough.
 func (p prompt) placeholder() string {
 	switch p {
@@ -83,6 +88,8 @@ type statusMessage struct {
 	text string
 	// failed marks a failure, which the next successful load clears.
 	failed bool
+	// offer is the filter tab loads in place of the one the message turned down, nil for none.
+	offer *Match
 }
 
 // loadedMsg is the result of the load numbered seq, read under match.
@@ -166,6 +173,7 @@ func New(opts Options) Model {
 	h.Styles = helpStyles()
 	input := textinput.New()
 	input.SetStyles(promptStyles())
+	input.ShowSuggestions = true
 	m := Model{
 		opts:     opts,
 		expanded: map[string]bool{},
@@ -180,7 +188,7 @@ func New(opts Options) Model {
 		styles:   s,
 	}
 
-	return m.show(opts.Snapshot, opts.Match)
+	return m.show(opts.Snapshot, opts.Match).offerMeant(opts.Match)
 }
 
 // Init asks a terminal that shows images for its cell size and then its attributes, which every
@@ -222,6 +230,7 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 
 func (m Model) keyPressed(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
 	// A message behind an open prompt has not been seen yet.
+	offer := m.status.offer
 	if m.prompt == noPrompt && m.status != (statusMessage{}) {
 		m = m.say(statusMessage{})
 	}
@@ -239,6 +248,10 @@ func (m Model) keyPressed(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
 	case overviewScreen:
 		return m.overviewKey(msg)
 	case listScreen:
+	}
+
+	if key.Matches(msg, m.keys.accept) && offer != nil {
+		return m.filter(*offer)
 	}
 
 	return m.listKey(msg)
@@ -297,9 +310,11 @@ func (m Model) listKey(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
 		return m.nextMatch()
 	case key.Matches(msg, m.keys.previousMatch):
 		return m.previousMatch()
-	case key.Matches(msg, m.keys.clearSearch) && m.search.query != "":
+	case key.Matches(msg, m.keys.clear) && m.search.query != "":
 		m.search = search{}
 		return m.render(), nil
+	case (key.Matches(msg, m.keys.clearFilters) || key.Matches(msg, m.keys.clear)) && m.pending.narrows():
+		return m.load(Match{})
 	case key.Matches(msg, m.keys.jump):
 		return m.openPrompt(jumpPrompt, "")
 	case key.Matches(msg, m.keys.link):
@@ -380,6 +395,7 @@ func (m Model) openPrompt(p prompt, value string) (tea.Model, tea.Cmd) {
 	m.input.Placeholder = p.placeholder()
 	m = m.sizeInput()
 	m.input.SetValue(value)
+	m.input.SetSuggestions(suggestions(p, value, m.snapshot))
 	m.input.CursorEnd()
 	focus := m.input.Focus()
 
@@ -397,6 +413,13 @@ func (m Model) promptKey(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
 		m.prompt = noPrompt
 		m.input.Blur()
 		return m.submit(p, m.input.Value())
+	case key.Matches(msg, m.keys.accept) && m.prompt.filters():
+		if current := m.input.CurrentSuggestion(); current != "" {
+			m.input.SetValue(current)
+			m.input.CursorEnd()
+			m.input.SetSuggestions(suggestions(m.prompt, current, m.snapshot))
+		}
+		return m, nil
 	}
 
 	return m.edit(msg)
@@ -406,7 +429,12 @@ func (m Model) promptKey(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
 func (m Model) edit(msg tea.Msg) (tea.Model, tea.Cmd) {
 	var cmd tea.Cmd
 	m = m.sizeInput()
+	before := m.input.Value()
 	m.input, cmd = m.input.Update(msg)
+	if m.prompt.filters() && m.input.Value() != before {
+		m.input.SetSuggestions(suggestions(m.prompt, m.input.Value(), m.snapshot))
+	}
+
 	return m, cmd
 }
 
@@ -422,8 +450,10 @@ func (m Model) submit(p prompt, value string) (tea.Model, tea.Cmd) {
 	switch p {
 	case sourcePrompt:
 		match.Sources = splitNames(value)
+		return m.filter(match)
 	case tagPrompt:
 		match.Tags = splitNames(value)
+		return m.filter(match)
 	case containsPrompt:
 		match.Contains = value
 		if strings.TrimSpace(value) == "" {
@@ -568,7 +598,7 @@ func (m Model) loaded(msg loadedMsg) (Model, tea.Cmd) {
 		m.status = statusMessage{}
 	}
 
-	return m.show(msg.snapshot, msg.match).readImages()
+	return m.show(msg.snapshot, msg.match).offerMeant(msg.match).readImages()
 }
 
 // show replaces what the viewer shows, keeping the cursor on its event when the snapshot still

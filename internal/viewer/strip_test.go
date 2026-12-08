@@ -88,7 +88,27 @@ func demoOverlay(names ...string) viewer.Snapshot {
 
 	snapshot.Links = demoLinks(records, inView)
 
+	snapshot.Sources, snapshot.Tags = demoNames(snapshot.Events)
+
 	return snapshot
+}
+
+// demoNames are the sources and tags events carry, latest event first and each once, as a loaded
+// snapshot carries them.
+func demoNames(events []timeline.Event) ([]string, []string) {
+	var sources, tags []string
+	for _, e := range slices.Backward(events) {
+		if e.Source != nil && !slices.Contains(sources, *e.Source) {
+			sources = append(sources, *e.Source)
+		}
+		for _, tag := range e.Tags {
+			if !slices.Contains(tags, tag) {
+				tags = append(tags, tag)
+			}
+		}
+	}
+
+	return sources, tags
 }
 
 // demoLinks are records' links from or to an event in a timeline inView, each end named as the

@@ -117,6 +117,10 @@ view were picked.
 - The strip takes 3 lines, shown when the terminal has at least 24 rows. With several
   timelines it gives each timeline a lane only while at most 8 timelines are open and the
   list keeps at least 15 rows; otherwise all timelines share one strip (§ Strip).
+- The header's line 2 counts the events and names each filter:
+  `source: a or b · tag: x and y · text: "…"`.
+- While a source, tag or text prompt is open, the key bar's line lists its matches,
+  `tab ›current · other`, the current one marked `›`.
 - The status line holds the open prompt. Otherwise it holds the newest message, which the
   next key clears.
 - The key bar's source, tag and text filter keys share one `s/t/f filter` hint. From a
@@ -281,7 +285,8 @@ view were picked.
 
 Today's keys are the viewer's in `newKeyMap()` in `internal/viewer/keys.go` and the
 picker's bubbles list keys that `Pick()` sets in `internal/viewer/picker.go`; the list's
-`/` searches and the picker's `/` filters. Later children of
+`/` searches and the picker's `/` filters. `x` clears every filter, and tab takes a
+prompt's current match or the status line's did-you-mean. Later children of
 [EXC-2050](https://linear.app/macintacos/issue/EXC-2050) add these:
 
 | Key | Where | Does | Lands in |
@@ -290,8 +295,6 @@ picker's bubbles list keys that `Pick()` sets in `internal/viewer/picker.go`; th
 | `]`, `[` | list | next, previous loud gap | [EXC-2554](https://linear.app/macintacos/issue/EXC-2554/add-keys-for-gaps-days-and-half-pages) |
 | `}`, `{` | list | next, previous day | [EXC-2554](https://linear.app/macintacos/issue/EXC-2554/add-keys-for-gaps-days-and-half-pages) |
 | `E` | list | expand or collapse every event | [EXC-2554](https://linear.app/macintacos/issue/EXC-2554/add-keys-for-gaps-days-and-half-pages) |
-| `x` | list | clear every filter | [EXC-2552](https://linear.app/macintacos/issue/EXC-2552/make-filters-visible-and-easy-to-clear) |
-| tab | prompt | accept the suggestion or did-you-mean | [EXC-2552](https://linear.app/macintacos/issue/EXC-2552/make-filters-visible-and-easy-to-clear) |
 | `o` | list | open the cursor event's attachment | [EXC-2557](https://linear.app/macintacos/issue/EXC-2557/open-attachments-from-the-viewer) |
 
 Esc on the list clears the search first, then, with no search open, every filter

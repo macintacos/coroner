@@ -80,3 +80,8 @@ func DetailLines(m Model, id string) []string {
 
 // ImageMsg is the message a read of an image attachment gives.
 type ImageMsg = imageMsg
+
+// Meant is meant, for specs to pin the rule on names alone.
+func Meant(names []string, typed string) string {
+	return meant(names, typed)
+}

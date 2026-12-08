@@ -3,14 +3,15 @@ package viewer
 import "charm.land/bubbles/v2/key"
 
 type keyMap struct {
-	up, down, pageUp, pageDown, top, bottom       key.Binding
-	expand, source, tag, contains, jump           key.Binding
-	search, nextMatch, previousMatch, clearSearch key.Binding
-	link, back                                    key.Binding
-	strip                                         key.Binding
-	overview                                      key.Binding
-	refresh, help, submit, cancel, quit           key.Binding
-	interrupt                                     key.Binding
+	up, down, pageUp, pageDown, top, bottom key.Binding
+	expand, source, tag, contains, jump     key.Binding
+	search, nextMatch, previousMatch, clear key.Binding
+	clearFilters                            key.Binding
+	link, back, accept                      key.Binding
+	strip                                   key.Binding
+	overview                                key.Binding
+	refresh, help, submit, cancel, quit     key.Binding
+	interrupt                               key.Binding
 }
 
 func newKeyMap() keyMap {
@@ -29,9 +30,11 @@ func newKeyMap() keyMap {
 		search:        key.NewBinding(key.WithKeys("/"), key.WithHelp("/", "search")),
 		nextMatch:     key.NewBinding(key.WithKeys("n"), key.WithHelp("n", "next match")),
 		previousMatch: key.NewBinding(key.WithKeys("N"), key.WithHelp("N", "prev match")),
-		clearSearch:   key.NewBinding(key.WithKeys("esc"), key.WithHelp("esc", "clear search")),
+		clear:         key.NewBinding(key.WithKeys("esc"), key.WithHelp("esc", "clear")),
+		clearFilters:  key.NewBinding(key.WithKeys("x"), key.WithHelp("x", "clear filters")),
 		link:          key.NewBinding(key.WithKeys("l"), key.WithHelp("l", "link")),
 		back:          key.NewBinding(key.WithKeys("backspace"), key.WithHelp("bksp", "back")),
+		accept:        key.NewBinding(key.WithKeys("tab"), key.WithHelp("tab", "accept")),
 		strip:         key.NewBinding(key.WithKeys("b"), key.WithHelp("b", "strip")),
 		overview:      key.NewBinding(key.WithKeys("i"), key.WithHelp("i", "overview")),
 		refresh:       key.NewBinding(key.WithKeys("r"), key.WithHelp("r", "refresh")),
@@ -75,8 +78,8 @@ func (k keyMap) FullHelp() [][]key.Binding {
 
 	return [][]key.Binding{
 		{up, down, k.pageUp, k.pageDown, k.top, k.bottom},
-		{k.expand, k.overview, jump, k.search, k.nextMatch, k.previousMatch, k.clearSearch, link, back, k.strip, k.refresh},
-		{source, tag, contains},
+		{k.expand, k.overview, jump, k.search, k.nextMatch, k.previousMatch, k.clear, link, back, k.strip, k.refresh},
+		{source, tag, contains, k.clearFilters},
 		{k.help, k.cancel, k.quit, k.interrupt},
 	}
 }

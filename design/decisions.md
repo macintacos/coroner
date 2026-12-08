@@ -37,9 +37,6 @@ Open items first, then the log, newest first.
   control's key on the control, hides the hints behind a setting and on touch screens.
 - **Strip under a filter.** The strip under a filter still labels the matches' silences,
   which the list no longer shows; whether it should follow the list is undecided.
-- **Filters ([EXC-2552](https://linear.app/macintacos/issue/EXC-2552)).** The filter
-  prompts suggest values and take tab to accept one, the header names each filter as
-  `source: slack` and `tag: db`, and `x` clears them all.
 - **Movement keys ([EXC-2554](https://linear.app/macintacos/issue/EXC-2554)).**
   `newKeyMap()` in `internal/viewer/keys.go` gains ctrl+d, ctrl+u, `]`, `[`, `}`, `{` and
   `E`, and the key bar shows the keys of the mode you're in.
@@ -115,6 +112,36 @@ The conventions are in `patterns.md` § [Screen](patterns.md#screen) and §
   `openCommand` quotes, and quotes the placeholder as `'<text>'`. Chosen over a bare
   `<text>`, which a shell reads as a redirection, and over the current timeline, which may
   not be the one on screen.
+
+## 2026-12-08: filters
+
+Settled while making the viewer's filters visible and easy to clear
+([EXC-2552](https://linear.app/macintacos/issue/EXC-2552/make-filters-visible-and-easy-to-clear)).
+The conventions are in [`patterns.md`](patterns.md#terminal-viewer).
+
+- **Did-you-mean:** on the status line, one line within 60 columns, as
+  `no event is tagged "root" · tab → cause:root` or
+  `"Election" isn't a valid tag · tab → election`, and tab on the list applies it. Chosen
+  over keeping the prompt open, which would check the name against events loaded before
+  the filter changed.
+- **Header:** `3 events · source: a or b · tag: x and y · text: "…"`. Chosen over the
+  prose `3 events from … tagged …`.
+- **Matches row:** on the key bar's line while a filter prompt is open,
+  `tab ›current · other · …   ↑/↓ cycle • enter apply • esc close`. It shows at most 5
+  matches in a window holding the current one, cut whole at the width. The keys drop whole
+  when they do not fit. The current match is marked `›` with no colour. Chosen over an
+  extra footer line, which moves the list as you type; over the event form's
+  `💡 Suggestions:` label, which costs 16 cells at 60 columns; and over colour or reverse
+  video, which `NO_COLOR` would lose.
+- **No `x` hint in the key bar:** the 80-column bar has no room; `?` and the empty state,
+  `No events match. x clears the filter; s, t or f change it.`, name it. The empty state
+  is chosen over `Press s, t or f to change the filter.`, which hid `x`.
+- **esc's help reads `clear`:** chosen over `clear search, then filters`, which pushed the
+  full help past 80 columns. tab stays out of the full help for the same reason; the
+  matches row and the status line name it where it applies.
+- **Suggestions:** the timeline's own names only, the latest first, and `f` suggests both
+  sources and tags. Chosen over names from every timeline in the database.
+- **Errors:** a filter error fits one line; other failures still wrap.
 
 ## 2026-12-08: picker
 

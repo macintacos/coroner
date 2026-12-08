@@ -315,6 +315,8 @@ func keyPress(name string) tea.KeyPressMsg {
 		return tea.KeyPressMsg{Code: tea.KeyBackspace}
 	case "esc":
 		return tea.KeyPressMsg{Code: tea.KeyEscape}
+	case "tab":
+		return tea.KeyPressMsg{Code: tea.KeyTab}
 	case "down":
 		return tea.KeyPressMsg{Code: tea.KeyDown}
 	case "pgup":
@@ -415,6 +417,10 @@ var _ = Describe("the viewer", func() {
 		}),
 		Entry("the whole event expanded", func(l *loader) tea.Model {
 			m, _ := press(open(detailed(), viewer.Match{}, l), "enter")
+			return m
+		}),
+		Entry("an open filter prompt's matches", func(l *loader) tea.Model {
+			m, _ := press(open(demo(), viewer.Match{}, l), "t", "c", "a", "u")
 			return m
 		}),
 		Entry("an expanded event's links", func(l *loader) tea.Model {
@@ -619,7 +625,26 @@ var _ = Describe("the viewer", func() {
 			m = settle(m, cmd)
 			m, _ = press(m, "t")
 			m, cmd = press(typeText(m, "election"), "enter")
-			matchGolden("filtered", screen(settle(m, cmd)))
+			shown := screen(settle(m, cmd))
+
+			Expect(strings.Split(shown, "\n")[1]).To(HavePrefix("3 events · source: mongod or slack · tag: election · "))
+			matchGolden("filtered", shown)
+		})
+
+		It("names the filters within 60 by 20", func() {
+			m := resize(open(fixture(), viewer.Match{}, l), 60, 20)
+			m, _ = press(m, "s")
+			m, cmd := press(typeText(m, "mongod"), "enter")
+			m = settle(m, cmd)
+			m, _ = press(m, "t")
+			m, cmd = press(typeText(m, "election"), "enter")
+			lines := strings.Split(screen(settle(m, cmd)), "\n")
+
+			Expect(lines).To(HaveLen(20))
+			for _, line := range lines {
+				Expect(lipgloss.Width(line)).To(BeNumerically("<=", 60))
+			}
+			Expect(lines[1]).To(And(ContainSubstring("source:"), ContainSubstring("tag:")))
 		})
 
 		It("says how to add the first event when the timeline has none", func() {
@@ -1279,6 +1304,48 @@ var _ = Describe("the viewer", func() {
 		})
 	})
 
+	Describe("clearing filters", func() {
+		filtered := viewer.Match{Sources: []string{"mongod"}, Tags: []string{"election"}}
+
+		It("clears every filter on x, keeping the cursor on its event", func() {
+			kept := fixture()
+			kept.Events = kept.Events[2:4]
+			m, _ := press(open(kept, filtered, l), "down")
+			Expect(cursorLine(m)).To(ContainSubstring("#3"))
+			m, cmd := press(m, "x")
+			m = settle(m, cmd)
+
+			Expect(l.matches).To(HaveExactElements(viewer.Match{}))
+			Expect(strings.Split(screen(m), "\n")[1]).To(HavePrefix("5 events"))
+			Expect(cursorLine(m)).To(ContainSubstring("#3"))
+		})
+
+		It("clears every filter on esc once no search is open", func() {
+			_, cmd := press(open(fixture(), filtered, l), "esc")
+			cmd()
+
+			Expect(l.matches).To(HaveExactElements(viewer.Match{}))
+		})
+
+		It("clears the search before the filters on esc", func() {
+			m, _ := press(open(fixture(), filtered, l), "/")
+			m, _ = press(typeText(m, "primary"), "enter")
+			m, cmd := press(m, "esc")
+			Expect(cmd).To(BeNil())
+			Expect(l.matches).To(BeEmpty())
+
+			_, cmd = press(m, "esc")
+			cmd()
+			Expect(l.matches).To(HaveExactElements(viewer.Match{}))
+		})
+
+		It("does nothing on x with no filter", func() {
+			_, cmd := press(open(fixture(), viewer.Match{}, l), "x")
+
+			Expect(cmd).To(BeNil())
+		})
+	})
+
 	Describe("loading", func() {
 		It("builds a filter on the one still loading", func() {
 			m, _ := press(open(fixture(), viewer.Match{}, l), "s")
@@ -1299,19 +1366,19 @@ var _ = Describe("the viewer", func() {
 			m, _ = m.Update(newer)
 			m, _ = m.Update(older)
 
-			Expect(screen(m)).To(ContainSubstring("from mongod, tagged election"))
+			Expect(screen(m)).To(ContainSubstring("source: mongod · tag: election"))
 		})
 
 		It("builds the next filter on the events showing when a load fails", func() {
-			l.err = errors.New(`source "Mongod" is not valid`)
+			l.err = errors.New("the database is busy")
 			m, _ := press(open(fixture(), viewer.Match{}, l), "s")
-			m, cmd := press(typeText(m, "Mongod"), "enter")
+			m, cmd := press(typeText(m, "mongod"), "enter")
 			m = settle(m, cmd)
 			m, _ = press(m, "t")
 			_, cmd = press(typeText(m, "election"), "enter")
 			cmd()
 
-			Expect(l.matches).To(HaveExactElements(HaveField("Sources", ConsistOf("Mongod")), Equal(viewer.Match{Tags: []string{"election"}})))
+			Expect(l.matches).To(HaveExactElements(HaveField("Sources", ConsistOf("mongod")), Equal(viewer.Match{Tags: []string{"election"}})))
 		})
 
 		It("keeps the cursor where it moved while a load was running", func() {
@@ -1779,4 +1846,149 @@ var _ = Describe("the viewer", func() {
 			Expect(l.matches).To(HaveExactElements(HaveField("Contains", "q")))
 		})
 	})
+})
+
+var _ = Describe("filter suggestions", func() {
+	var l *loader
+	BeforeEach(func() { l = &loader{next: demo()} })
+
+	keyBar := func(m tea.Model) string {
+		shown := lines(m)
+		return shown[len(shown)-1]
+	}
+
+	// current is the suggestion the matches row marks as the one tab takes.
+	current := func(m tea.Model) string {
+		GinkgoHelper()
+		found := regexp.MustCompile(`›(\S+)`).FindStringSubmatch(keyBar(m))
+		Expect(found).NotTo(BeNil())
+		return found[1]
+	}
+
+	It("suggests the timeline's tags that start with what t is given", func() {
+		m, _ := press(open(demo(), viewer.Match{}, l), "t", "c", "a", "u")
+		Expect(keyBar(m)).To(SatisfyAll(ContainSubstring("cause:root"), ContainSubstring("cause:contributing")))
+	})
+
+	It("takes the suggestion on tab, in its own case", func() {
+		m, _ := press(open(demo(), viewer.Match{}, l), "t", "C", "A", "U")
+		want := current(m)
+		m, cmd := press(m, "tab", "enter")
+		settle(m, cmd)
+		Expect(l.matches).To(HaveExactElements(HaveField("Tags", []string{want})))
+	})
+
+	It("suggests after the last comma, leaving out names already listed", func() {
+		m, _ := press(open(demo(), viewer.Match{}, l), "t", "c", "a", "u", "s", "e", ":", "r", "o", "o", "t", ",", " ", "c", "a", "u")
+		Expect(current(m)).To(Equal("cause:contributing"))
+		m, cmd := press(m, "tab", "enter")
+		settle(m, cmd)
+		Expect(l.matches).To(HaveExactElements(HaveField("Tags", []string{"cause:root", "cause:contributing"})))
+	})
+
+	It("suggests sources at s and sources and tags at f", func() {
+		source := *demo().Events[0].Source
+		m, _ := press(open(demo(), viewer.Match{}, l), "s", source[:1])
+		Expect(keyBar(m)).To(ContainSubstring(source))
+
+		m, _ = press(open(demo(), viewer.Match{}, l), "f", source[:1])
+		Expect(keyBar(m)).To(ContainSubstring(source))
+		m, _ = press(open(demo(), viewer.Match{}, l), "f", "c", "a", "u")
+		Expect(keyBar(m)).To(ContainSubstring("cause:root"))
+	})
+
+	It("shows the matches under the prompt", func() {
+		m, _ := press(open(demo(), viewer.Match{}, l), "t", "c", "a", "u")
+		matchGolden("filter-prompt", screen(m))
+	})
+})
+
+var _ = Describe("did-you-mean", func() {
+	var l *loader
+	BeforeEach(func() { l = &loader{next: demo()} })
+
+	// statusLine is the line above the key bar.
+	statusLine := func(m tea.Model) string {
+		shown := lines(m)
+		return shown[len(shown)-2]
+	}
+
+	tagRoot := func(m tea.Model) tea.Model {
+		GinkgoHelper()
+		m, _ = press(m, "t")
+		m, cmd := press(typeText(m, "root"), "enter")
+		return settle(m, cmd)
+	}
+
+	It("offers the timeline's tag a missing one is part of, and loads it on tab", func() {
+		m := tagRoot(open(demo(), viewer.Match{}, l))
+		Expect(statusLine(m)).To(SatisfyAll(ContainSubstring("tab"), ContainSubstring("cause:root")))
+
+		m, cmd := press(m, "tab")
+		settle(m, cmd)
+		Expect(l.matches[len(l.matches)-1].Tags).To(Equal([]string{"cause:root"}))
+	})
+
+	It("offers the repaired name for one that can't be a tag, on one line at 80 columns, without loading", func() {
+		m, _ := press(open(fixture(), viewer.Match{}, l), "t")
+		m, cmd := press(typeText(m, "Election"), "enter")
+		Expect(cmd).To(BeNil())
+		Expect(l.matches).To(BeEmpty())
+
+		shown := lines(m)
+		Expect(shown).To(HaveLen(20))
+		Expect(statusLine(m)).To(SatisfyAll(ContainSubstring(`"Election"`), ContainSubstring("election")))
+		Expect(shown[len(shown)-1]).To(ContainSubstring("q quit"))
+
+		m, cmd = press(m, "tab")
+		settle(m, cmd)
+		Expect(l.matches).To(HaveExactElements(viewer.Match{Tags: []string{"election"}}))
+	})
+
+	It("keeps the rest of the filter when tab loads the did-you-mean", func() {
+		m := tagRoot(open(demo(), viewer.Match{Contains: "checkout"}, l))
+		m, cmd := press(m, "tab")
+		settle(m, cmd)
+		Expect(l.matches[len(l.matches)-1]).To(Equal(viewer.Match{Tags: []string{"cause:root"}, Contains: "checkout"}))
+	})
+
+	It("drops the did-you-mean at the next key", func() {
+		m := tagRoot(open(demo(), viewer.Match{}, l))
+		loads := len(l.matches)
+		_, cmd := press(m, "k", "tab")
+		Expect(cmd).To(BeNil())
+		Expect(l.matches).To(HaveLen(loads))
+	})
+
+	It("offers nothing for a name several of the timeline's names share a part with", func() {
+		m, _ := press(open(demo(), viewer.Match{}, l), "t")
+		m, cmd := press(typeText(m, "phase"), "enter")
+		m = settle(m, cmd)
+		loads := len(l.matches)
+		_, cmd = press(m, "tab")
+		Expect(cmd).To(BeNil())
+		Expect(l.matches).To(HaveLen(loads))
+	})
+
+	It("fits a did-you-mean in one line at 60 columns", func() {
+		m := tagRoot(resize(open(demo(), viewer.Match{}, l), 60, 20))
+		shown := lines(m)
+		Expect(shown).To(HaveLen(20))
+		Expect(statusLine(m)).To(ContainSubstring("cause:root"))
+		for _, line := range shown {
+			Expect(lipgloss.Width(line)).To(BeNumerically("<=", 60))
+		}
+	})
+
+	DescribeTable("the name meant by one typed",
+		func(typed, want string) {
+			names := []string{"cause:root", "cause:contributing", "phase:detect", "phase:mitigate", "db-ledger-2/postgres"}
+			Expect(viewer.Meant(names, typed)).To(Equal(want))
+		},
+		Entry("the same name in another case", "CAUSE:Root", "cause:root"),
+		Entry("the one name with it as a part", "root", "cause:root"),
+		Entry("a part after a slash", "postgres", "db-ledger-2/postgres"),
+		Entry("a part several names share", "phase", ""),
+		Entry("no name with it as a part", "roo", ""),
+	)
 })

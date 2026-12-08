@@ -92,7 +92,7 @@ func (m Model) bodyLines() ([]string, []block) {
 // columns, and '<text>' is quoted because a bare <text> is a shell redirection.
 func (m Model) emptyLines() []string {
 	if m.match.narrows() {
-		return []string{indent + "No events match. Press s, t or f to change the filter."}
+		return []string{indent + "No events match. x clears the filter; s, t or f change it."}
 	}
 
 	return []string{
