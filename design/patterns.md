@@ -158,38 +158,42 @@ view were picked.
 
 ### Rows
 
-- Each event takes one line: the gutter, the time, the text, then the source and
-  fixed-width badges: `▌n` evidence, `│n` comment, `▣n` file, `⇄n` link, then the event's
-  `#seq`.
-- [EXC-2561](https://linear.app/macintacos/issue/EXC-2561/give-the-viewer-icons-and-pills)
-  turns each badge into an icon and a count, and the source and the `cause:` tag into
-  pills.
+- Each event takes one line: the gutter, the time, the text, its `cause:` tags as pills,
+  then the source pill and the badges, then the event's `#seq`.
+- A badge is an icon and a count, `🧾n` evidence, `💬n` comment, `📎n` attachment and
+  `🔀n` link, a kind with none left out. Badges take no colour.
 - The time takes at most 9 cells. `~` marks an approximate time, and a day-precision event
   reads `all day`. Milliseconds and an event's own offset move to the detail's meta line.
-- The source column is as wide as the widest source, up to a quarter of the width less 8
-  cells: 7 at 60 columns, 12 at 80 and 22 at 120.
+- The source column is as wide as the widest source pill, up to a quarter of the width
+  less 8 cells plus the pill's 5, and never so wide that the text gets fewer than half the
+  window's cells. It drops below 60 columns, or when it would hold fewer than 5 cells of
+  name. With a 28-cell source and three badge kinds, the source drops at 60 columns, holds
+  5 cells of name at 80 and takes its 27-cell cap at 120, and the text gets 31, 40 and 63
+  cells.
 - Columns are measured over every event of the timelines, whatever a filter keeps, so a
   filter never moves them.
-- Below 60 columns a row drops its source. A row whose text would get fewer than 25 cells
-  drops its source, then its badges, before its text shrinks.
+- A row whose text would get fewer than 25 cells drops its badges before its text shrinks.
 - An interval's length reads `↦1h36m`, before its text.
-- An event's `cause:` tag shows on its row. Its other tags show in the detail.
+- An event's `cause:` tags show as pills after its text, cut to half the text cell, so
+  every row's text starts in the same column. Its other tags show in the detail.
 - The gutter's second cell holds `◆` on a row the search matches, and is blank otherwise.
 
 ### Detail
 
 - Enter opens the event under its row: the full text wrapped, a meta line, the tags with
-  `cause:` and `phase:` first, the links, then each annotation under its own head,
-  `kind · source · author`, then each attachment as `▣ name · size`.
-- The meta line holds the source · added by author · URL · end time and length · seq · the
-  exact time with milliseconds and own offset, where the event has them.
+  `cause:` and `phase:` first, as pills, the links, then each annotation under its own
+  head, `🧾 evidence  [📡 source]  👤 author`, then each attachment as `📎 name · size`.
+- The meta line holds the source pill, `👤 author`, `🔗 URL`, the end time and length, the
+  seq and the exact time with milliseconds and own offset, where the event has them,
+  separated by two spaces.
 - The meta line and the tags pack whole items to the width. An item wider than the line
   splits on its own and ends its line.
 - A comment wraps. Evidence keeps its lines and indentation, and a line cut at the edge
   ends in `…→`, so nothing is lost silently.
-- Each link takes one line after the tags: its relation padded to 13 cells, as
-  `≡ same as`, then the far event as its timeline's [short name](#several-timelines) and
-  `#seq`, then that event's text, cut with `…` at the edge. When the event has several
+- Each link takes one line after the tags: one pill holding its relation and the far event
+  as its timeline's [short name](#several-timelines) and `#seq`, as
+  `🔀 ≡ same as ledger-db#16`, padded to the widest of the event's link pills, then two
+  spaces and that event's text, cut with `…` at the edge. When the event has several
   links, each line starts with its number.
 - A comment's head and text read in italic; evidence stays roman.
 
@@ -243,11 +247,13 @@ view were picked.
 - Rules, bars and marks each measure one cell in `lipgloss.Width`, and come from the
   blocks the viewer already draws: box drawing, block elements, geometric shapes and
   arrows. The punctuation and symbols `·`, `•`, `›` and `≡` qualify too.
-- Icons follow the forms: a Nerd Font glyph where coroner can tell the terminal draws it,
-  otherwise the emoji
-  ([EXC-2561](https://linear.app/macintacos/issue/EXC-2561/give-the-viewer-icons-and-pills),
-  [EXC-2562](https://linear.app/macintacos/issue/EXC-2562/show-nerd-font-glyphs-where-the-terminal-has-them)).
-- A column of icons takes its width from the set in use.
+- Icons come from the one table in `internal/icons` the forms read too
+  ([`tokens.md`](tokens.md#icons)): a Nerd Font glyph where coroner can tell the terminal
+  draws it, otherwise the emoji. Until
+  [EXC-2562](https://linear.app/macintacos/issue/EXC-2562/show-nerd-font-glyphs-where-the-terminal-has-them)
+  lands, the viewer always draws emoji.
+- A column of icons takes its width from the set in use: the badge column is as wide as
+  the badges it renders.
 
 ### Pills
 
@@ -283,6 +289,7 @@ view were picked.
   `event list` prints them: `\t`, `\n`, `\r`, `\xNN` for other C0 controls and DEL, and
   `\uNNNN` for C1. Line breaks and tabs are the exception, since the detail keeps
   evidence's line breaks and indentation.
+- A pill shows its source, tag or link target the same way, inside the chip.
 
 ### Keys
 

@@ -41,17 +41,18 @@
    its main screen, and an image sent there never shows on the alternate one. An image
    attachment's bytes are read through `Options.Image` in a command, one at a time across
    every expanded event, never while rendering, and the viewer decodes them for its own
-   protocol in that command. An attachment that cannot be read or shown is its
-   `▣ name · size` line, never an error. Only `internal/graphics` decides which terminals
-   and which attachments show images; `Terminal` turns them off without color, so a caller
-   never repeats that rule.
+   protocol in that command. An attachment that cannot be read or shown is its line, the
+   attachment icon and `name · size`, never an error. Only `internal/graphics` decides
+   which terminals and which attachments show images; `Terminal` turns them off without
+   color, so a caller never repeats that rule.
 7. **Stored text is shown, never sent:** every stored free-text string — event and
    annotation text, URLs, authors, timeline titles, refs, attachment filenames — reaches
    the screen through `printable`, `oneLine` or `graphics.Caption.String()`, which show
    controls and escape sequences as Go escapes (`\x1b`, `\u009b`) through
    `graphics.Visible`, the mapping `clikit.WriteEscaped` uses too. Never write one
-   unescaped. Timeline names, source names and tags are grammar-checked and need no
-   escaping.
+   unescaped. Timeline names, source names and tags are grammar-checked, yet a pill still
+   shows its text through `oneLine`, so sources, tags and link targets reach the screen
+   escaped too.
 8. **The detail wraps once per width:** `detailCache` holds expanded events' and
    annotations' wrapped lines, rebuilt when the snapshot or the width changes. Never wrap
    in `View()` or on a cursor move. The overview's lines are rebuilt in `render()` only,
@@ -63,3 +64,7 @@
    is the only place a link's relation and its target's short name become text. The detail
    and the status line name a link through it, except the status line for a target whose
    timeline is not open, which names it in full, as `-t` takes it.
+10. **Icons come from `internal/icons`:** the viewer draws every icon through
+    `Options.Icons`, the `icons.Set` its caller picks, never a literal emoji or glyph. It
+    draws a pill only through `pill` in `internal/viewer/render.go`, in reverse video of
+    the default colours, never a colour slot as its ground.
