@@ -73,12 +73,12 @@ var _ = Describe("Links", func() {
 			name string
 			seq  int64
 		}
-		ts := map[string]timeline.Timeline{}
+		timelines := map[string]timeline.Timeline{}
 		events := map[ref]timeline.Event{}
 		for i, name := range []string{"a", "b", "c"} {
 			t := timeline.Timeline{ID: uuid(30 + i), Name: name, Refs: []string{}, CreatedAt: created, UpdatedAt: created}
 			Expect(s.CreateTimeline(ctx, t)).To(Succeed())
-			ts[name] = t
+			timelines[name] = t
 			for seq := range int64(2) {
 				r := ref{name, seq + 1}
 				e := newEvent(40+i*2+int(r.seq), t, fmt.Sprintf("%s#%d happened", name, r.seq))
@@ -88,7 +88,7 @@ var _ = Describe("Links", func() {
 		}
 		end := func(r ref) timeline.LinkEnd {
 			e := events[r]
-			return timeline.LinkEnd{EventID: e.ID, TimelineID: ts[r.name].ID, TimelineName: r.name, Seq: r.seq, Text: e.Text}
+			return timeline.LinkEnd{EventID: e.ID, TimelineID: timelines[r.name].ID, TimelineName: r.name, Seq: r.seq, Text: e.Text}
 		}
 		var want []timeline.LinkEnds
 		for i, l := range []struct {
@@ -109,7 +109,7 @@ var _ = Describe("Links", func() {
 			var got []timeline.LinkEnds
 			Expect(s.Read(ctx, func(tx *store.Tx) error {
 				var err error
-				got, err = tx.TimelineLinkEnds(ctx, ts[name].ID)
+				got, err = tx.TimelineLinkEnds(ctx, timelines[name].ID)
 				return err
 			})).To(Succeed())
 			return got
