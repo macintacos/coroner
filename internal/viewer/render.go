@@ -9,6 +9,7 @@ import (
 	"github.com/charmbracelet/x/ansi"
 
 	"github.com/macintacos/coroner/internal/graphics"
+	"github.com/macintacos/coroner/internal/icons"
 	"github.com/macintacos/coroner/internal/timetext"
 )
 
@@ -24,7 +25,7 @@ const (
 )
 
 type styles struct {
-	gap, evidence, comment, selected, searchMatch lipgloss.Style
+	gap, evidence, comment, selected, searchMatch, pill lipgloss.Style
 	// timelineStyles are an overlay's timeline colors, taken in the order the timelines were selected
 	// and wrapping after the last.
 	timelineStyles []lipgloss.Style
@@ -50,7 +51,50 @@ func newStyles() styles {
 		comment:        s.Italic(true),
 		selected:       s.Reverse(true),
 		searchMatch:    s.Underline(true),
+		pill:           s.Reverse(true),
 	}
+}
+
+// pillCells is what a pill takes besides its text: with emoji, a cell of padding, the two-cell
+// icon and a space before the text and a cell after it; with glyphs, a cap, the one-cell icon and
+// a space before and a space and a cap after. Both sets draw a pill as wide.
+const pillCells = 5
+
+// paint is a row's two styles: words, and the chips of its pills. On the cursor row the words are
+// reverse video and the chips normal video, so a pill still reads as a chip; elsewhere the reverse.
+type paint struct{ words, chip lipgloss.Style }
+
+func (m Model) paint(selected bool) paint {
+	if selected {
+		return paint{words: m.styles.selected}
+	}
+
+	return paint{chip: m.styles.pill}
+}
+
+// spaces are n spaces in p's words, so the cursor row's padding stays reversed.
+func (p paint) spaces(n int) string {
+	return p.words.Render(strings.Repeat(" ", max(n, 0)))
+}
+
+func (m Model) icon(k icons.Kind) string {
+	return m.opts.Icons.Icon(k)
+}
+
+// pill is text, shown through oneLine and cut with … so the pill is at most width cells, in a chip
+// after k's icon; "" when text is.
+func (m Model) pill(k icons.Kind, text string, width int, p paint) string {
+	if text == "" {
+		return ""
+	}
+
+	text = ansi.Truncate(oneLine(text), max(width-pillCells, 0), "…")
+	left, right := m.opts.Icons.Caps()
+	if left == "" {
+		return p.chip.Render(" " + m.icon(k) + " " + text + " ")
+	}
+
+	return p.words.Render(left) + p.chip.Render(m.icon(k)+" "+text+" ") + p.words.Render(right)
 }
 
 // block is where an event's lines sit in the event list: the lines above it, its row and its

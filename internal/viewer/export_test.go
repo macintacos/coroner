@@ -13,7 +13,7 @@ import (
 // where each is set, and how many fields styles has, so a spec can tell when Styles misses one.
 func Styles() (map[string]lipgloss.Style, int) {
 	s := newStyles()
-	all := map[string]lipgloss.Style{"gap": s.gap, "evidence": s.evidence, "comment": s.comment, "selected": s.selected, "match": s.searchMatch}
+	all := map[string]lipgloss.Style{"gap": s.gap, "evidence": s.evidence, "comment": s.comment, "selected": s.selected, "match": s.searchMatch, "pill": s.pill}
 	for i, t := range s.timelineStyles {
 		all["timelineStyles["+strconv.Itoa(i)+"]"] = t
 	}

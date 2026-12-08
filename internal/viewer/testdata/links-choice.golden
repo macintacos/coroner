@@ -1,20 +1,20 @@
 2 timelines                                            times in America/New_York
 68 events · Mon Nov 16 → Tue Nov 24 · INC-7314 · PD-88412 · +3 refs · 5 timelin…
   ── Mon 2026-11-16 ────────────────────────────────────────────────────────────
-  ledger-db   10:02:11 cause:contributing pgbouncer-…  pgbouncer-l… ▣1 ⇄2     #1
+  ledger-db   10:02:11 pgbouncer-ledger d…  🔖 cause:contribu…   📎1 🔀2      #1
   ── Tue 2026-11-17 ────────────────────────────────────────────────────────────
-  checkout    all day  cause:contributing Marketing …  slack        │1       #43
+  checkout    all day  Marketing schedule…  🔖 cause:contribu…   💬1         #43
   ── Thu 2026-11-19 · 3d00h · nothing recorded ─────────────────────────────────
-  checkout    10:05:12 cause:root ledger-service v4.…  argocd       ⇄1       #44
-  ledger-db  ~10:06:00 ↦8h54m tax_adjustments grows …  db-ledger-1…           #2
-  checkout    19:00:04 cause:contributing Braze: Ear…  braze        ▌1 ⇄1    #39
-› checkout    19:03    Checkout traffic ramps to 3.1…  grafana      ▣1 ⇄2    #40
+  checkout    10:05:12 ledger-service v4.12.0 …  🔖 cause:root   🔀1         #44
+  ledger-db  ~10:06:00 ↦8h54m tax_adjustments grows ~1.1M rows…               #2
+  checkout    19:00:04 Braze: Early Acces…  🔖 cause:contribu…   🧾1 🔀1     #39
+› checkout    19:03    Checkout traffic ramps to 3.1x baseline…  📎1 🔀2     #40
     Checkout traffic ramps to 3.1x baseline (1,840 req/s)                       
     grafana · added by lena · #40 · 2026-11-19 19:03 EST                        
     phase:precursor  symptom  traffic                                           
     1 ⇠ led from    customer-impact#2  Email blast sent: 2.4M recipients        
     2 ⇢ led to      ledger-db#4  db-ledger-1 CPU crosses 90%                    
     ▣ traffic-rps.png · 41 KB                                                   
-  checkout    19:04:30 Monitor warning: checkout-api…  datadog      │1       #42
+  checkout    19:04:30 Monitor warning: checkout-api 5xx rate …  💬1         #42
 Follow link: its number in the detail                                           
 enter expand • s/t/f filter • / search • @ jump • l link • ? keys • q quit

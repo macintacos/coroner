@@ -1,10 +1,10 @@
 mongo-outage  Primary election storm                   times in America/New_York
 3 events · source: mongod or slack · tag: election · Thu Sep 10 → Fri Sep 11 · …
   ── Thu 2026-09-10 ────────────────────────────────────────────────────────────
-›  23:14:07 Primary stepped down                                 mongod ▌1 │1 #2
+›  23:14:07 Primary stepped down                           📡 mongod  🧾1 💬1 #2
   ── Fri 2026-09-11 ────────────────────────────────────────────────────────────
-  ~00:01    Pager fires for db-2                                 slack        #1
-   00:10    ↦30m Replica lag above 30s                           mongod       #4
+  ~00:01    Pager fires for db-2                           📡 slack           #1
+   00:10    ↦30m Replica lag above 30s                     📡 mongod          #4
                                                                                 
                                                                                 
                                                                                 

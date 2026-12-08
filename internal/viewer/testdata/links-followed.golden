@@ -4,7 +4,7 @@
     │ 19:03.                                                                    
     │ comment · priya                                                           
     │ Confirmed on db-ledger-1 too (replica now): same plan.                    
-› ledger-db   20:18:30 cause:root pg_stat_statements…  db-ledger-2… ▌1 ⇄1    #16
+› ledger-db   20:18:30 pg_stat_statements on d…  🔖 cause:root   🧾1 🔀1     #16
     pg_stat_statements on db-ledger-2: the tax_adjustments lookup is 71% of     
     total time                                                                  
     db-ledger-2/postgres · added by deshawn · #16 · 2026-11-19 20:18:30 EST     

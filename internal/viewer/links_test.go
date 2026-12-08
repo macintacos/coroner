@@ -83,11 +83,11 @@ var _ = Describe("links between events", func() {
 		l = &loader{next: fixture()}
 	})
 
-	It("shows #22's link as ≡ same as ledger-db#16 with its text, under its tags, and counts it ⇄1 on its row", func() {
+	It("shows #22's link as ≡ same as ledger-db#16 with its text, under its tags, and counts it 🔀1 on its row", func() {
 		m := expand22(open(demoOverlay("inc-7314-checkout"), viewer.Match{}, l))
 
 		matchGolden("links", screen(m))
-		Expect(cursorLine(m)).To(ContainSubstring("⇄1"))
+		Expect(cursorLine(m)).To(ContainSubstring("🔀1"))
 		lines := strings.Split(screen(m), "\n")
 		i := slices.IndexFunc(lines, func(line string) bool { return strings.Contains(line, "cause:root  phase:triage  db  query") })
 		Expect(i).To(BeNumerically(">=", 0))
@@ -99,7 +99,7 @@ var _ = Describe("links between events", func() {
 
 		Expect(screen(m)).To(ContainSubstring("≡ same as     ledger-db#16  pg_stat_statements on db-ledger-2"))
 		Expect(cursorLine(m)).To(ContainSubstring("#22"))
-		Expect(cursorLine(m)).To(ContainSubstring("⇄1"))
+		Expect(cursorLine(m)).To(ContainSubstring("🔀1"))
 	})
 
 	DescribeTable("reads each kind of link from either end",

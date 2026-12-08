@@ -18,6 +18,7 @@ import (
 
 	"github.com/macintacos/coroner/internal/cli/clikit"
 	"github.com/macintacos/coroner/internal/graphics"
+	"github.com/macintacos/coroner/internal/icons"
 	"github.com/macintacos/coroner/internal/store"
 	"github.com/macintacos/coroner/internal/timeline"
 	"github.com/macintacos/coroner/internal/viewer"
@@ -116,6 +117,7 @@ func openViewer(ctx context.Context, app clikit.App, inv clikit.Invocation, z cl
 	opts := viewer.Options{
 		Snapshot:  snapshot,
 		Match:     match,
+		Icons:     icons.Emoji,
 		Load:      Loader(ctx, OpenLoggingTo(app.OpenStoreReadOnly, logger), inv.Cfg.DBPath, clikit.TimelineIDs(snapshot.Timelines)),
 		Image:     BlobReader(app.ReadFile, inv.Cfg.DBPath),
 		Log:       logger,

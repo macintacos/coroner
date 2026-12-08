@@ -1,7 +1,7 @@
 mongo-outage  Primary election storm                   times in America/New_York
 5 events · Thu Sep 10 → Sat Sep 12 · 1 timeline annotation (i)
   ── Thu 2026-09-10 ────────────────────────────────────────────────────────────
-›  23:14:07 Primary stepped down                              mongod ▌1 │1 ▣2 #2
+›  23:14:07 Primary stepped down                       📡 mongod  🧾1 💬1 📎2 #2
     Primary stepped down                                                        
     mongod · #2 · 2026-09-10 23:14:07 EDT                                       
     phase:detect  election                                                      
