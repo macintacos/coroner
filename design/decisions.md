@@ -114,8 +114,9 @@ Settled while laying out the viewer's rows as layout A
   with no source against the cap the issue and the patterns record.
 - **Badges:** packed left in a field as wide as the widest set, measured over every event,
   so a filter never moves them.
-- **Left for the detail:** milliseconds, own offsets and tags other than `cause:` wait for
-  the detail ([EXC-2548](https://linear.app/macintacos/issue/EXC-2548)).
+- **Left for the detail:** milliseconds, own offsets, a part's date, an interval's end and
+  tags other than `cause:` wait for the detail
+  ([EXC-2548](https://linear.app/macintacos/issue/EXC-2548)).
 
 ## 2026-12-08: contrast floors in the viewer
 

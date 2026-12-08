@@ -145,7 +145,7 @@ func resized(m tea.Model, width int) tea.Model {
 	return m
 }
 
-// eventRows are the lines of m's screen holding want, right-trimmed.
+// eventRows are the lines of m's screen holding want, right-trimmed. It fails the spec when none does.
 func eventRows(m tea.Model, want string) []string {
 	GinkgoHelper()
 	var rows []string
@@ -560,7 +560,7 @@ var _ = Describe("the viewer", func() {
 			matchGolden("own-offset", got)
 		})
 
-		It("shows the day and clock timetext reads, as the picker does", func() {
+		It("files an event under timetext's day and shows its clock alone, where the picker adds the offset and the end's date", func() {
 			for _, e := range ownOffsetEvents()[:3] {
 				r := timetext.Read(e, newYork())
 				one := fixture()
@@ -817,8 +817,8 @@ var _ = Describe("the viewer", func() {
 		})
 
 		Describe("keeps its columns when a filter is applied and cleared", func() {
-			// columns are the display columns where #1's seq and text start.
-			columns := func(m tea.Model) [2]int {
+			// columns are the display columns where #1's seq, text and source start.
+			columns := func(m tea.Model) [3]int {
 				GinkgoHelper()
 				for line := range strings.SplitSeq(screen(m), "\n") {
 					beforeText, _, ok := strings.Cut(line, "Pager fires for db-2")
@@ -826,10 +826,11 @@ var _ = Describe("the viewer", func() {
 						continue
 					}
 					beforeSeq, _, _ := strings.Cut(line, "#1")
-					return [2]int{lipgloss.Width(beforeSeq), lipgloss.Width(beforeText)}
+					beforeSource, _, _ := strings.Cut(line, "slack")
+					return [3]int{lipgloss.Width(beforeSeq), lipgloss.Width(beforeText), lipgloss.Width(beforeSource)}
 				}
 				Fail("no row for #1")
-				return [2]int{}
+				return [3]int{}
 			}
 			slackOnly := func() viewer.Snapshot {
 				s := fixture()

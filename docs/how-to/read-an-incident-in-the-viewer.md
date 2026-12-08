@@ -104,13 +104,17 @@ The time column holds at most 9 cells, and the zone is named only in the header:
 
 - A leading `~` marks an approximate time.
 - A row shows the clock to the second, as `23:14:07`, or to the minute or hour the event
-  was recorded to, as `00:10`; an event recorded to the day reads `all day`.
+  was recorded to, as `00:10` or `10:--`; an event recorded to the day reads `all day`.
+- An event recorded to the hour in another offset shows that offset's clock, as `10:--`,
+  without the offset, so its time is not in the header's zone.
+- An event recorded to the day in another offset reads `all day` under the day its instant
+  falls on in the header's zone, which can differ from its own date.
 - An interval shows its start, and its length starts its text, as `↦30m`.
 
-Milliseconds, an event's own offset, its end time and its tags other than `cause:` are not
-on the row; `coroner event list --format json` shows them.
-[Timestamps and time zones](../explanation/timestamps-and-timezones.md) explains how an
-event's time is kept.
+Milliseconds, an event's own offset, a part's date, its end time and its tags other than
+`cause:` are not on the row; `coroner event view <seq>` shows them, the offset as the time
+was typed. [Timestamps and time zones](../explanation/timestamps-and-timezones.md)
+explains how an event's time is kept.
 
 ## Spot the gaps and the days
 
@@ -119,8 +123,8 @@ Gaps are the stretches the timeline does not explain yet. A gap row, a bold rule
 events shown. The silence starts where the earlier events end: at the latest end time, or
 the latest start for an event with no end. It stops at the next event's start. Durations
 read `46m`, `23h17m` or `2d03h`. The gap row sits above the event that ends the silence,
-before any day row. In the screen above, #4 runs to 00:40 and #3 starts at 00:42:30, so no
-gap row separates them.
+before any day row. In the screen above, #4 starts at 00:10 and runs 30 minutes (`↦30m`),
+to 00:40; #3 starts at 00:42:30, so no gap row separates them.
 
 A day row, such as `── Thu 2026-09-10 ───`, starts each day in the viewer's zone.
 

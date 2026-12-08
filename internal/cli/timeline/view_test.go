@@ -138,7 +138,7 @@ var _ = Describe("timelineLoader", func() {
 
 		all, err := load(viewer.Match{})
 		Expect(err).NotTo(HaveOccurred())
-		Expect(all.Unfiltered).To(BeNil())
+		Expect(all.Unfiltered).To(BeEmpty())
 	})
 
 	DescribeTable("keeps the events event list keeps with the equivalent flags",

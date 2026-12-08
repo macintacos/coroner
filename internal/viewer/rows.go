@@ -71,6 +71,8 @@ func distinctNames(timelines []timeline.Timeline, width int) bool {
 	return true
 }
 
+// measure is the widths events need, their badges counted from m's annotations and attachments,
+// which hold every one of the timelines'.
 func (m Model) measure(events []timeline.Event) widths {
 	var w widths
 	for _, e := range events {
@@ -104,7 +106,8 @@ func (w widths) fit(width int) columns {
 	return c
 }
 
-// fixed is the cells a row takes besides its text.
+// fixed is the cells a row takes besides its text: row's gutter, time and separators, so the two
+// change together.
 func (c columns) fixed() int {
 	n := len(indent) + timeWidth + 1 + 2 + c.seq
 	if c.timeline > 0 {
@@ -135,7 +138,7 @@ func (m Model) row(e timeline.Event, selected bool) string {
 	}
 	if c.badges > 0 {
 		badges := m.badges(e, evidence)
-		line += badges + strings.Repeat(" ", c.badges-lipgloss.Width(badges)) + " "
+		line += pad(badges, c.badges) + " "
 	}
 	seq := seqText(e)
 	line += strings.Repeat(" ", max(c.seq-lipgloss.Width(seq), 0)) + seq
@@ -196,7 +199,7 @@ func intervalLength(d time.Duration) string {
 }
 
 // badges are e's evidence ▌n, comment │n and attachment ▣n counts, a kind it has none of left out,
-// with ▌ in evidence.
+// its ▌ drawn in evidence.
 func (m Model) badges(e timeline.Event, evidence lipgloss.Style) string {
 	var evidenceN, commentN int
 	for _, a := range m.annotations[e.ID] {

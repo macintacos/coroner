@@ -46,6 +46,8 @@ func benchSnapshot() viewer.Snapshot {
 	return s
 }
 
+// BenchmarkView lays out and draws a 5,000-event timeline as a resize does. Run it alone with
+// `go test -run '^$' -bench View ./internal/viewer`.
 func BenchmarkView(b *testing.B) {
 	loc, err := time.LoadLocation("America/New_York")
 	if err != nil {
