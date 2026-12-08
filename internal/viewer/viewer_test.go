@@ -711,11 +711,19 @@ var _ = Describe("the viewer", func() {
 			Expect(screen(m)).NotTo(ContainSubstring("past the end"))
 		})
 
-		It("keeps the window's height when a jump stays on the cursor's event", func() {
-			m, _ := press(open(fixture(), viewer.Match{}, l), "G", "@")
-			m, _ = press(typeText(m, "Sep 20"), "enter")
+		It("counts an hour from the cursor's exact time, not from the start of its hour", func() {
+			m, _ := press(open(fixture(), viewer.Match{}, l), "down", "down", "down", "@")
+			m, _ = press(typeText(m, "-1h"), "enter")
 
-			Expect(screen(m)).To(ContainSubstring("Sep 20 is 8d00h past the end"))
+			Expect(cursorLine(m)).To(ContainSubstring("#1"))
+		})
+
+		It("keeps the window's height when a wrapped message follows a jump that stays on the cursor's event", func() {
+			m, _ := open(fixture(), viewer.Match{}, l).Update(tea.WindowSizeMsg{Width: 60, Height: 20})
+			m, _ = press(m, "G", "@")
+			m, _ = press(typeText(m, "around 2026-09-20T00:00:00.000000000-04:00"), "enter")
+
+			Expect(screen(m)).To(ContainSubstring("is 8d00h past the"))
 			Expect(strings.Split(screen(m), "\n")).To(HaveLen(20))
 		})
 
@@ -759,22 +767,44 @@ var _ = Describe("the viewer", func() {
 			Expect(screen(m)).To(ContainSubstring("Primary stepped down"))
 		})
 
-		It("wraps a failure too long for one line, keeping its hint and the window's height", func() {
+		It("shows a failed load that lands while a prompt is open once the prompt closes", func() {
+			l.err = errors.New("the database is busy")
+			m, cmd := press(open(fixture(), viewer.Match{}, l), "r")
+			m, _ = press(m, "@")
+			m = settle(m, cmd)
+			m, _ = press(typeText(m, "x"), "esc")
+
+			Expect(screen(m)).To(ContainSubstring("the database is busy"))
+		})
+
+		It("drops a failed load's message once a later load succeeds", func() {
+			l.err = errors.New("the database is busy")
+			m, failed := press(open(fixture(), viewer.Match{}, l), "r")
+			m, _ = press(m, "t")
+			m = settle(m, failed)
+			l.err = nil
+			m, cmd := press(typeText(m, "phase:detect"), "enter")
+			m = settle(m, cmd)
+
+			Expect(screen(m)).NotTo(ContainSubstring("the database is busy"))
+		})
+
+		wrappedFailure := func() tea.Model {
 			l.err = errors.New(`tag "Election": must be at most 64 lowercase letters, digits or "._:/-", ` +
 				"starting with a letter or digit. Did you mean `election`?")
 			m, cmd := press(open(fixture(), viewer.Match{}, l), "r")
-			m = settle(m, cmd)
+			return settle(m, cmd)
+		}
+
+		It("wraps a failure too long for one line, keeping its hint and the window's height", func() {
+			m := wrappedFailure()
 
 			Expect(screen(m)).To(ContainSubstring("Did you mean `election`?"))
 			Expect(strings.Split(screen(m), "\n")).To(HaveLen(20))
 		})
 
 		It("clears a wrapped failure at the next key, keeping the window's height", func() {
-			l.err = errors.New(`tag "Election": must be at most 64 lowercase letters, digits or "._:/-", ` +
-				"starting with a letter or digit. Did you mean `election`?")
-			m, cmd := press(open(fixture(), viewer.Match{}, l), "r")
-			m = settle(m, cmd)
-			m, _ = press(m, "k")
+			m, _ := press(wrappedFailure(), "k")
 
 			Expect(screen(m)).NotTo(ContainSubstring("Did you mean `election`?"))
 			Expect(strings.Split(screen(m), "\n")).To(HaveLen(20))

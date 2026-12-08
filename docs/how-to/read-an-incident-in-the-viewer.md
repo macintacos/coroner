@@ -172,14 +172,14 @@ next key, and keeps the filter before it. With no event left, the viewer says
 type. Type any time [`coroner help time`](../reference/cli/coroner_help_time.md)
 describes, read in the viewer's zone and against the event under the cursor: a time of day
 falls on the cursor's day, a date with no year in the cursor's year, and a relative time
-such as `-2h` or `+2h` counts from the cursor's time. `enter` moves the cursor to the
-first event at or after it, or to the last event when every event is earlier. It moves
-only the cursor and filters nothing.
+such as `-2h` or `+2h` counts from the cursor's time, so, unlike a command's time, it may
+name a later time. `enter` moves the cursor to the first event at or after it, or to the
+last event when every event is earlier. It moves only the cursor and filters nothing.
 
-A time before the first event, or past the latest time the events cover, also says how far
-outside it falls, as `Sep 20 is 8d00h past the end`, measured as a gap row is. A time
-coroner cannot read shows its error and hint under the events. Either message clears at
-the next key.
+When the time falls before the first event, or past the latest time the events cover, the
+status line also says how far outside it falls, as `Sep 20 is 8d00h past the end`,
+measured as a gap row is. A time coroner cannot read shows its error and hint under the
+events. Either message clears at the next key.
 
 ## Refresh
 

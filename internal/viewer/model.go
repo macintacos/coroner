@@ -64,7 +64,7 @@ func (p prompt) placeholder() string {
 // statusMessage is the status line's newest message, which the next key clears.
 type statusMessage struct {
 	text string
-	// failed marks why a load, filter or jump failed, rather than what a jump found.
+	// failed marks a failure, drawn in the failure style; any other message is plain.
 	failed bool
 }
 
@@ -189,9 +189,9 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 }
 
 func (m Model) keyPressed(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
-	if m.status != (statusMessage{}) {
-		m.status = statusMessage{}
-		m = m.scroll()
+	// A message behind an open prompt has not been seen yet.
+	if m.prompt == noPrompt && m.status != (statusMessage{}) {
+		m = m.say(statusMessage{})
 	}
 
 	switch {
@@ -379,39 +379,47 @@ func (m Model) jump(value string) Model {
 	events := m.snapshot.Events
 	r, err := timeparse.ParseAround(value, events[m.cursor].OccurredAt, m.opts.Location)
 	if err != nil {
-		m.status = statusMessage{text: failure(err), failed: true}
-		return m.scroll()
+		return m.say(statusMessage{text: failure(err), failed: true})
 	}
 
 	i := slices.IndexFunc(events, func(e timeline.Event) bool { return !e.OccurredAt.Before(r.Instant) })
 	if i < 0 {
 		i = len(events) - 1
 	}
-	if far := outside(events, r.Instant); far != "" {
-		m.status = statusMessage{text: value + " is " + far}
+
+	m = m.moveTo(i)
+	if far, ok := outside(events, r.Instant); ok {
+		m = m.say(statusMessage{text: value + " is " + far})
 	}
 
-	// moveTo skips scroll when the cursor stays, and the message changes the footer's height.
-	return m.moveTo(i).scroll()
+	return m
 }
 
 // outside says how far t falls outside events, which are in timeline.CompareEvents order and not
 // empty: before the first event's time, or past the latest time an event covers, as a gap row
-// measures it. It is "" for a time among the events or under a minute outside them.
-func outside(events []timeline.Event, t time.Time) string {
+// measures it. It is false for a time among the events or under a minute outside them.
+func outside(events []timeline.Event, t time.Time) (string, bool) {
 	if d := events[0].OccurredAt.Sub(t); d >= time.Minute {
-		return formatGap(d) + " before the start"
-	}
-	if !t.After(events[len(events)-1].OccurredAt) {
-		return ""
+		return formatGap(d) + " before the start", true
 	}
 
+	if !t.After(events[len(events)-1].OccurredAt) {
+		return "", false
+	}
+
+	// t as a last event: Gaps measures from the latest time any event covers; Clip keeps the append off the snapshot.
 	gaps := timeline.Gaps(append(slices.Clip(events), timeline.Event{OccurredAt: t}), time.Minute)
 	if last := len(gaps) - 1; last >= 0 && gaps[last].Before == len(events) {
-		return formatGap(gaps[last].Duration) + " past the end"
+		return formatGap(gaps[last].Duration) + " past the end", true
 	}
 
-	return ""
+	return "", false
+}
+
+// say puts s on the status line, re-fitting the event list to the footer's new height.
+func (m Model) say(s statusMessage) Model {
+	m.status = s
+	return m.scroll()
 }
 
 func failure(err error) string {
@@ -457,9 +465,12 @@ func (m Model) loaded(msg loadedMsg) (Model, tea.Cmd) {
 	case msg.seq != m.seq:
 		return m, nil
 	case msg.err != nil:
-		m.status = statusMessage{text: failure(msg.err), failed: true}
 		m.pending = m.match
-		return m.scroll(), nil
+		return m.say(statusMessage{text: failure(msg.err), failed: true}), nil
+	}
+
+	if m.status.failed {
+		m.status = statusMessage{}
 	}
 
 	return m.show(msg.snapshot, msg.match).readImages()

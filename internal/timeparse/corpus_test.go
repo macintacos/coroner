@@ -59,8 +59,8 @@ func utc(instant string) time.Time {
 }
 
 // The corpus pins what each input means at 2026-09-12T21:30:00-04:00 unless a row states
-// its own now; rows read around an anchor pin ParseAround. A row that changes after a dependency upgrade is a behaviour change to
-// decide on, not a row to update.
+// its own now; rows read around an anchor pin ParseAround. A row that changes after a
+// dependency upgrade is a behaviour change to decide on, not a row to update.
 var _ = Describe("Parse golden corpus", func() {
 	const (
 		edt = -4 * 60 * 60
@@ -352,17 +352,20 @@ var _ = Describe("Parse golden corpus", func() {
 		Entry(nil, utc("2026-11-20T01:18:30Z"), "America/New_York", "20:18",
 			at("2026-11-20T01:18:00.000000000Z", new(est), timeline.PrecisionMinute)),
 		Entry(nil, utc("2026-11-20T01:18:30Z"), "America/New_York", "-2h",
-			at("2026-11-19T23:00:00.000000000Z", new(est), timeline.PrecisionHour)),
+			at("2026-11-19T23:18:30.000000000Z", new(est), timeline.PrecisionSecond)),
 		Entry(nil, utc("2026-11-20T01:18:30Z"), "America/New_York", "2 hours ago",
-			at("2026-11-19T23:00:00.000000000Z", new(est), timeline.PrecisionHour)),
+			at("2026-11-19T23:18:30.000000000Z", new(est), timeline.PrecisionSecond)),
 		// A duration may count forward.
 		Entry(nil, utc("2026-11-19T15:05:12Z"), "America/New_York", "+2h",
-			at("2026-11-19T17:00:00.000000000Z", new(est), timeline.PrecisionHour)),
+			at("2026-11-19T17:05:12.000000000Z", new(est), timeline.PrecisionSecond)),
 		// A date with no year takes the anchor's, even when later.
 		Entry(nil, utc("2026-11-19T15:05:12Z"), "America/New_York", "Dec 1",
 			at("2026-12-01T05:00:00.000000000Z", new(est), timeline.PrecisionDay)),
 		Entry(nil, utc("2026-11-19T15:05:12Z"), "America/New_York", "Nov 19 14:05:03",
 			at("2026-11-19T19:05:03.000000000Z", new(est), timeline.PrecisionSecond)),
+		// A stamp takes the latest year not after the anchor's in which its date exists.
+		Entry(nil, utc("2026-11-19T15:05:12Z"), "America/New_York", "Feb 29 12:00:00",
+			at("2024-02-29T17:00:00.000000000Z", new(est), timeline.PrecisionSecond)),
 		Entry(nil, utc("2026-11-19T15:05:12Z"), "America/New_York", "yesterday 20:18",
 			at("2026-11-19T01:18:00.000000000Z", new(est), timeline.PrecisionMinute)),
 		// A stated zone wins: the anchor's day there.

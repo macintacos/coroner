@@ -39,7 +39,7 @@ func parseNatural(text string, ref reference, loc *time.Location) (Resolved, err
 		return parseZoned(text, ref, got.Time.Location())
 	}
 
-	// A duration from now is the same instant on any clock; a wall time moves with the offset.
+	// A duration from the reference is the same instant on any clock; a wall time moves with the offset.
 	shifted, err := dateparse(text, ref.at.In(time.FixedZone("", offset+60*60)), dateparser.CurrentPeriod)
 	if err != nil {
 		return Resolved{}, err
@@ -60,6 +60,11 @@ func resolveDuration(got date.Date, ref reference, loc *time.Location) (Resolved
 
 	if ref.reading == asOfNow && got.Time.After(ref.at) {
 		return Resolved{}, &ParseError{Err: ErrFuture, Hint: futureHint}
+	}
+
+	// Around an anchor a duration counts from its exact instant, not from its period's start.
+	if ref.reading == aroundAnchor {
+		precision = subsecondPrecision(got.Time.Nanosecond())
 	}
 
 	t := got.Time.In(loc)
@@ -123,7 +128,8 @@ func parseZoned(text string, ref reference, zone *time.Location) (Resolved, erro
 	return resolve(got.Time, offset, precision), nil
 }
 
-// read reads text on clock, the reference in the zone text is read in.
+// read reads text on clock, the reference's instant in the zone text is read in: around an
+// anchor with go-dateparser's current period, as of now through latestPast.
 func (r reference) read(text string, clock time.Time) (date.Date, error) {
 	if r.reading == aroundAnchor {
 		return dateparse(text, clock, dateparser.CurrentPeriod)
