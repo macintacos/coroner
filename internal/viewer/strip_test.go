@@ -19,7 +19,8 @@ import (
 	"github.com/macintacos/coroner/internal/viewer"
 )
 
-// demo is the inc-7314-checkout timeline of the INC-7314 demo dataset. Specs below pin its shape
+// demo is the inc-7314-checkout timeline of the INC-7314 demo dataset, without its annotations and
+// attachments, as the strip goldens draw it. Specs below pin its shape
 // (the 19:50 → 20:18 silence, Nov 17–24); regenerating the dataset may update them.
 func demo() viewer.Snapshot {
 	GinkgoHelper()
@@ -29,7 +30,8 @@ func demo() viewer.Snapshot {
 	return snapshot
 }
 
-// incAll is the inc-7314-all overlay's timelines, in its order.
+// incAll is the timelines .mise/tasks/demo saves as the inc-7314-all overlay, in its order; keep the
+// two in step.
 func incAll() []string {
 	return []string{"inc-7314-checkout", "inc-7314-ledger-db", "ledger-v4.12-rollout", "inc-7314-edge-tls", "inc-7314-customer-impact"}
 }
@@ -49,7 +51,7 @@ func demoOverlay(names ...string) viewer.Snapshot {
 		}
 	}
 	Expect(snapshot.Timelines).To(HaveLen(len(names)))
-	open := func(timelineID string) bool {
+	inView := func(timelineID string) bool {
 		return slices.ContainsFunc(snapshot.Timelines, func(t timeline.Timeline) bool { return t.ID == timelineID })
 	}
 
@@ -57,12 +59,12 @@ func demoOverlay(names ...string) viewer.Snapshot {
 	for _, r := range records {
 		switch r := r.(type) {
 		case export.Event:
-			if open(r.TimelineID) {
+			if inView(r.TimelineID) {
 				snapshot.Events = append(snapshot.Events, r.Domain())
 				owners[r.ID] = true
 			}
 		case export.Annotation:
-			if open(r.TimelineID) {
+			if inView(r.TimelineID) {
 				snapshot.Annotations = append(snapshot.Annotations, r.Domain())
 				owners[r.ID] = true
 			}
@@ -382,21 +384,23 @@ var _ = Describe("The time strip", func() {
 
 	It("names the cursor's timeline by its short name in an overlay", func() {
 		m := resize(open(demoOverlay(incAll()...), viewer.Match{}, l), 80, 24)
-		sawCheckout := false
-		for _, keys := range [][]string{{"g"}, {"j"}, {"G"}, {"@", "Nov 19 19:33", "enter"}} {
-			m, _ = press(m, keys[0])
-			if len(keys) > 1 {
-				m, _ = press(typeText(m, keys[1]), keys[2])
-			}
-			label := lines(m)[marker(m)]
-			Expect(label).To(MatchRegexp(`#\d+`))
-			Expect(label).NotTo(ContainSubstring("inc-7314-"))
-			if strings.HasPrefix(cursorLine(m), "› checkout ") {
-				Expect(label).To(ContainSubstring("checkout#"))
-				sawCheckout = true
+		pressing := func(key string) func(tea.Model) tea.Model {
+			return func(m tea.Model) tea.Model { m, _ = press(m, key); return m }
+		}
+		jumpTo := func(when string) func(tea.Model) tea.Model {
+			return func(m tea.Model) tea.Model {
+				m, _ = press(m, "@")
+				m, _ = press(typeText(m, when), "enter")
+				return m
 			}
 		}
-		Expect(sawCheckout).To(BeTrue())
+		for _, step := range []func(tea.Model) tea.Model{pressing("g"), pressing("j"), pressing("G"), jumpTo("Nov 19 19:33")} {
+			m = step(m)
+			row := strings.Fields(cursorLine(m))
+			label := lines(m)[marker(m)]
+			Expect(label).To(ContainSubstring(row[1]+row[len(row)-1]), cursorLine(m))
+			Expect(label).NotTo(ContainSubstring("inc-7314-"))
+		}
 	})
 
 	It("fits 60 columns", func() {

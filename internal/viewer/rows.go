@@ -14,8 +14,8 @@ import (
 )
 
 const (
-	// minTimelineCap is the timeline column's cap in a window narrower than 68 columns; a wider
-	// window caps it at a quarter of its width.
+	// minTimelineCap is the least the timeline column's cap falls to; otherwise the cap is a quarter
+	// of the window.
 	minTimelineCap = 16
 	maxNameWidth   = 32
 	// timeWidth is the ~ slot, then a clock to the second.
@@ -27,7 +27,7 @@ const (
 )
 
 // widths are what the event list's columns need, measured over every event of the timelines, so a
-// filter never moves them.
+// filter never moves them; timeline is also capped by the window.
 type widths struct {
 	timeline, seq, source, badges int
 }
@@ -226,8 +226,8 @@ func (m Model) badges(e timeline.Event, evidence lipgloss.Style) string {
 	return strings.Join(parts, " ")
 }
 
-// timelineCell is e's timeline name padded to the timeline column, or "" when there is no timeline
-// column, and the timeline's style.
+// timelineCell is e's timeline's short name, cut and padded to the timeline column, or "" when there
+// is no timeline column, and the timeline's style.
 func (m Model) timelineCell(e timeline.Event) (string, lipgloss.Style) {
 	if m.widths.timeline == 0 {
 		return "", lipgloss.Style{}

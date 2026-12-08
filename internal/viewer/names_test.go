@@ -29,4 +29,7 @@ var _ = DescribeTable("short names",
 	Entry("a short form matching another's whole name",
 		[]string{"c", "a-c", "a-d"},
 		[]string{"c", "a-c", "d"}),
+	Entry("a whole name a revert makes match another's short form",
+		[]string{"b-c", "x-b-c", "x-d", "y-x-b-c", "y-z"},
+		[]string{"b-c", "x-b-c", "d", "y-x-b-c", "z"}),
 )

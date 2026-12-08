@@ -275,6 +275,7 @@ var _ = Describe("timeline selection", func() {
 
 		Expect(failure.Kind).To(Equal(clikit.KindUsage))
 		Expect(failure.Message).To(ContainSubstring("--overlay selects 2"))
+		Expect(failure.Hint).To(ContainSubstring("'coroner event list --overlay <name> --json'"))
 	})
 
 	It("names in the count hint exactly the commands that read several timelines", func(ctx SpecContext) {

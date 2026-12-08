@@ -21,13 +21,13 @@ a summary, then the events, each with the gap since the event before it. --sourc
 timeline object alone.
 
 Repeat -t to view several timelines as one chronology: their events merge by occurred at, then
-timeline id, then seq. --overlay <name> views the timelines an overlay saved with 'coroner
-overlay create' holds, in place of -t, and takes neither -t nor a name beside it. The viewer
-names each event's timeline by its short name, the name without the longest prefix ending at
-a '-' that it shares with another timeline in the view, in a column tinted with that
-timeline's color, while plain text prints each timeline's summary and starts each event's
-row with its timeline's full name. --json prints one timeline object, so it takes one
-timeline.
+timeline id, then seq. --overlay <name> views the timelines an overlay saved with
+'coroner overlay create' holds, in place of -t, and takes neither -t nor a name beside it.
+The viewer names each event's timeline by its short name, in a column tinted with that
+timeline's color: the name without the longest prefix ending at a '-' that it shares with
+another timeline in the view. Plain text prints each timeline's summary and starts each
+event's row with its timeline's full name. --json prints one timeline object, so it takes
+one timeline.
 
 ```
 coroner timeline view [<name|id>] [flags]

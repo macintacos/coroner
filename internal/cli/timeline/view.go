@@ -38,13 +38,13 @@ func newTimelineViewCommand(ctx context.Context, app clikit.App) *cobra.Command 
 			"--contains keep the events 'coroner event list' keeps with the same flags; --json prints the\n" +
 			"timeline object alone.\n\n" +
 			"Repeat -t to view several timelines as one chronology: their events merge by occurred at, then\n" +
-			"timeline id, then seq. --overlay <name> views the timelines an overlay saved with 'coroner\n" +
-			"overlay create' holds, in place of -t, and takes neither -t nor a name beside it. The viewer\n" +
-			"names each event's timeline by its short name, the name without the longest prefix ending at\n" +
-			"a '-' that it shares with another timeline in the view, in a column tinted with that\n" +
-			"timeline's color, while plain text prints each timeline's summary and starts each event's\n" +
-			"row with its timeline's full name. --json prints one timeline object, so it takes one\n" +
-			"timeline.",
+			"timeline id, then seq. --overlay <name> views the timelines an overlay saved with\n" +
+			"'coroner overlay create' holds, in place of -t, and takes neither -t nor a name beside it.\n" +
+			"The viewer names each event's timeline by its short name, in a column tinted with that\n" +
+			"timeline's color: the name without the longest prefix ending at a '-' that it shares with\n" +
+			"another timeline in the view. Plain text prints each timeline's summary and starts each\n" +
+			"event's row with its timeline's full name. --json prints one timeline object, so it takes\n" +
+			"one timeline.",
 		Args:              cobra.MaximumNArgs(1),
 		ValidArgsFunction: clikit.CompleteTimelineArg(ctx, app),
 		Annotations: map[string]string{

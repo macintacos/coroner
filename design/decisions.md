@@ -108,7 +108,10 @@ Settled while building `--overlay` and short names
   another open timeline, so `ledger-v4.12-rollout` stays whole. Chosen over the mockup's
   hand-picked `rollout` and `customer`, which no rule over the names gives.
 - **Timeline column:** up to a quarter of the width, at least 16 cells. Chosen over a
-  fixed 16, which cut `ledger-v4.12-rollout` at every width.
+  fixed 16, which cut `ledger-v4.12-rollout` at every width. At 80 columns this drops the
+  source column from a five-timeline overlay with badges, which the row-columns decision
+  below chose against for a single timeline: names in full and 30 cells of text outrank
+  the source there.
 - **Colliding short names stay whole:** without colour, only the name tells rows apart.
 
 ## 2026-12-08: time strip

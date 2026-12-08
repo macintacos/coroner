@@ -31,15 +31,16 @@ coroner timeline view -t mongo-failover -t checkout-latency-regression
 for each of its timelines, and takes neither `-t` nor a timeline name beside it.
 
 The viewer merges their events in the order they happened; events at the same instant
-order by timeline ID, not the order `-t` names them, then by seq. The header joins the
-names with ` + ` and shows a title only for a single timeline. Each row starts with a
-column naming its timeline by its short name, tinted with that timeline's color. A short
-name drops the longest prefix, ending at a `-`, that the name shares with another timeline
-in the view, so `inc-7314-checkout` reads `checkout` and `inc-7314-ledger-db` reads
-`ledger-db`, while `ledger-v4.12-rollout`, which shares no prefix, stays whole. Names
-whose short forms would match stay whole. The column is as wide as the widest short name,
-up to a quarter of the window but at least 16 cells. The viewer cuts a longer name with
-`…`:
+order by timeline ID, not the order `-t` or the overlay names them, then by seq. The
+header joins the names with ` + ` and shows a title only for a single timeline. Each row
+starts with a column naming its timeline by its short name, tinted with that timeline's
+color. A short name drops the longest prefix, ending at a `-`, that the name shares with
+another timeline in the view, so `inc-7314-checkout` reads `checkout` and
+`inc-7314-ledger-db` reads `ledger-db`, while `ledger-v4.12-rollout`, which shares no
+prefix, stays whole. Names whose short forms would match stay whole. The column is as wide
+as the widest short name, up to a quarter of the window but at least 16 cells. The viewer
+cuts a longer name with `…`. Here is `inc-7314-all` after `@ Nov 19 19:33`; at 80 columns
+this overlay has no room for its source column:
 
 ```text
 inc-7314-checkout + inc-7314-ledger-db + ledger-v4.12-rollout + inc-7314-edge-t…

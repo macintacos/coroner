@@ -656,7 +656,8 @@ var _ = Describe("the viewer", func() {
 			shown := lines(m)
 
 			Expect(shown).To(HaveLen(20))
-			// The key help is the last line, and the same for every snapshot.
+			// The key bar is left out: at 60 columns bubbles' help adds its last hint when the ellipsis
+			// does not fit (TODO: fit it).
 			for _, line := range shown[:len(shown)-1] {
 				Expect(lipgloss.Width(line)).To(BeNumerically("<=", 60), line)
 			}

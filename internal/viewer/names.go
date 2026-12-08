@@ -11,7 +11,7 @@ import (
 func shortNames(names []string) []string {
 	short := make([]string, len(names))
 	for i, name := range names {
-		short[i] = shortName(name, slices.Delete(slices.Clone(names), i, i+1))
+		short[i] = shortName(name, names)
 	}
 
 	// Names are unique, so each pass reverts at least one shortened name until none match.
@@ -32,12 +32,12 @@ func shortNames(names []string) []string {
 	}
 }
 
-// shortName is name without its longest prefix, ending at a '-' and shorter than name, that one of
-// others starts with, or name when none does.
-func shortName(name string, others []string) string {
+// shortName is name without its longest prefix, ending at a '-' and shorter than name, that another
+// of names, every open name with name among them, starts with, or name when none does.
+func shortName(name string, names []string) string {
 	for dash := strings.LastIndexByte(name[:len(name)-1], '-'); dash >= 0; dash = strings.LastIndexByte(name[:dash], '-') {
 		prefix := name[:dash+1]
-		if slices.ContainsFunc(others, func(o string) bool { return strings.HasPrefix(o, prefix) }) {
+		if slices.ContainsFunc(names, func(o string) bool { return o != name && strings.HasPrefix(o, prefix) }) {
 			return name[dash+1:]
 		}
 	}
