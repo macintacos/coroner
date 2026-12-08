@@ -67,10 +67,14 @@ func (m Model) linkLines(e timeline.Event) []string {
 	views := m.links[e.ID]
 	numberWidth := len(strconv.Itoa(len(views)))
 	pills := make([]string, len(views))
+	room := m.detailWidth()
+	if len(views) > 1 {
+		room -= numberWidth + 1
+	}
 	pillWidth := 0
 	for i, v := range views {
 		relation, target := m.linkLabel(v)
-		pills[i] = m.pill(icons.Link, relation+" "+target, m.detailWidth(), m.paint(false))
+		pills[i] = m.pill(icons.Link, relation+" "+target, room)
 		pillWidth = max(pillWidth, lipgloss.Width(pills[i]))
 	}
 

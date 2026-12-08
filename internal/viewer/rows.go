@@ -23,7 +23,8 @@ const (
 	timeWidth = 9
 	// minSourceScreen is the narrowest window that keeps the source column.
 	minSourceScreen = 60
-	// minTextWidth is the fewest cells the text keeps before a row drops its badges.
+	// minTextWidth is the fewest cells the text keeps: the source narrows or drops to leave them, then
+	// the badges drop.
 	minTextWidth = 25
 	// minSourceName is the fewest cells of a source's name its pill keeps before the row drops it.
 	minSourceName = 5
@@ -142,7 +143,10 @@ func (c columns) fixed() int {
 // painted on its own, so on the cursor row the words are reverse video and the pills normal.
 func (m Model) row(e timeline.Event, selected bool) string {
 	c := m.columns
-	p := m.paint(selected)
+	p := m.styles.plain
+	if selected {
+		p = m.styles.cursor
+	}
 
 	lead := m.gapCell(e)
 	if selected {
@@ -161,8 +165,8 @@ func (m Model) row(e timeline.Event, selected bool) string {
 		line += tint.Render(name) + p.spaces(2)
 	}
 
-	// The words after the source pill are one run, so the seq follows a space in its own style.
-	line += p.words.Render(timeCell(e, m.opts.Location)+" ") + m.textCell(e, selected, p)
+	line += p.words.Render(timeCell(e, m.opts.Location)+" ") + m.textCell(e, p)
+	// Everything after the source pill (its padding, the badges and the seq) is one run in the words style.
 	tail := "  "
 	if c.source > 0 {
 		source := m.label(sourceText(e), c.source, p)
@@ -205,8 +209,8 @@ func timeCell(e timeline.Event, loc *time.Location) string {
 
 // textCell is the text column of e's row: an interval's length, then its text on one line, cut and
 // padded so that e's cause pills, in a third of the column, end at its right edge. A search match
-// is underlined in the text, never in a pill, and not on the cursor row.
-func (m Model) textCell(e timeline.Event, selected bool, p paint) string {
+// is marked in the text with p's match style, never in a pill.
+func (m Model) textCell(e timeline.Event, p paint) string {
 	width := m.columns.text
 	causes := m.causePills(e, width/3, p)
 	width -= lipgloss.Width(causes)
@@ -217,8 +221,8 @@ func (m Model) textCell(e timeline.Event, selected bool, p paint) string {
 	}
 	b.WriteString(oneLine(e.Text))
 	text := cutWords(b.String(), max(width, 0))
-	if !selected && m.search.matched[e.ID] {
-		text = highlight(text, m.search.query, m.styles.searchMatch)
+	if m.search.matched[e.ID] {
+		text = highlight(text, m.search.query, p.match)
 	}
 
 	return p.words.Render(pad(text, width)) + causes
@@ -233,13 +237,13 @@ func cutWords(s string, width int) string {
 	return strings.TrimRight(ansi.Truncate(s, width-1, ""), " ") + "…"
 }
 
-// causePills are e's cause: tags' values as pills with no icon, a space before each, in at most
-// room cells: those that fit whole, then +N for the N left out. When not even the first fits whole,
-// it is cut inside its chip.
+// causePills are e's non-empty cause: tags' values as pills with no icon, a space before each, in at
+// most room cells: those that fit whole, then +N for the N left out. When not even the first fits
+// whole with its +N, it is cut inside its chip to leave room for the +N.
 func (m Model) causePills(e timeline.Event, room int, p paint) string {
 	var values []string
 	for _, tag := range e.Tags {
-		if v, ok := strings.CutPrefix(tag, "cause:"); ok {
+		if v, ok := strings.CutPrefix(tag, "cause:"); ok && v != "" {
 			values = append(values, v)
 		}
 	}
@@ -249,26 +253,29 @@ func (m Model) causePills(e timeline.Event, room int, p paint) string {
 
 	out, shown := "", 0
 	for i, v := range values {
-		need := 1 + lipgloss.Width(oneLine(v)) + labelCells
-		if left := len(values) - i - 1; left > 0 {
-			need += len(" +" + strconv.Itoa(left))
-		}
-		if lipgloss.Width(out)+need > room {
+		pill := p.spaces(1) + m.label(v, room, p)
+		if lipgloss.Width(out+pill)+len(moreText(len(values)-i-1)) > room {
 			break
 		}
-		out += p.spaces(1) + m.label(v, room, p)
+		out += pill
 		shown++
 	}
 	if shown == 0 {
-		out = p.spaces(1) + m.label(values[0], room-1, p)
+		more := moreText(len(values) - 1)
+		out = p.spaces(1) + m.label(values[0], room-1-len(more), p)
 		shown = 1
 	}
 
-	if more := " +" + strconv.Itoa(len(values)-shown); shown < len(values) && lipgloss.Width(out)+len(more) <= room {
-		out += p.words.Render(more)
+	return out + p.words.Render(moreText(len(values)-shown))
+}
+
+// moreText is " +n", or "" when n is 0.
+func moreText(n int) string {
+	if n == 0 {
+		return ""
 	}
 
-	return out
+	return " +" + strconv.Itoa(n)
 }
 
 // intervalLength reads d as a gap does, or in seconds under a minute.

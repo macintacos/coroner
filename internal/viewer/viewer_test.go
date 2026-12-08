@@ -409,7 +409,7 @@ var _ = Describe("the viewer", func() {
 			all, fieldCount := viewer.Styles()
 			glyphs := map[string]bool{"gap": true, "evidence": true} // the gap's ── line, evidence's ▌
 
-			Expect(fieldCount).To(Equal(7), "styles has a field Styles misses: add it to Styles in export_test.go")
+			Expect(fieldCount).To(Equal(6), "styles has a field Styles misses: add it to Styles in export_test.go")
 			for name, s := range all {
 				Expect(s.GetFaint()).To(BeFalse(), name)
 				Expect(s.GetBold()).To(Equal(name == "gap"), name)
@@ -539,7 +539,7 @@ var _ = Describe("the viewer", func() {
 			Expect(sgrBefore(row, "Primary stepped down")).To(MatchRegexp(`(^|;)7(;|$)`), row)
 		})
 
-		It("keeps a pill's reverse video and icon without color", func() {
+		It("keeps a pill's reverse video without color", func() {
 			row := regexp.MustCompile(".*Replica lag.*").FindString(profiled(open(fixture(), viewer.Match{}, l), colorprofile.ASCII))
 
 			Expect(sgrBefore(row, "mongod")).To(MatchRegexp(`(^|;)7(;|$)`), row)
@@ -698,6 +698,22 @@ var _ = Describe("the viewer", func() {
 			Expect(row).To(MatchRegexp(`Primary stepped down +y+…    mongod `))
 		})
 
+		It("cuts the first cause pill to leave room for +N when it is too wide for a third", func() {
+			caused := fixture()
+			caused.Events[0].Tags = []string{"cause:" + strings.Repeat("y", 60), "cause:b", "cause:c"}
+			row := eventRows(resized(open(caused, viewer.Match{}, l), 80), "Primary stepped down")[0]
+
+			Expect(row).To(MatchRegexp(`Primary stepped down +y+…  \+2   mongod `))
+		})
+
+		It("keeps +N on an overlay row whose first cause pill fits only alone", func() {
+			caused := overlay()
+			caused.Events[1].Tags = []string{"cause:root", "cause:contributing"}
+			row := eventRows(resized(open(caused, viewer.Match{}, l), 60), "Primary stepped")[0]
+
+			Expect(row).To(MatchRegexp(`\+1`))
+		})
+
 		It("ends a text cut after a space with … and no space before it", func() {
 			for n := 20; n < 60; n++ {
 				s := fixture()
@@ -831,6 +847,14 @@ var _ = Describe("the viewer", func() {
 			Expect(eventRows(m, "evidence")).To(HaveExactElements(HaveSuffix("🧾 evidence   📡 mongod   👤 julian")))
 			Expect(eventRows(m, "replSetStepDown")).To(HaveExactElements(HaveSuffix("▌ replSetStepDown called")))
 			Expect(eventRows(m, "term 12")).To(HaveExactElements(HaveSuffix(`▌ term 12 -> 13\r`)))
+		})
+
+		It("cuts a long annotation source pill to the room left on its line, keeping the author", func() {
+			long := fixture()
+			long.Annotations[0].Source = new(strings.Repeat("s", 80))
+			m, _ := press(resized(open(long, viewer.Match{}, l), 60), "enter")
+
+			Expect(eventRows(m, "evidence")).To(HaveExactElements(MatchRegexp(`s… +👤 julian$`)))
 		})
 
 		DescribeTable("shows a control character stored in a row as visible text, never sending it to the terminal",

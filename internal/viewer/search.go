@@ -67,7 +67,7 @@ func (m Model) marked(lines []string) []string {
 		// second, and goes in before highlight, which could open an SGR there that this byte
 		// slicing would cut.
 		if containsASCIIFold(ansi.Strip(line), m.search.query) {
-			out[i] = highlight(line[:1]+matchMark+line[2:], m.search.query, m.styles.searchMatch)
+			out[i] = highlight(line[:1]+matchMark+line[2:], m.search.query, m.styles.plain.match)
 		}
 	}
 

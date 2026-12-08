@@ -25,7 +25,9 @@ const (
 )
 
 type styles struct {
-	gap, evidence, comment, selected, searchMatch, pill lipgloss.Style
+	gap, evidence, comment lipgloss.Style
+	// plain paints every row but the cursor's, and the detail; cursor paints the cursor row.
+	plain, cursor paint
 	// timelineStyles are an overlay's timeline colors, taken in the order the timelines were selected
 	// and wrapping after the last.
 	timelineStyles []lipgloss.Style
@@ -49,33 +51,23 @@ func newStyles() styles {
 		gap:            s.Bold(true).Foreground(lipgloss.Yellow),
 		evidence:       s.Foreground(lipgloss.Green),
 		comment:        s.Italic(true),
-		selected:       s.Reverse(true),
-		searchMatch:    s.Underline(true),
-		pill:           s.Reverse(true),
+		plain:          paint{chip: s.Reverse(true), match: s.Underline(true)},
+		cursor:         paint{words: s.Reverse(true)},
 	}
 }
 
-// pillCells is what a pill takes besides its text: with emoji, a cell of padding, the two-cell
-// icon and a space before the text and a cell after it; with glyphs, a cap, the one-cell icon and
-// a space before and a space and a cap after. Both sets draw a pill as wide. labelCells is what
-// a pill without an icon takes besides its text: a cell of padding each side with emoji, a cap
-// each side with glyphs.
+// pillCells and labelCells are what a pill with and without an icon takes besides its text. Both
+// sets draw each as wide: emoji pad each side, glyphs cap each side, and an emoji is one cell wider
+// than a glyph.
 const (
 	pillCells  = 5
 	labelCells = 2
 )
 
-// paint is a row's two styles: words, and the chips of its pills. On the cursor row the words are
-// reverse video and the chips normal video, so a pill still reads as a chip; elsewhere the reverse.
-type paint struct{ words, chip lipgloss.Style }
-
-func (m Model) paint(selected bool) paint {
-	if selected {
-		return paint{words: m.styles.selected}
-	}
-
-	return paint{chip: m.styles.pill}
-}
+// paint is a line's styles: words, the chips of its pills, and the search's matches in its text. On
+// the cursor row the words are reverse video, the chips normal video so a pill still reads as a
+// chip, and matches unmarked; elsewhere chips are reverse video and matches underlined.
+type paint struct{ words, chip, match lipgloss.Style }
 
 // spaces are n spaces in p's words, so the cursor row's padding stays reversed.
 func (p paint) spaces(n int) string {
@@ -86,19 +78,20 @@ func (m Model) icon(k icons.Kind) string {
 	return m.opts.Icons.Icon(k)
 }
 
-// pill is text, shown through oneLine and cut with … so the pill is at most width cells, in a chip
-// after k's icon; "" when text is.
-func (m Model) pill(k icons.Kind, text string, width int, p paint) string {
-	return m.chip(m.icon(k)+" ", text, width-pillCells, p)
+// pill is text, shown through oneLine and cut with … so the pill is at most width cells, in a plain
+// chip after k's icon; "" when text is.
+func (m Model) pill(k icons.Kind, text string, width int) string {
+	return m.chip(m.icon(k)+" ", text, width-pillCells, m.styles.plain)
 }
 
-// label is a pill with no icon, where the column already says what its text is.
+// label is a pill with no icon, for a row, where its place says what its text is.
 func (m Model) label(text string, width int, p paint) string {
 	return m.chip("", text, width-labelCells, p)
 }
 
-// chip is head then text, shown through oneLine and cut with … to room cells, in a chip padded or
-// capped each side, with a space after the text when head leads it; "" when text is.
+// chip is head then text, shown through oneLine and cut with … to room cells, in a chip padded each
+// side with emoji, or capped with glyphs, where a head also puts a space after the text; "" when
+// text is.
 func (m Model) chip(head, text string, room int, p paint) string {
 	if text == "" {
 		return ""

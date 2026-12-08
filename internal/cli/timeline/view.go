@@ -117,7 +117,7 @@ func openViewer(ctx context.Context, app clikit.App, inv clikit.Invocation, z cl
 	opts := viewer.Options{
 		Snapshot:  snapshot,
 		Match:     match,
-		Icons:     icons.Emoji,
+		Icons:     icons.Emoji, // TODO(EXC-2562): the set the terminal draws
 		Load:      Loader(ctx, OpenLoggingTo(app.OpenStoreReadOnly, logger), inv.Cfg.DBPath, clikit.TimelineIDs(snapshot.Timelines)),
 		Image:     BlobReader(app.ReadFile, inv.Cfg.DBPath),
 		Log:       logger,

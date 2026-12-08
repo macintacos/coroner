@@ -59,8 +59,10 @@ Open items first, then the log, newest first.
 - **Strip lanes ([EXC-2566](https://linear.app/macintacos/issue/EXC-2566)).** With several
   timelines open, the strip gives each a lane while at most 8 timelines are open and the
   list keeps at least 15 rows.
-- **Form icons.** `FieldIcon()`, `FormFrame.edges()` and `SuggestionsLabel` switch to Nerd
-  Font glyphs where coroner can tell the terminal draws them. How it tells is still to
+- **Form icons.** `FieldIcon()` and `FormFrame.Edges()` switch to Nerd Font glyphs where
+  coroner can tell the terminal draws them, once EXC-2562 replaces `icons.Emoji` in
+  `form.go` and `add_form.go` with the detected set; `SuggestionsLabel` and the forms'
+  titles, which the icon table does not cover, switch with them. How it tells is still to
   decide: the terminals that bundle the symbols themselves, such as Ghostty and WezTerm,
   are the likely start, and any rule needs a way to force either choice.
 - **Command output.** On a colour terminal, `Output.Notify()` in

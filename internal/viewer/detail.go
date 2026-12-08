@@ -86,7 +86,7 @@ func (m Model) metaItems(e timeline.Event) []string {
 	r := timetext.ReadExact(e, m.opts.Location)
 	var items []string
 	if s := sourceText(e); s != "" {
-		items = append(items, m.pill(icons.Source, s, m.detailWidth(), m.paint(false)))
+		items = append(items, m.pill(icons.Source, s, m.detailWidth()))
 	}
 	if e.Author != nil {
 		items = append(items, m.icon(icons.Author)+" "+oneLine(*e.Author))
@@ -146,7 +146,7 @@ func tagItems(tags []string) []string {
 func (m Model) tagPills(tags []string) []string {
 	pills := tagItems(tags)
 	for i, tag := range pills {
-		pills[i] = m.pill(icons.Tag, tag, m.detailWidth(), m.paint(false))
+		pills[i] = m.pill(icons.Tag, tag, m.detailWidth())
 	}
 
 	return pills
@@ -195,14 +195,16 @@ func (m Model) annotationHead(a timeline.Annotation) string {
 	}
 
 	head := words.Render(m.icon(kind) + " " + string(a.Kind))
-	if a.Source != nil {
-		head += words.Render("  ") + m.pill(icons.Source, *a.Source, m.detailWidth(), m.paint(false))
-	}
+	author := ""
 	if a.Author != nil {
-		head += words.Render("  " + m.icon(icons.Author) + " " + oneLine(*a.Author))
+		author = words.Render("  " + m.icon(icons.Author) + " " + oneLine(*a.Author))
+	}
+	if a.Source != nil {
+		room := m.detailWidth() - lipgloss.Width(head) - 2 - lipgloss.Width(author)
+		head += words.Render("  ") + m.pill(icons.Source, *a.Source, room)
 	}
 
-	return head
+	return head + author
 }
 
 // wrapped is text broken between words to fit the window after prefix, each line after prefix in style.
@@ -220,7 +222,7 @@ func (m Model) wrapped(prefix, text string, style lipgloss.Style) []string {
 // splitting only an item wider than that on its own, each line after the indent. A split item ends
 // its line, so its tail never reads as part of the next item.
 func (m Model) packed(items []string, sep string) []string {
-	limit := max(m.width-lipgloss.Width(expandedIndent), 1)
+	limit := max(m.detailWidth(), 1)
 	var lines []string
 	lastItemSplit := false
 	for _, item := range items {
@@ -246,8 +248,8 @@ func (m Model) cut(prefix, line string) string {
 	return ansi.Truncate(prefix+line, m.width, "…→")
 }
 
-// attachmentLines are attachments, each after prefix as the attachment icon and its caption, an image sent to the
-// terminal with its placeholder cells above.
+// attachmentLines are attachments, each after prefix as the attachment icon and its caption, an
+// image sent to the terminal with its placeholder cells above.
 func (m Model) attachmentLines(attachments []timeline.Attachment, prefix string) []string {
 	var lines []string
 	for _, a := range attachments {

@@ -114,7 +114,7 @@ func NewPicker(opts PickOptions) Picker {
 		columns = append(columns, it.columns)
 	}
 
-	delegate := pickerDelegate{widths: measureColumns(columns), selected: newStyles().selected}
+	delegate := pickerDelegate{widths: measureColumns(columns), selected: newStyles().cursor.words}
 	l := list.New(items, delegate, 0, 0)
 	l.SetShowTitle(false)
 	l.SetShowStatusBar(false)

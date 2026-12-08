@@ -27,6 +27,7 @@ const (
 	Evidence
 	Comment
 	Link
+	kindCount
 )
 
 // Set is which icons coroner draws.
@@ -41,8 +42,8 @@ const (
 
 // Kinds is every kind, in the order declared.
 func Kinds() []Kind {
-	kinds := make([]Kind, 0, Link+1)
-	for k := range Link + 1 {
+	kinds := make([]Kind, 0, kindCount)
+	for k := range kindCount {
 		kinds = append(kinds, k)
 	}
 
@@ -51,7 +52,12 @@ func Kinds() []Kind {
 
 // Icon is k's icon in s.
 func (s Set) Icon(k Kind) string {
-	return table()[k][s]
+	i := table()[k]
+	if s == Glyphs {
+		return i.glyph
+	}
+
+	return i.emoji
 }
 
 // Caps are the left and right rounded ends of a pill in s, or "" and "" where s draws none.
@@ -63,29 +69,31 @@ func (s Set) Caps() (string, string) {
 	return "", ""
 }
 
+type icon struct{ emoji, glyph string }
+
 // table gives each kind its icon in each set. Every emoji has emoji presentation, so terminals
 // draw it two cells wide without U+FE0F.
-func table() map[Kind][2]string {
-	return map[Kind][2]string{
-		Timeline:       {"📒", "\uf02d"},
-		Text:           {"📝", "\uf040"},
-		Time:           {"🕒", "\uf017"},
-		End:            {"⌛", "\uf253"},
-		Approximate:    {"🤔", "\uf059"},
-		Zone:           {"🌐", "\uf0ac"},
-		Source:         {"📡", "\uf09e"},
-		Tag:            {"🔖", "\uf02b"},
-		URL:            {"🔗", "\uf0c1"},
-		Author:         {"👤", "\uf007"},
-		Attachment:     {"📎", "\uf0c6"},
-		DryRun:         {"🧪", "\uf0c3"},
-		Event:          {"📍", "\uf041"},
-		AnnotationKind: {"🔎", "\uf002"},
-		Name:           {"📛", "\uf2c1"},
-		Title:          {"📄", "\uf016"},
-		Ref:            {"🎫", "\uf145"},
-		Evidence:       {"🧾", "\uf0f6"},
-		Comment:        {"💬", "\uf075"},
-		Link:           {"🔀", "\uf0ec"},
+func table() [kindCount]icon {
+	return [kindCount]icon{
+		Timeline:       {emoji: "📒", glyph: "\uf02d"},
+		Text:           {emoji: "📝", glyph: "\uf040"},
+		Time:           {emoji: "🕒", glyph: "\uf017"},
+		End:            {emoji: "⌛", glyph: "\uf253"},
+		Approximate:    {emoji: "🤔", glyph: "\uf059"},
+		Zone:           {emoji: "🌐", glyph: "\uf0ac"},
+		Source:         {emoji: "📡", glyph: "\uf09e"},
+		Tag:            {emoji: "🔖", glyph: "\uf02b"},
+		URL:            {emoji: "🔗", glyph: "\uf0c1"},
+		Author:         {emoji: "👤", glyph: "\uf007"},
+		Attachment:     {emoji: "📎", glyph: "\uf0c6"},
+		DryRun:         {emoji: "🧪", glyph: "\uf0c3"},
+		Event:          {emoji: "📍", glyph: "\uf041"},
+		AnnotationKind: {emoji: "🔎", glyph: "\uf002"},
+		Name:           {emoji: "📛", glyph: "\uf2c1"},
+		Title:          {emoji: "📄", glyph: "\uf016"},
+		Ref:            {emoji: "🎫", glyph: "\uf145"},
+		Evidence:       {emoji: "🧾", glyph: "\uf0f6"},
+		Comment:        {emoji: "💬", glyph: "\uf075"},
+		Link:           {emoji: "🔀", glyph: "\uf0ec"},
 	}
 }

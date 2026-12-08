@@ -178,8 +178,9 @@ view were picked.
 - An interval's length reads `↦1h36m`, before its text.
 - An event's `cause:` tags show after its text as pills of their values alone, `root`,
   with no key or icon, in at most a third of the text cell: the pills that fit whole, then
-  `+N` for the N left out. A pill is cut inside its chip only when not even the first
-  fits. Its other tags show in the detail.
+  `+N` for the N left out. A pill is cut inside its chip only when not even the first fits
+  with its `+N`, and then leaves room for it, as `r… +1`. Its other tags show in the
+  detail.
 - A text cut that lands after a space drops the space before its `…`.
 - The gutter's second cell holds `◆` on a row the search matches, and is blank otherwise.
 
@@ -263,11 +264,11 @@ view were picked.
 ### Pills
 
 - On a row, the source and the `cause:` tag's value are pills without an icon; in the
-  detail, every tag and link is a pill with its icon.
+  detail, every source, tag and link is a pill with its icon.
 - On a folded row, each other copy is a pill naming its timeline, as `≡ customer-impact`
   ([EXC-2564](https://linear.app/macintacos/issue/EXC-2564/fold-copies-across-timelines-into-one-row)).
 - Tags, sources and links sit in chips drawn in reverse video of the default colours, with
-  a cell of padding on each side, and rounded caps where glyphs draw.
+  a cell of padding on each side, or a rounded cap in its place where glyphs draw.
 - On the cursor row, a pill turns back to normal video.
 
 ### Several timelines

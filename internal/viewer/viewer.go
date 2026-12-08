@@ -109,7 +109,7 @@ type Options struct {
 	Overlay string
 	// Now is the clock loads are timed by.
 	Now func() time.Time
-	// Icons are the icons the rows' pills and badges draw; the zero value draws emoji.
+	// Icons are the icons the viewer draws; the zero value draws emoji.
 	Icons icons.Set
 }
 
