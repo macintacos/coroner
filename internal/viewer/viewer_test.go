@@ -391,6 +391,13 @@ var _ = Describe("the viewer", func() {
 
 			Expect(cursorLine(m)).To(ContainSubstring("Primary stepped down"))
 		})
+
+		It("reads a time of day on the cursor's day, whichever timeline holds the cursor", func() {
+			m, _ := press(open(overlay(), viewer.Match{}, l), "@")
+			m, _ = press(typeText(m, "23:14"), "enter")
+
+			Expect(cursorLine(m)).To(ContainSubstring("Primary stepped down"))
+		})
 	})
 
 	Describe("moving", func() {
@@ -638,6 +645,30 @@ var _ = Describe("the viewer", func() {
 
 			Expect(screen(m)).To(ContainSubstring(`time "gibberish"`))
 			Expect(cursorLine(m)).To(ContainSubstring("#2"))
+		})
+
+		It("reads a time of day on the cursor's day", func() {
+			m, _ := press(open(fixture(), viewer.Match{}, l), "down", "@")
+			m, _ = press(typeText(m, "00:40"), "enter")
+
+			Expect(cursorLine(m)).To(ContainSubstring("#3"))
+		})
+
+		It("counts a relative time from the cursor's time", func() {
+			m, _ := press(open(fixture(), viewer.Match{}, l), "down", "down", "down", "@")
+			m, _ = press(typeText(m, "-40m"), "enter")
+
+			Expect(cursorLine(m)).To(ContainSubstring("#4"))
+		})
+
+		It("reads a time in the viewer's zone, not the cursor event's own offset", func() {
+			mixed := fixture()
+			mixed.Events, mixed.Annotations = ownOffsetEvents(), nil
+
+			m, _ := press(open(mixed, viewer.Match{}, l), "down", "@")
+			m, _ = press(typeText(m, "09:00"), "enter")
+
+			Expect(cursorLine(m)).To(ContainSubstring("E13"))
 		})
 	})
 
