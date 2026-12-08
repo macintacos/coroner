@@ -94,9 +94,11 @@ the code behind each surface live in [`docs/rules/export.md`](../docs/rules/expo
 
 ## Terminal viewer
 
-`timeline view` and its picker, `timeline list`. The terminal rules above hold here too,
-and [the 2026-12-07 decision](decisions.md#2026-12-07-viewer-redesign) says why each part
-was picked.
+`timeline view` and its picker, `timeline list`. The terminal rules above hold here too.
+Pills and icons are `timeline view`'s, not the picker's.
+[The 2026-12-07 decision](decisions.md#2026-12-07-viewer-redesign) says why the rows, the
+strip, the pills, the timeline colours, the emphasis, the icons and the several-timelines
+view were picked.
 
 ### Screen
 
@@ -104,11 +106,27 @@ was picked.
 - The header takes 2 lines, or 3 when several timelines are open: the third holds the
   legend.
 - The strip takes 3 lines, shown when the terminal has at least 24 rows. With several
-  timelines it gives each timeline a lane while the list keeps 15 rows
-  ([EXC-2566](https://linear.app/macintacos/issue/EXC-2566/give-each-timeline-a-lane-in-the-time-strip)).
+  timelines it gives each timeline a lane only while at most 8 timelines are open and the
+  list keeps at least 15 rows; otherwise all timelines share one strip (§ Strip).
 - The status line holds the open prompt. Otherwise it holds the newest message, which the
   next key clears.
 - The time zone shows once, in the header.
+- The screen works down to 60×20, where the list keeps at least 12 rows.
+
+### Strip
+
+- Row 1: day labels.
+- Row 2: how many events fall in each column, on an axis where each silence takes width in
+  proportion to log(1 + its minutes), so a burst spreads out while a silence of days still
+  reads longer than one of minutes. Silences of 20 minutes or more are labelled with their
+  length (`28m`, `3d`).
+- Row 3: a bracket under the events on screen, and `▲` under the cursor with its time and
+  `timeline#seq`.
+- The strip shows the events loaded, so under a filter it shows the matches
+  ([EXC-2546](https://linear.app/macintacos/issue/EXC-2546/add-a-time-strip-along-the-bottom-edge)).
+- Lanes show only while the list keeps at least 15 rows and there are at most 8 timelines;
+  otherwise the strip is EXC-2546's single row
+  ([EXC-2566](https://linear.app/macintacos/issue/EXC-2566/give-each-timeline-a-lane-in-the-time-strip)).
 
 ### Rows
 
@@ -119,7 +137,8 @@ was picked.
   turns each badge into an icon and a count, and the source and the `cause:` tag into
   pills.
 - The time takes at most 9 cells. `~` marks an approximate time, and a day-precision event
-  reads `all day`.
+  reads `all day`. Milliseconds and an event's own offset move to the detail's meta line.
+- Below 60 columns a row drops its source, then its badges, before its text shrinks.
 - An interval's length reads `↦1h36m`, before its text.
 - An event's `cause:` tag shows on its row. Its other tags show in the detail.
 
@@ -127,7 +146,11 @@ was picked.
 
 - Enter opens the event under its row: the full text wrapped, a meta line, the tags with
   `cause:` and `phase:` first, the links, then each annotation under its own head,
-  `kind · source · author`.
+  `kind · source · author`, then each attachment as `▣ name · size`.
+- The meta line holds the source · added by author · URL · end time and length · seq · the
+  exact time with milliseconds and own offset, where the event has them.
+- A comment wraps. Evidence keeps its lines and indentation, and a line cut at the edge
+  ends in `→`, so nothing is lost silently.
 
 ### Gaps
 
@@ -136,11 +159,13 @@ was picked.
 - 10 to 20 minutes is a quiet `┆ 13m` line.
 - 5 to 10 minutes is a mark in the next row's gutter, distinct from the comment badge's
   `│`.
+- Each tier includes its lower bound and stops short of the next.
 
 ### Glyphs and icons
 
-- Rules, bars and marks each measure one cell in `lipgloss.Width`, and come from four
-  Unicode blocks: box drawing, block elements, geometric shapes and arrows.
+- Rules, bars and marks each measure one cell in `lipgloss.Width`, and come from the
+  blocks the viewer already draws: box drawing, block elements, geometric shapes and
+  arrows. The punctuation and symbols `·`, `•`, `›` and `≡` qualify too.
 - Icons follow the forms: a Nerd Font glyph where coroner can tell the terminal draws it,
   otherwise the emoji
   ([EXC-2561](https://linear.app/macintacos/issue/EXC-2561/give-the-viewer-icons-and-pills),
@@ -151,6 +176,8 @@ was picked.
 
 - On a row, the source and the `cause:` tag are pills; in the detail, every tag and link
   is.
+- On a folded row, each other copy is a pill naming its timeline, as `≡ customer-impact`
+  ([EXC-2564](https://linear.app/macintacos/issue/EXC-2564/fold-copies-across-timelines-into-one-row)).
 - Tags, sources and links sit in chips drawn in reverse video of the default colours, with
   a cell of padding on each side, and rounded caps where glyphs draw.
 - On the cursor row, a pill turns back to normal video.
@@ -158,7 +185,7 @@ was picked.
 ### Several timelines
 
 - Each row starts with a `▍` in its timeline's colour, then the timeline's short name.
-- A numbered legend with each timeline's count sits under the header
+- A numbered legend with each timeline's count is the header's third line
   ([EXC-2563](https://linear.app/macintacos/issue/EXC-2563/tell-timelines-apart-when-viewing-several)).
 - Colours go to timelines in legend order: blue, magenta, cyan, green, yellow, then round
   again. Never red, and never a bright slot.
@@ -167,14 +194,17 @@ was picked.
 
 ### Untrusted text
 
-- Event text, evidence, URLs, refs and names never reach the terminal raw: control
-  characters and escape sequences show as visible text.
+- Event text, evidence, URLs, refs, names and attachment names never reach the terminal
+  raw: control characters and escape sequences show as visible text. Line breaks and tabs
+  are the exception, since the detail keeps evidence's line breaks and indentation.
 
 ### Keys
 
-Today's keys, in `newKeyMap()` in `internal/viewer/keys.go`, keep their meaning, except
-`/`, which moves from the text filter to search. Later children of
-[EXC-2050](https://linear.app/macintacos/issue/EXC-2050) add these:
+Today's keys, the viewer's in `newKeyMap()` in `internal/viewer/keys.go` and the picker's
+bubbles list keys that `Pick()` sets in `internal/viewer/picker.go`, keep their meaning,
+except `/` in the list, which moves from the text filter to search; the picker's `/` stays
+its filter. Later children of [EXC-2050](https://linear.app/macintacos/issue/EXC-2050) add
+these:
 
 | Key | Where | Does | Lands in |
 | -- | -- | -- | -- |
@@ -193,6 +223,9 @@ Today's keys, in `newKeyMap()` in `internal/viewer/keys.go`, keep their meaning,
 | `i` | list | the timeline overview | [EXC-2556](https://linear.app/macintacos/issue/EXC-2556/show-a-timelines-overview-and-refs) |
 | `o` | list | open the cursor event's attachment | [EXC-2557](https://linear.app/macintacos/issue/EXC-2557/open-attachments-from-the-viewer) |
 | `v`, space | picker | view; mark several to view together | [EXC-2558](https://linear.app/macintacos/issue/EXC-2558/view-timelines-from-the-picker) |
+
+Esc on the list clears the search first, then, with no search open, every filter
+(EXC-2551, EXC-2552).
 
 With several timelines open, the list also takes these:
 

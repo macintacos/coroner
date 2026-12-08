@@ -37,18 +37,21 @@ Open items first, then the log, newest first.
   control's key on the control, hides the hints behind a setting and on touch screens.
 - **Contrast floors ([EXC-2545](https://linear.app/macintacos/issue/EXC-2545)).**
   `newStyles()` in `internal/viewer/render.go` takes faint off every text that carries
-  information, and bold off the timeline name, the day breaks and the times, keeping it on
-  the loud gaps.
+  information, and bold off every style but the loud gap's.
 - **Time strip ([EXC-2546](https://linear.app/macintacos/issue/EXC-2546)).** The viewer
   draws strip 1 in 3 lines between the list and the status line, and `b` shows or hides
   it.
 - **Rows ([EXC-2547](https://linear.app/macintacos/issue/EXC-2547)).** `row()` in
   `internal/viewer/render.go` lays each event out as layout A: the gutter, a time of at
-  most 9 cells, the text, then the source and the badges. The zone moves out of each row's
-  time, `eventTime()`, into the header.
+  most 9 cells, the text, then the source and the badges. The zone drops out of each row's
+  time, `eventTime()`, since the header already names it, and milliseconds and own offsets
+  move to the detail. `docs/rules/timetext.md` rule 4 and
+  `internal/viewer/testdata/own-offset.golden` keep the offset on the row today, so they
+  change with it.
 - **Detail ([EXC-2548](https://linear.app/macintacos/issue/EXC-2548)).** The expanded
   event shows its full text wrapped, the meta line, the tags and the links, and
-  `annotationLines()` wraps each annotation under its own head instead of cutting it.
+  `annotationLines()` wraps each comment and keeps evidence's lines, ending a cut line in
+  `→`, instead of cutting every annotation.
 - **Links ([EXC-2549](https://linear.app/macintacos/issue/EXC-2549)).** The viewer loads
   links, lists them in the detail and counts them in the `⇄n` badge; `l` follows one and
   backspace comes back.
@@ -59,8 +62,8 @@ Open items first, then the log, newest first.
   events and annotations, `n` and `N` step through the matches, and the text filter moves
   to `f`.
 - **Filters ([EXC-2552](https://linear.app/macintacos/issue/EXC-2552)).** The filter
-  prompts suggest values and take tab to accept one, the header shows each filter, and `x`
-  clears them all.
+  prompts suggest values and take tab to accept one, the header names each filter as
+  `source: slack` and `tag: db`, and `x` clears them all.
 - **Jump times ([EXC-2553](https://linear.app/macintacos/issue/EXC-2553)).** `jump()` in
   `internal/viewer/model.go` reads a time against the cursor, and the status line says
   when it falls outside the timeline.
@@ -86,17 +89,21 @@ Open items first, then the log, newest first.
   viewer's icons switch to Nerd Font glyphs together with the forms', as the Form icons
   item below says.
 - **Timeline colours ([EXC-2563](https://linear.app/macintacos/issue/EXC-2563)).** Each
-  row starts with its timeline's `▍`, a numbered legend with counts sits under the header,
-  and `newStyles()` gives timelines blue, magenta, cyan, green and yellow, where today it
-  uses red and the bright slots.
+  row starts with its timeline's `▍`, a numbered legend with counts is the header's third
+  line, and `newStyles()` gives timelines blue, magenta, cyan, green and yellow, where
+  today it uses red and the bright slots.
 - **Folded copies ([EXC-2564](https://linear.app/macintacos/issue/EXC-2564)).** Copies at
   the same instant fold into one row, and `=` unfolds them.
 - **One timeline alone ([EXC-2565](https://linear.app/macintacos/issue/EXC-2565)).** `1`
   to `9` show one timeline with its own gaps, and `0` shows them all again.
 - **Strip lanes ([EXC-2566](https://linear.app/macintacos/issue/EXC-2566)).** With several
-  timelines open, the strip gives each a lane while the list keeps 15 rows.
+  timelines open, the strip gives each a lane while at most 8 timelines are open and the
+  list keeps at least 15 rows.
 - **Untrusted text.** `printable()` in `internal/viewer/render.go` drops escape sequences
-  and control characters today. The redesign shows them as visible text instead.
+  and control characters, and `Caption.String()` in `internal/graphics/caption.go` drops
+  them from attachment names, where
+  [EXC-2548](https://linear.app/macintacos/issue/EXC-2548) shows them as visible text in
+  both.
 - **Form icons.** `FieldIcon()`, `FormFrame.edges()` and `SuggestionsLabel` switch to Nerd
   Font glyphs where coroner can tell the terminal draws them. How it tells is still to
   decide: the terminals that bundle the symbols themselves, such as Ghostty and WezTerm,
@@ -123,15 +130,17 @@ The conventions these picks set are in [`patterns.md`](patterns.md#terminal-view
 - **Time strip:**
   [strip 1](https://claude.ai/artifact/CJRAK3r5eW3AyyXCh48AC8#artboard-strip-a), a
   log-time overview of the whole investigation in three rows near the bottom edge, just
-  above the status line. Each burst of activity gets width in proportion to its length and
-  every silence over 2 hours is cut to a labelled break, so the incident night fills the
-  strip; `╰──╯` brackets what is on screen and `▲` marks the cursor. Chosen over a linear
-  strip, where days of silence take most of the width and squeeze the incident night into
-  a few cells; over a strip of event positions, one mark per event in order, which shows
-  no silences at all; over lanes, one per phase tag, which took seven rows on INC-7314 and
-  which [EXC-2566](https://linear.app/macintacos/issue/EXC-2566) keeps only for several
+  above the status line. The canvas cut every silence over 2 hours to a labelled break;
+  EXC-2546 builds the refined axis that [`patterns.md`](patterns.md#strip) records. Chosen
+  over a linear strip, where days of silence take most of the width and squeeze the
+  incident night into a few cells (35 of inc-7314-checkout's 46 events fall within 4 hours
+  of a 7-day span); over a strip of event positions, one mark per event in order, which
+  shows no silences at all, these two weighed without a mockup; over lanes, one per phase
+  tag, which took seven rows on INC-7314 and which
+  [EXC-2566](https://linear.app/macintacos/issue/EXC-2566) keeps only for several
   timelines, a lane each; and over a local ruler at a minute a column around the cursor,
-  which shows the cursor's neighbourhood but not where it sits in the whole investigation.
+  which places the cursor in the whole investigation only as a position on one line, with
+  none of its bursts or silences.
 - **Pills:**
   [solid](https://claude.ai/artifact/CJRAK3r5eW3AyyXCh48AC8#artboard-pills-solid) chips in
   the terminal's own foreground and background, reversed, which cleared 4.5:1 in every
@@ -146,8 +155,18 @@ The conventions these picks set are in [`patterns.md`](patterns.md#terminal-view
   a numbered legend with counts, with copies folded into one row and a lane per timeline
   in the strip. Chosen over side-by-side columns, where three timelines fill 120 columns
   at about 38 cells each and the rest scroll off, and over one timeline in focus with the
-  others as meanwhile lines, which shows the other timelines only as counts until you move
-  the focus.
+  others as meanwhile lines, which shows the other timelines only as counts, each reached
+  one line at a time: on the canvas, enter on a meanwhile line opens what it holds.
+- **Viewer emphasis:** bold on the loud gaps alone, now that gaps come in three tiers, and
+  nothing that carries information faint. It narrows 2026-10-24's bold on every gap; faint
+  text reads at 1.6–3.9:1 in most terminal themes
+  ([EXC-2545](https://linear.app/macintacos/issue/EXC-2545)).
+- **Timeline colours:** blue, magenta, cyan, green, yellow. Chosen over today's list,
+  which gives a timeline red, the failure colour, and bright slots many themes draw as
+  their normal twins: in Catppuccin Mocha slots 4 and 12 are both `#89b4fa`
+  ([EXC-2563](https://linear.app/macintacos/issue/EXC-2563)).
+- **Viewer icons:** the forms' Nerd Font glyphs with the emoji fallback. See
+  [`exceptions.md`](exceptions.md#emoji-where-nerd-font-glyphs-cant-be-confirmed).
 
 ## 2026-10-24: direction set
 
