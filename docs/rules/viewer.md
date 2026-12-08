@@ -33,10 +33,10 @@
    text over every opened timeline, so a hidden timeline keeps its count.
 3. **Order and gaps come from the domain:** events arrive in `timeline.CompareEvents`
    order, and the list's gaps and the strip's silences come from `timeline.Gaps`. Never
-   compute either in the view. The strip's lanes bin the one axis's columns per timeline;
-   their axis measures each silence start to start and reserves no label room, and nothing
-   lays out a second axis. Day headings come from `timetext`'s `Reading.Day`, the day an
-   event's instant falls on, so they follow domain order.
+   compute either in the view. The strip's lanes share one axis, which spaces events by
+   the time between their starts and reserves no label room; each strip lays out one axis.
+   Day headings come from `timetext`'s `Reading.Day`, the day an event's instant falls on,
+   so they follow domain order.
 4. **Color never carries meaning alone:** evidence and comments, gaps, day breaks, the
    current timeline, an overlay's timelines and the cursor each have a glyph or word as
    well, so `NO_COLOR` and `--no-color` lose nothing. Use the 16 ANSI colors, which the

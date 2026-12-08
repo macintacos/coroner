@@ -171,7 +171,7 @@ view were picked.
   with its time and the timeline's short name and `#seq`. The cursor label goes after the
   bracket's right end, else before its left end, so both ends stay readable; only when
   neither side has room does it go over the bracket, after `▲`, else before it, else cut
-  to the window.
+  to the axis.
 - The strip shows the events loaded, so under a filter it shows the matches
   ([EXC-2546](https://linear.app/macintacos/issue/EXC-2546/add-a-time-strip-along-the-bottom-edge)).
 - Lanes show only while the list keeps at least 15 rows and there are at most 8 timelines;
@@ -182,9 +182,9 @@ view were picked.
   that column. `•` marks a column holding its events and `━` runs across an interval, in
   the timeline's colour; `│` marks the cursor's column in a lane with no mark there. With
   no count row there are no silence labels.
-- The lanes share one axis, binned per timeline. It reserves no label room before a
-  silence and measures each silence from one event's start to the next's, so an interval
-  covering a silence does not shrink it to nothing.
+- The lanes share one axis, which spaces events by the time between their starts and
+  reserves no label room, so time one timeline's interval covers still shows another's
+  quiet.
 
 ### Rows
 

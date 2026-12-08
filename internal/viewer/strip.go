@@ -19,83 +19,83 @@ import (
 const (
 	// stripMinHeight is the shortest window the strip shows in.
 	stripMinHeight = 24
-	stripRows      = 3
-	countLevels    = "▁▂▃▄▅▆▇█"
+	// stripRows is the lines the single-row strip takes.
+	stripRows   = 3
+	countLevels = "▁▂▃▄▅▆▇█"
 	// maxLanes is the most timelines the strip gives a lane each.
 	maxLanes = 8
 	// minLaneListRows is the fewest rows the event list keeps under lanes.
 	minLaneListRows = 15
 )
 
-// strip is the time strip for one snapshot on one axis width columns wide: its day and count rows
-// and, in a combined view with room, a lane per timeline, drawn once, and the column each event
-// falls in. With no columns it draws nothing.
+// strip is the time strip for one snapshot on an axis width columns wide: its day row, then its
+// count row or, in a combined view with room, a lane per timeline, drawn once; and the column each
+// event falls in. With no columns it draws nothing.
 type strip struct {
 	width        int
 	days, counts string
 	cols         []int
+	// laned says the strip was built as a lane per timeline, even when it has nothing to draw.
+	laned bool
 	// lanes holds a row per timeline, in Snapshot.Timelines order, when the strip draws lanes.
 	lanes [][]rune
 }
 
-// stripLanes splits a strip's events into n lanes, event i into lane of(i).
-type stripLanes struct {
-	n  int
-	of func(i int) int
+// newStrip is the single row: events in timeline.CompareEvents order on an axis width columns wide,
+// where each silence takes width in proportion to log(1 + its minutes) after room for its label
+// when it is loud, and a count row under the days.
+func newStrip(events []timeline.Event, zone *time.Location, width int, silenceStyle lipgloss.Style) *strip {
+	gaps := timeline.Gaps(events, 0)
+	s := layOut(events, zone, width, gaps, labelRoom(len(events), gaps, width))
+	if s.cols != nil {
+		s.counts = s.countRow(gaps, silenceStyle)
+	}
+
+	return s
 }
 
-// stripInput is what a strip is drawn from: events in timeline.CompareEvents order, the zone
-// their days read in, the axis width, and the lanes, nil for the single count row.
-type stripInput struct {
-	events       []timeline.Event
-	zone         *time.Location
-	width        int
-	silenceStyle lipgloss.Style
-	lanes        *stripLanes
+// newLaneStrip is a lane per timeline, lanes giving each timeline ID its lane. Lanes space events
+// by the time between their starts, so time one timeline's interval covers still shows another's
+// quiet, and draw no labels, so nothing is reserved.
+func newLaneStrip(events []timeline.Event, zone *time.Location, width int, lanes map[string]int) *strip {
+	s := layOut(events, zone, width, timeline.Gaps(starts(events), 0), nil)
+	s.laned = true
+	if s.cols != nil {
+		s.lanes = s.laneMarks(events, lanes)
+	}
+
+	return s
 }
 
-// newStrip lays in.events on an axis in.width columns wide where each silence takes width in
-// proportion to log(1 + its minutes). For the single count row each loud silence first reserves
-// room for its label; lanes draw no labels, so their silences reserve none. Lanes measure each
-// silence start to start, so time one timeline's interval covers still shows another's quiet.
-func newStrip(in stripInput) *strip {
-	s := &strip{width: in.width}
-	if len(in.events) < 2 || in.width < 2 {
+// layOut lays events on an axis width columns wide by gaps, after reserves[i] columns before event
+// i, and draws the day row; it has no columns when there is nothing to draw.
+func layOut(events []timeline.Event, zone *time.Location, width int, gaps []timeline.Gap, reserves []int) *strip {
+	s := &strip{width: width}
+	if len(events) < 2 || width < 2 {
 		return s
 	}
 
-	measured := in.events
-	if in.lanes != nil {
-		measured = starts(in.events)
+	s.cols = eventColumns(len(events), gaps, width, reserves)
+	if s.cols != nil {
+		s.days = s.dayRow(events, zone)
 	}
-	gaps := timeline.Gaps(measured, 0)
-	var reserves []int
-	if in.lanes == nil {
-		reserves = labelRoom(len(in.events), gaps)
-	}
-	s.cols = eventColumns(len(in.events), gaps, in.width, reserves)
-	if len(s.cols) == 0 {
-		return s
-	}
-
-	s.days = s.dayRow(in.events, in.zone)
-	if in.lanes != nil {
-		s.lanes = s.laneMarks(in.events, in.lanes.n, in.lanes.of)
-		return s
-	}
-	s.counts = s.countRow(gaps, in.silenceStyle)
 
 	return s
 }
 
 // labelRoom is the columns reserved before each of n events for the label of the loud silence
-// ending at it, +1 for the column of the event before it, so countRow always has room for it.
-func labelRoom(n int, gaps []timeline.Gap) []int {
-	reserves := make([]int, n)
+// ending at it, +1 for the column of the event before it, so countRow always has room for it; or
+// nil when the labels would take more than width-1 columns, so every column is shared in proportion.
+func labelRoom(n int, gaps []timeline.Gap, width int) []int {
+	reserves, reserved := make([]int, n), 0
 	for _, g := range gaps {
 		if g.Duration >= loudGap {
 			reserves[g.Before] = len(silenceLabel(g.Duration)) + 1
+			reserved += reserves[g.Before]
 		}
+	}
+	if reserved > width-1 {
+		return nil
 	}
 
 	return reserves
@@ -113,7 +113,7 @@ func starts(events []timeline.Event) []timeline.Event {
 }
 
 // eventColumns is the column of each of n events, after reserves[i] columns before event i (nil:
-// none), or nil when no gap between them is longer than zero.
+// none), or nil when no gap between them is longer than zero. reserves must fit in width-1 columns.
 func eventColumns(n int, gaps []timeline.Gap, width int, reserves []int) []int {
 	weights := make([]float64, n)
 	var total float64
@@ -125,24 +125,18 @@ func eventColumns(n int, gaps []timeline.Gap, width int, reserves []int) []int {
 		return nil
 	}
 
-	reserves = slices.Clone(reserves)
-	if reserves == nil {
-		reserves = make([]int, n)
-	}
 	reserved := 0
 	for _, r := range reserves {
 		reserved += r
-	}
-	// Too many loud silences to label them all: share every column in proportion instead.
-	if reserved > width-1 {
-		clear(reserves)
-		reserved = 0
 	}
 
 	spare, x := float64(width-1-reserved), 0.0
 	cols := make([]int, n)
 	for i := range n {
-		x += float64(reserves[i]) + spare*weights[i]/total
+		if reserves != nil {
+			x += float64(reserves[i])
+		}
+		x += spare * weights[i] / total
 		cols[i] = int(math.Round(x))
 	}
 
@@ -204,7 +198,10 @@ func (s *strip) countRow(gaps []timeline.Gap, silenceStyle lipgloss.Style) strin
 		}
 	}
 
-	counts := s.binned(1, func(int) int { return 0 })[0]
+	counts := make([]int, s.width)
+	for _, c := range s.cols {
+		counts[c]++
+	}
 	fullest := slices.Max(counts)
 	marks := []rune(countLevels)
 	for c, n := range counts {
@@ -223,24 +220,11 @@ func (s *strip) countRow(gaps []timeline.Gap, silenceStyle lipgloss.Style) strin
 	return strings.TrimRight(lipgloss.StyleRunes(string(cells), dots, silenceStyle, lipgloss.NewStyle()), " ")
 }
 
-// binned is how many events fall in each column of each of n lanes, event i in lane lane(i).
-func (s *strip) binned(n int, lane func(i int) int) [][]int {
-	counts := make([][]int, n)
-	for l := range counts {
-		counts[l] = make([]int, s.width)
-	}
-	for i, c := range s.cols {
-		counts[lane(i)][c]++
-	}
-
-	return counts
-}
-
-// laneMarks is a row per lane of n: ━ from each interval's column to that of the last event
-// starting by its end, then • in each column the lane's events fall in. events are the ones the
-// strip was built from.
-func (s *strip) laneMarks(events []timeline.Event, n int, lane func(i int) int) [][]rune {
-	rows := make([][]rune, n)
+// laneMarks is a row per lane, lanes giving each timeline ID its lane: ━ from each interval's
+// column to that of the last event starting by its end, then • in each column the lane's events
+// fall in. events are the ones the strip was laid out from.
+func (s *strip) laneMarks(events []timeline.Event, lanes map[string]int) [][]rune {
+	rows := make([][]rune, len(lanes))
 	for l := range rows {
 		rows[l] = []rune(strings.Repeat(" ", s.width))
 	}
@@ -250,17 +234,14 @@ func (s *strip) laneMarks(events []timeline.Event, n int, lane func(i int) int) 
 			continue
 		}
 		last := sort.Search(len(events), func(j int) bool { return events[j].OccurredAt.After(*e.EndedAt) }) - 1
+		row := rows[lanes[e.TimelineID]]
 		for c := s.cols[i]; c <= s.cols[max(last, i)]; c++ {
-			rows[lane(i)][c] = '━'
+			row[c] = '━'
 		}
 	}
 
-	for l, counts := range s.binned(n, lane) {
-		for c, k := range counts {
-			if k > 0 {
-				rows[l][c] = '•'
-			}
-		}
+	for i, e := range events {
+		rows[lanes[e.TimelineID]][s.cols[i]] = '•'
 	}
 
 	return rows
@@ -285,17 +266,20 @@ func (m Model) stripShows() bool {
 
 // lanesFit says whether the strip gives each timeline a lane: 2 to maxLanes timelines, the list
 // keeping minLaneListRows rows under them, and the axis 2 columns beside the lanes' heads.
+// It measures the footer at rest, so a passing status message never switches the mode.
 func (m Model) lanesFit() bool {
 	n := len(m.snapshot.Timelines)
-	listRows := m.height - lipgloss.Height(m.header()) - lipgloss.Height(m.footer()) - (n + 2)
+	rest := m
+	rest.status = statusMessage{}
 
-	return n >= 2 && n <= maxLanes && listRows >= minLaneListRows && m.width-m.columns.timelineCells() >= 2
+	return n >= 2 && n <= maxLanes && rest.listRows(n+2) >= minLaneListRows && m.width-m.columns.timelineCells() >= 2
 }
 
-// stripHeight is the lines the strip takes: its lanes and two, or stripRows.
+// stripHeight is the lines the strip takes in the window as it is: a line per lane and two while
+// lanes fit, else stripRows.
 func (m Model) stripHeight() int {
-	if m.strip != nil && m.strip.lanes != nil {
-		return len(m.strip.lanes) + 2
+	if m.lanesFit() {
+		return len(m.snapshot.Timelines) + 2
 	}
 
 	return stripRows

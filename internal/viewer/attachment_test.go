@@ -434,6 +434,27 @@ var _ = Describe("the viewer's attachments", func() {
 			Expect(raws(msgs)).To(ContainSubstring("a=p,U=1,i=2,p=1,c=16,r=6,q=2"))
 		})
 
+		It("sizes the images for the strip the new size draws when a resize brings lanes", func() {
+			s := withAttachments()
+			for i := range 4 {
+				id := "lane-" + strconv.Itoa(i)
+				s.Timelines = append(s.Timelines, timeline.Timeline{ID: id, Name: id, Title: "Lane"})
+				s.Events = append(s.Events, timeline.Event{
+					ID: id, TimelineID: id, Seq: 1, OccurredAt: utc(11, 5, i*10, 0), Precision: timeline.PrecisionMinute, Text: "Lane event",
+				})
+			}
+			slices.SortFunc(s.Events, timeline.CompareEvents)
+			m, cmd := press(openWith(s, b, graphics.Kitty), "enter")
+			m, _ = drainMsgs(m, cmd)
+			m, cmd = m.Update(tea.WindowSizeMsg{Width: 80, Height: 26})
+			m, _ = drainMsgs(m, cmd)
+
+			m, cmd = m.Update(tea.WindowSizeMsg{Width: 80, Height: 27})
+			_, msgs := drainMsgs(m, cmd)
+
+			Expect(raws(msgs)).To(ContainSubstring(",r=7,"))
+		})
+
 		It("places the images again when the terminal reports its cell size", func() {
 			m, cmd := press(openWith(withAttachments(), b, graphics.Kitty), "enter")
 			m, _ = drainMsgs(m, cmd)

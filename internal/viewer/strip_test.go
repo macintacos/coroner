@@ -570,7 +570,7 @@ var _ = Describe("The time strip", func() {
 			return s
 		}
 
-		It("gives each of inc-7314-all's five timelines a lane at 120×30", func() {
+		It("gives each of inc-7314-all's five timelines a named lane at 120×30, so lanes read without colour", func() {
 			m := openAll(120, 30)
 			at := marker(m)
 			Expect(at).To(BeNumerically(">", len(shorts)))
@@ -593,12 +593,26 @@ var _ = Describe("The time strip", func() {
 			Expect(countLine(m)).To(MatchRegexp(`[▁▂▃▄▅▆▇█]`))
 		})
 
-		It("names every lane, so lanes read without colour", func() {
-			m := openAll(120, 30)
-			at := marker(m)
-			for _, row := range lines(m)[at-len(shorts) : at] {
-				Expect(row).To(MatchRegexp(`^▍[a-z0-9.-]+ `))
-			}
+		It("keeps the lanes while a wrapped error shows", func() {
+			m := openAll(60, 27)
+			Expect(laneLines(m)).NotTo(BeEmpty())
+			m, _ = press(m, "@")
+			m, _ = press(typeText(m, "not a time at all, not even close to one"), "enter")
+			Expect(screen(m)).To(ContainSubstring("not a time"))
+
+			Expect(laneLines(resize(m, 60, 27))).NotTo(BeEmpty())
+		})
+
+		It("draws no lanes and builds no strip again while fewer than two events have a time", func() {
+			l.next = demoOverlay(incAll()...)
+			l.next.Events = l.next.Events[:1]
+			m := resize(openOverlay(l.next, l), 120, 30)
+			Expect(screen(m)).NotTo(ContainSubstring("▲"))
+			Expect(lines(m)).To(HaveLen(30))
+
+			built := stripOf(m)
+			m, _ = press(m, "enter")
+			Expect(stripOf(m)).To(BeIdenticalTo(built))
 		})
 
 		It("marks the cursor's column in every lane", func() {

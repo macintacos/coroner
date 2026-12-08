@@ -946,10 +946,9 @@ func nearest(events []timeline.Event, e timeline.Event) int {
 	return i
 }
 
-// render keeps the cursor on an event, rebuilds the event list's columns and lines, rebuilds the
-// strip only when the snapshot or its axis width changed or lanes came or went, and the detail
-// cache only when the snapshot or the width changed since they were built,
-// and the overview's lines while it is open.
+// render keeps the cursor on an event, rebuilds the event list's columns and lines and, while it is
+// open, the overview's; rebuilds the strip only when the snapshot or its axis width changed or
+// lanes came or went, and the detail cache only when the snapshot or the width changed.
 func (m Model) render() Model {
 	m.cursor = max(min(m.cursor, len(m.list.rows)-1), 0)
 	m.widths = m.measure(m.snapshot.allEvents())
@@ -965,18 +964,16 @@ func (m Model) render() Model {
 	if m.screen == overviewScreen {
 		m.overview.SetContentLines(m.overviewLines())
 	}
-	gutter := 0
-	if m.lanesFit() {
+	laned, gutter := m.lanesFit(), 0
+	if laned {
 		gutter = m.columns.timelineCells()
 	}
-	if m.strip == nil || m.strip.width != m.width-gutter || (m.strip.lanes != nil) != (gutter > 0) {
-		in := stripInput{events: m.list.rows, zone: m.opts.Location, width: m.width - gutter, silenceStyle: m.styles.gap.UnsetBold()}
-		if gutter > 0 {
-			in.lanes = &stripLanes{n: len(m.snapshot.Timelines), of: func(i int) int {
-				return m.timelineIndex[m.list.rows[i].TimelineID]
-			}}
+	if m.strip == nil || m.strip.width != m.width-gutter || m.strip.laned != laned {
+		if laned {
+			m.strip = newLaneStrip(m.list.rows, m.opts.Location, m.width-gutter, m.timelineIndex)
+		} else {
+			m.strip = newStrip(m.list.rows, m.opts.Location, m.width, m.styles.gap.UnsetBold())
 		}
-		m.strip = newStrip(in)
 	}
 
 	return m.scroll()
@@ -1026,7 +1023,12 @@ func (m Model) bodyHeight() int {
 		stripHeight = m.stripHeight()
 	}
 
-	return max(m.height-lipgloss.Height(m.header())-lipgloss.Height(m.footer())-stripHeight, 1)
+	return max(m.listRows(stripHeight), 1)
+}
+
+// listRows is how many lines the event list gets above a strip of stripLines lines.
+func (m Model) listRows(stripLines int) int {
+	return m.height - lipgloss.Height(m.header()) - lipgloss.Height(m.footer()) - stripLines
 }
 
 // readImages queues each image attachment on an expanded event or its annotations that has not
