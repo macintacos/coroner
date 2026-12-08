@@ -62,14 +62,14 @@ its source column:
 
 ```text
 inc-7314-all                                           times in America/New_York
-110 events · Tue Nov 10 → Tue Nov 24 · INC-7314 · PD-88412 · +6 refs · 7 timeli…
+98 events · 12 copies folded · Tue Nov 10 → Tue Nov 24 · INC-7314 · PD-88412 · …
 1▍checkout 46   2▍ledger-db 22   3▍ledger-v… 17   4▍edge-tls 9   5▍customer… 16
-  ▍checkout               19:14:40 Status page: Investigating,…  🔀1          #7
-  ▍customer-impact        19:14:40 Status page: Investigating    🔀1          #4
-  ▍checkout               19:16    Marcus suspects edge TLS: C…  🧾1 💬1 🔀1  #8
-  ▍edge-tls               19:16    Suspect the rotation: TLS h…  🔀1          #3
-  ▍checkout               19:18:20 Cloudflare: edge 5xx on che…  💬1 📎1 🔀1  #9
-  ▍edge-tls               19:18:20 Edge 5xx up 14x: 520 and 50…  🧾1 📎1 🔀1  #4
+  ▍checkout               19:11:02 Priya acked PD-88412                       #3
+  ▍checkout               19:12    Opened #inc-7314 and declar…               #5
+  ▍ledger-db              19:12:15 autovacuum on tax_adjustmen…               #7
+  ▍checkout               19:14:40 Status page:…   ≡ customer…   🔀1          #7
+  ▍checkout               19:16    Marcus suspect…  ≡ edge-tls   🧾1 💬1 🔀1  #8
+  ▍checkout               19:18:20 Cloudflare: ed…  ≡ edge-tls   💬1 📎1 🔀1  #9
   ▍edge-tls               19:19    No handshake errors in the…                #5
   ▍ledger-db              19:19:42 Checkpoint took 48 s (wrote…  🧾1 💬1      #8
   ▍customer-impact        19:20    ↦30m 140 tickets tagged che…  💬1 📎1      #5
@@ -80,11 +80,61 @@ inc-7314-all                                           times in America/New_York
   ▍checkout               19:31:05 Edge cert rollback complete…  🔀1         #12
 › ▍checkout               19:33    checkout-api pods healthy,…               #13
 
-enter expand • s/t/f filter • / search • @ jump • l link • ? keys • q quit
+enter expand • = unfold • s/t/f filter • / search • @ jump • ? keys • q quit
 ```
 
 The picker opens several too: mark them with space and press `v`
 ([Pick or view timelines](#pick-or-view-timelines)).
+
+## Fold copies
+
+The same event is often recorded on two timelines: a status-page update on both `checkout`
+and `customer-impact`, or a finding copied from one to another. Events at the same instant
+on different timelines, joined by a `same_as` or `copied_from` link, are a set of copies,
+and a chain of them, such as three timelines each linked to the next, is one set. With
+several timelines open, each set shows as one row, whose pills, after the text, name the
+other copies' timelines by short name, as `≡ customer-impact`. The header counts the
+copies folded away after the event count, as `98 events · 12 copies folded`; the legend
+still counts each timeline's own events.
+
+Here is `inc-7314-all` at 120 columns:
+
+```text
+inc-7314-all                                                                                   times in America/New_York
+98 events · 12 copies folded · Tue Nov 10 → Tue Nov 24 · INC-7314 · PD-88412 · +6 refs · 7 timeline annotations (i)
+1▍checkout 46   2▍ledger-db 22   3▍ledger-v4.12-rollout 17   4▍edge-tls 9   5▍customer-impact 16
+  ▍checkout              ~19:10    #support-escalations: customers report "payment…   slack              🧾1          #6
+  ▍checkout               19:11:02 Priya acked PD-88412                               pagerduty                       #3
+  ▍checkout               19:12    Opened #inc-7314 and declared SEV-2: checkout e…   slack                           #5
+  ▍ledger-db              19:12:15 autovacuum on tax_adjustments canceled: lock ti…   db-ledger-1/post…               #7
+  ▍checkout               19:14:40 Status page: Investigating,…  ≡ customer-impact    statuspage         🔀1          #7
+  ▍checkout               19:16    Marcus suspects edge TLS: Cloudfla…  ≡ edge-tls    slack              🧾1 💬1 🔀1  #8
+  ▍checkout               19:18:20 Cloudflare: edge 5xx on checkout.e…  ≡ edge-tls    cloudflare         💬1 📎1 🔀1  #9
+  ▍edge-tls               19:19    No handshake errors in the origin TLS logs; rol…   slack                           #5
+  ▍ledger-db              19:19:42 Checkpoint took 48 s (wrote 1.9 GB)                db-ledger-1/post…  🧾1 💬1      #8
+  ▍customer-impact        19:20    ↦30m 140 tickets tagged checkout-failure           zendesk            💬1 📎1      #5
+  ▍checkout               19:22    Decision: roll the edge cert back to the DigiCe…   slack                          #10
+  ▍edge-tls               19:24:50 ↦6m Cert rollback propagating to all PoPs          cloudflare         🔀1          #6
+  ▍checkout              ~19:25    Someone on the bridge mentions the Early Access…   bridge-call        💬1         #11
+  ▍ledger-db             ~19:26:00 Replication lag on db-ledger-2 climbs to 14 s      grafana            📎1          #9
+  ▍checkout               19:31:05 Edge cert rollback complete; edge 5xx unchanged    cloudflare         🔀1         #12
+› ▍checkout               19:33    checkout-api pods healthy, but ledger calls tim…   slack                          #13
+Nov 10 Nov 11  Nov 12  Nov 13       Nov 17 Nov 18 Nov 19           Nov 20                                         Nov 23
+▁·22h··▁··20h··▁··21h··▁·3d··▁··1d··▁·22h··▁·15h··▁▁▁█▁▁▁▁ ▁21m·▁▁ ▁·3h·▁·4h··▁48m·▁·30m·▁·30m·▁▁20m·▁·32m·▁·5h·▁··2d··▁
+                                                     ▲ Thu 19:33 checkout#13
+
+enter expand • = unfold • s/t/f filter • / search • @ jump • l link • i overview • ? keys • q quit
+```
+
+`=` unfolds every set, so each copy takes its own row, and `=` again folds them. Unfolded,
+a copy's row names its direct twins, as `≡ ledger-db#16` for a `same_as` link or
+`⇠ checkout#19` for an event copied from checkout #19, and the key bar shows `= fold`. A
+copy whose twins the filter hides shows alone with its mark, folded or not.
+
+`enter` on a folded row expands every copy, each under a head of its timeline's `▍`, short
+name and `#seq`, with its own annotations and tags. The row's badges are its own event's.
+`l` follows the row event's own links; unfold to follow a copy's. Search, `@` and `l` that
+land on a folded copy land on its row. The strip counts each set once.
 
 ## Open it filtered
 
@@ -426,7 +476,7 @@ back:
 1▍checkout 46   2▍ledger-db 22
     💬 comment  👤 priya
     │ Confirmed on db-ledger-1 too (replica now): same plan.
-› ▍ledger-db   20:18:30 pg_stat_statements on db-ledger…  root   🧾1 🔀1     #16
+› ▍ledger-db   20:18:30 pg_stat_statements…   ≡ checkout#22  +1  🧾1 🔀1     #16
     pg_stat_statements on db-ledger-2: the tax_adjustments lookup is 71% of
     total time
     inc-7314-ledger-db  ledger Postgres saturation and Patroni failover
@@ -440,13 +490,18 @@ back:
     ▌     2 |       3.4 |   159.2 | INSERT INTO tax_adjustments ...
     ▌     3 |       0.9 |    23.0 | SELECT * FROM ledger_entries WHERE account…→
 
-enter expand • s/t/f filter • / search • @ jump • bksp back • ? keys • q quit
+enter expand • = fold • s/t/f filter • / search • @ jump • ? keys • q quit
 ```
+
+This screen shows the copies unfolded, so ledger-db #16 names its twin, `≡ checkout#22`,
+with its `root` cause behind `+1`.
 
 When the event has several links, the detail numbers them and `l` asks `Follow link:` for
 a number. While the prompt is open, the key bar reads `enter follow • esc close`.
 Backspace goes back, as many steps as you followed, and the key bar shows `bksp back` in
-place of `l link` while it can.
+place of `l link` while it can. With several timelines open and copies to fold, `= fold`
+or `= unfold` takes their room at 80 columns, so neither shows there; `?` still lists
+both.
 
 A link into a timeline that is not open moves nothing: the status line names the other
 event and the command that opens both timelines, such as:
@@ -596,6 +651,7 @@ the search and its matches, and the way back from `l` stay as they were.
 | `G` / `end`    | Last event.                                                          |
 | `enter`        | Expand or collapse the event; in a prompt, apply it.                 |
 | `E`            | Expand every event, or collapse them all.                            |
+| `=`            | Fold or unfold copies across timelines.                              |
 | `s`            | Filter by source.                                                    |
 | `t`            | Filter by tag.                                                       |
 | `f`            | Filter by text.                                                      |
@@ -623,16 +679,17 @@ Keys
 
 ↑/k    up                   enter expand             s      filter by source
 ↓/j    down                 E     expand all         t      filter by tag
-pgup   page up              i     overview           f      filter by text
-pgdn   page down            @     jump to time       x      clear filters
-ctrl+u half page up         /     search             tab    accept
-ctrl+d half page down       n     next match         ?      keys
-g/home first                N     previous match     q      quit
-G/end  last                 esc   clear              ctrl+c interrupt
-[      previous loud gap    l     follow link
-]      next loud gap        bksp  go back
-{      previous day         o     open attachment
-}      next day             b     strip
+pgup   page up              =     fold copies        f      filter by text
+pgdn   page down            i     overview           x      clear filters
+ctrl+u half page up         @     jump to time       tab    accept
+ctrl+d half page down       /     search             ?      keys
+g/home first                n     next match         q      quit
+G/end  last                 N     previous match     ctrl+c interrupt
+[      previous loud gap    esc   clear
+]      next loud gap        l     follow link
+{      previous day         bksp  go back
+}      next day             o     open attachment
+                            b     strip
                             r     refresh
 ```
 

@@ -111,8 +111,9 @@ view were picked.
 - Header line 1: one timeline's name, its title cut with `…` so the zone always shows, and
   `times in <zone>`; with several timelines, the overlay's name or `<n> timelines`, and
   the zone.
-- Header line 2, joined by ` · ` and cut from the right: the event count, then each filter
-  as `source: a or b · tag: x and y · text: "…"`; the span, as `Tue Nov 17 → Tue Nov 24`,
+- Header line 2, joined by ` · ` and cut from the right: the event count, then
+  `n copies folded` while copies fold, then each filter as
+  `source: a or b · tag: x and y · text: "…"`; the span, as `Tue Nov 17 → Tue Nov 24`,
   from the days the list files the first and last events under, over every event; the
   first two distinct refs and `+n refs`; and `n timeline annotations (i)` when there are
   any.
@@ -194,6 +195,9 @@ view were picked.
   `+N` for the N left out. A pill is cut inside its chip only when not even the first fits
   with its `+N`, and then leaves room for it, as `r… +1`. Its other tags show in the
   detail.
+- A row names its copies before its `cause:` pills, in at most half the text cell:
+  `≡ <short name>` for each other member on a folded row, and `≡ ledger-db#16` or
+  `⇠ checkout#19` for each direct twin on a copy shown alone.
 - A text cut that lands after a space drops the space before its `…`.
 - The gutter's second cell holds `◆` on a row the search matches, and is blank otherwise.
 
@@ -323,9 +327,10 @@ picker's bubbles list keys that `Pick()` sets in `internal/viewer/picker.go`; th
 `/` searches and the picker's `/` filters. `x` clears every filter, and tab takes a
 prompt's current match or the status line's did-you-mean. On the list, ctrl+d and ctrl+u
 move half a page, `]` and `[` go to the next and previous loud gap, `}` and `{` to the
-next and previous day, and `E` expands or collapses every event. `?` describes every key
-in whole words and lists esc once, described as `clear`. `o` opens the cursor event's
-attachment; it stays out of the short key bar and `?` lists it as `o  open attachment`.
+next and previous day, and `E` expands or collapses every event. With several timelines
+open, `=` folds or unfolds copies. `?` describes every key in whole words and lists esc
+once, described as `clear`. `o` opens the cursor event's attachment; it stays out of the
+short key bar and `?` lists it as `o  open attachment`.
 
 Esc on the list clears the search first, then, with no search open, every filter
 (EXC-2551, EXC-2552).
@@ -336,7 +341,6 @@ With several timelines open, the list also takes these:
 | -- | -- | -- | -- |
 | `1`–`9` | list | show that timeline alone | [EXC-2565](https://linear.app/macintacos/issue/EXC-2565/show-one-timeline-alone-in-a-combined-view) |
 | `0` | list | show every timeline | [EXC-2565](https://linear.app/macintacos/issue/EXC-2565/show-one-timeline-alone-in-a-combined-view) |
-| `=` | list | fold or unfold copies | [EXC-2564](https://linear.app/macintacos/issue/EXC-2564/fold-copies-across-timelines-into-one-row) |
 
 ### Picker
 
