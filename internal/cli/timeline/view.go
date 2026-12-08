@@ -279,8 +279,8 @@ func readSnapshot(ctx context.Context, s *store.Store, timelines []timeline.Time
 	if len(filter.TimelineIDs) == 0 {
 		filter.TimelineIDs = opened
 	}
-	everyOpened := filter
-	everyOpened.TimelineIDs = opened
+	countFilter := filter
+	countFilter.TimelineIDs = opened
 
 	snapshot := viewer.Snapshot{Timelines: timelines}
 	err := s.Read(ctx, func(tx *store.Tx) error {
@@ -299,7 +299,7 @@ func readSnapshot(ctx context.Context, s *store.Store, timelines []timeline.Time
 			snapshot.Unfiltered = page.Events
 		}
 
-		snapshot.EventCounts, err = tx.CountEventsByTimeline(ctx, everyOpened)
+		snapshot.EventCounts, err = tx.CountEventsByTimeline(ctx, countFilter)
 		if err != nil {
 			return err
 		}

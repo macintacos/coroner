@@ -204,13 +204,13 @@ func (m Model) summary() string {
 		parts = append(parts, strconv.Itoa(folded)+" "+noun+" folded")
 	}
 	if len(m.match.Timelines) > 0 {
-		var names []string
+		var shownNames []string
 		for i, name := range m.shortNames {
 			if m.shown(i) {
-				names = append(names, name)
+				shownNames = append(shownNames, name)
 			}
 		}
-		parts = append(parts, "timeline: "+strings.Join(names, " or "))
+		parts = append(parts, "timeline: "+strings.Join(shownNames, " or "))
 	}
 	if len(m.match.Sources) > 0 {
 		parts = append(parts, "source: "+strings.Join(m.match.Sources, " or "))
