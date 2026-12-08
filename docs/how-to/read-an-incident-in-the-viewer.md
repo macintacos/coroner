@@ -22,23 +22,44 @@ coroner reads and shows times.
 ## View several timelines as one
 
 ```sh
+coroner timeline view --overlay inc-7314-all
 coroner timeline view -t mongo-failover -t checkout-latency-regression
 ```
+
+`--overlay` opens an overlay saved with
+[`coroner overlay create`](../reference/cli/coroner_overlay_create.md) in place of a `-t`
+for each of its timelines, and takes neither `-t` nor a timeline name beside it.
 
 The viewer merges their events in the order they happened; events at the same instant
 order by timeline ID, not the order `-t` names them, then by seq. The header joins the
 names with ` + ` and shows a title only for a single timeline. Each row starts with a
-column naming its timeline, which the viewer cuts with `…` to fit and tints with that
-timeline's color:
+column naming its timeline by its short name, tinted with that timeline's color. A short
+name drops the longest prefix, ending at a `-`, that the name shares with another timeline
+in the view, so `inc-7314-checkout` reads `checkout` and `inc-7314-ledger-db` reads
+`ledger-db`, while `ledger-v4.12-rollout`, which shares no prefix, stays whole. Names
+whose short forms would match stay whole. The column is as wide as the widest short name,
+up to a quarter of the window but at least 16 cells. The viewer cuts a longer name with
+`…`:
 
 ```text
-mongo-failover + checkout-latency-regression           times in America/New_York
-4 events
-  ── Thu 2026-09-10 ────────────────────────────────────────────────────────────
-› checkout-latenc…   23:13:30 Checkout p99 at 4 s                     grafana #1
-  mongo-failover     23:14:07 Primary stepped down                    mongod  #1
-  checkout-latenc…   23:14:07 Slow query on checkout.orders           mongod  #2
-  mongo-failover     23:15:00 New primary elected                     mongod  #2
+inc-7314-checkout + inc-7314-ledger-db + ledger-v4.12-rollout + inc-7314-edge-t…
+110 events
+  ledger-db              19:12:15 autovacuum on tax_adjustments canc…         #7
+  checkout               19:14:40 Status page: Investigating, elevat…         #7
+  customer-impact        19:14:40 Status page: Investigating                  #4
+  checkout               19:16    Marcus suspects edge TLS: Cloudfla…  ▌1 │1  #8
+  edge-tls               19:16    Suspect the rotation: TLS handshak…         #3
+  checkout               19:18:20 Cloudflare: edge 5xx on checkout.e…  │1 ▣1  #9
+  edge-tls               19:18:20 Edge 5xx up 14x: 520 and 502, no 5…  ▌1 ▣1  #4
+  edge-tls               19:19    No handshake errors in the origin …         #5
+  ledger-db              19:19:42 Checkpoint took 48 s (wrote 1.9 GB)  ▌1 │1  #8
+  customer-impact        19:20    ↦30m 140 tickets tagged checkout-f…  │1 ▣1  #5
+  checkout               19:22    Decision: roll the edge cert back …        #10
+  edge-tls               19:24:50 ↦6m Cert rollback propagating to a…         #6
+  checkout              ~19:25    Someone on the bridge mentions the…  │1    #11
+  ledger-db             ~19:26:00 Replication lag on db-ledger-2 cli…  ▣1     #9
+  checkout               19:31:05 Edge cert rollback complete; edge …        #12
+› checkout               19:33    checkout-api pods healthy, but led…        #13
 
 enter expand • s source • t tag • / text • @ jump • ? keys • q quit
 ```
@@ -87,7 +108,7 @@ second, the event count (`1 event`, `5 events`) and any filter.
 
 Each row reads, left to right:
 
-- the timeline, when several are shown;
+- the timeline's short name, when several are shown;
 - the time;
 - the text on one line, led by an interval's length, as `↦30m`, and the event's `cause:`
   tag;
@@ -150,8 +171,10 @@ enter expand • s source • t tag • / text • @ jump • ? keys • q quit
   of 20 minutes or more draws as a dotted run carrying its length in one unit, `28m`, `8h`
   or `3d`, where it fits.
 - The third row brackets, `╰──╯`, the events on screen, and `▲` marks the cursor's event.
-  Its time and `timeline#seq` follow the bracket, or, near the right edge, precede it.
-  When the bracket leaves room on neither side, they follow `▲` over the bracket.
+  Its time and the timeline and `#seq` follow the bracket, or, near the right edge,
+  precede it. When the bracket leaves room on neither side, they follow `▲` over the
+  bracket. With several timelines open, the label names the timeline by its short name, as
+  the rows do.
 
 Under a filter the strip shows the matching events, and several timelines share its one
 row. A timeline with fewer than two events, or with no time between them, shows no strip.
@@ -299,7 +322,7 @@ The viewer and the picker open only when stdin and stdout are a terminal, `TERM`
 `dumb`, and neither `--no-input` nor `CORONER_NO_INPUT` is set to a true value. Otherwise,
 or with `--format text`, `coroner timeline view` prints plain text: a summary, then the
 events. Each event shows the gap since the event before it, and starts with its timeline's
-name when several are shown. `--json` prints the timeline object, so it takes one
+full name when several are shown. `--json` prints the timeline object, so it takes one
 timeline. `coroner timeline list` prints the list.
 
 ```sh

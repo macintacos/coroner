@@ -54,8 +54,6 @@ Open items first, then the log, newest first.
 - **Movement keys ([EXC-2554](https://linear.app/macintacos/issue/EXC-2554)).**
   `newKeyMap()` in `internal/viewer/keys.go` gains ctrl+d, ctrl+u, `]`, `[`, `}`, `{` and
   `E`, and the key bar shows the keys of the mode you're in.
-- **Overlays ([EXC-2555](https://linear.app/macintacos/issue/EXC-2555)).** `timeline view`
-  takes `--overlay`, and each row names its timeline by a short name.
 - **Overview ([EXC-2556](https://linear.app/macintacos/issue/EXC-2556)).** `header()` in
   `internal/viewer/frame.go` fits an overlay's timelines, and `i` opens the timeline's
   overview with its refs and timeline-wide annotations.
@@ -99,6 +97,19 @@ Open items first, then the log, newest first.
   through [the command checklist](../docs/contributing/command-checklist.md), and docs
   pages that show this output under a `console` prompt change with it.
 - **Docs site.** `zensical.toml` takes its palette from the export's tokens.
+
+## 2026-12-08: overlay short names
+
+Settled while building `--overlay` and short names
+([EXC-2555](https://linear.app/macintacos/issue/EXC-2555)). The conventions are in
+[`patterns.md`](patterns.md#several-timelines).
+
+- **Short names:** the name less the longest prefix, ending at a `-`, that it shares with
+  another open timeline, so `ledger-v4.12-rollout` stays whole. Chosen over the mockup's
+  hand-picked `rollout` and `customer`, which no rule over the names gives.
+- **Timeline column:** up to a quarter of the width, at least 16 cells. Chosen over a
+  fixed 16, which cut `ledger-v4.12-rollout` at every width.
+- **Colliding short names stay whole:** without colour, only the name tells rows apart.
 
 ## 2026-12-08: time strip
 
