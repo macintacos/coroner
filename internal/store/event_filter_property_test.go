@@ -57,6 +57,27 @@ func TestListEventsMatchesReferenceFilter(t *testing.T) {
 			t.Fatalf("got %v, total %d, truncated %t; want %v, total %d, truncated %t",
 				ids(page.Events), page.Total, page.Truncated, ids(want), total, len(want) < total)
 		}
+
+		var counts map[string]int
+		err = s.Read(ctx, func(tx *store.Tx) error {
+			counts, err = tx.CountEventsByTimeline(ctx, f)
+			return err
+		})
+		if err != nil {
+			t.Fatal(err)
+		}
+		unlimited := f
+		unlimited.Limit = 0
+		for _, id := range f.TimelineIDs {
+			unlimited.TimelineIDs = []string{id}
+			one, err := s.ListEvents(ctx, unlimited)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if counts[id] != len(one.Events) {
+				t.Fatalf("CountEventsByTimeline()[%s] = %d; want %d", id, counts[id], len(one.Events))
+			}
+		}
 	})
 }
 

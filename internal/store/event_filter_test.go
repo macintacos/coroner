@@ -102,6 +102,48 @@ var _ = Describe("ListEvents", func() {
 		Expect(s.ListEvents(ctx, store.EventFilter{})).Error().To(HaveOccurred())
 	})
 
+	Describe("CountEventsByTimeline", func() {
+		count := func(ctx SpecContext, f store.EventFilter) (map[string]int, error) {
+			var counts map[string]int
+			err := s.Read(ctx, func(tx *store.Tx) error {
+				var err error
+				counts, err = tx.CountEventsByTimeline(ctx, f)
+				return err
+			})
+			return counts, err
+		}
+
+		DescribeTable("counts each timeline's events the filter keeps",
+			func(ctx SpecContext, f store.EventFilter, want map[string]int) {
+				f.TimelineIDs = []string{incident.ID, other.ID}
+				Expect(count(ctx, f)).To(Equal(want))
+			},
+			Entry("every event", store.EventFilter{}, map[string]int{incident.ID: 4, other.ID: 1}),
+			Entry("by source", store.EventFilter{Sources: []string{"slack"}}, map[string]int{incident.ID: 1, other.ID: 1}),
+			Entry("by tag", store.EventFilter{Tags: []string{"phase:detect"}}, map[string]int{incident.ID: 2}),
+			Entry("by text", store.EventFilter{Contains: "PAGER"}, map[string]int{incident.ID: 1, other.ID: 1}),
+			Entry("ignoring the limit", store.EventFilter{Limit: 1}, map[string]int{incident.ID: 4, other.ID: 1}),
+		)
+
+		It("fails when the filter names no timeline", func(ctx SpecContext) {
+			Expect(count(ctx, store.EventFilter{})).Error().To(HaveOccurred())
+		})
+
+		It("passes hostile input only as args, one per placeholder", func() {
+			const hostile = "'); DROP TABLE event; --"
+			query, args := store.BuildEventCountsByTimeline(store.EventFilter{
+				TimelineIDs: []string{hostile},
+				Sources:     []string{hostile + "1"},
+				Tags:        []string{hostile + "2"},
+				Contains:    hostile,
+			})
+
+			Expect(query).NotTo(ContainSubstring("DROP"))
+			Expect(args).To(ContainElements(hostile, hostile+"1", hostile+"2"))
+			Expect(strings.Count(query, "?")).To(Equal(len(args)))
+		})
+	})
+
 	DescribeTable("merges the events of several timelines by occurred at, then timeline id, then seq",
 		func(ctx SpecContext, f store.EventFilter, want []string, total int) {
 			f.TimelineIDs = []string{other.ID, incident.ID}

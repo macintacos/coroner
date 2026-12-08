@@ -97,6 +97,41 @@ func (tx *Tx) ListEvents(ctx context.Context, f EventFilter) (EventPage, error) 
 	})
 }
 
+// CountEventsByTimeline returns how many events f keeps in each of its timelines, by
+// timeline id; a timeline with none is absent. It ignores f's Order and Limit, and rejects
+// the filters ListEvents rejects.
+func (tx *Tx) CountEventsByTimeline(ctx context.Context, f EventFilter) (map[string]int, error) {
+	if len(f.TimelineIDs) == 0 {
+		return nil, errors.New("store: EventFilter names no timeline")
+	}
+	err := errors.Join(checkBound("since", f.Since), checkBound("until", f.Until))
+	if err != nil {
+		return nil, err
+	}
+	query, args := buildEventCountsByTimeline(f)
+
+	return translated(func() (map[string]int, error) {
+		type count struct {
+			timelineID string
+			n          int
+		}
+		rows, err := queryAll(ctx, tx.db, query, args, func(rows *sql.Rows) (count, error) {
+			var c count
+			return c, rows.Scan(&c.timelineID, &c.n)
+		})
+		if err != nil {
+			return nil, err
+		}
+
+		counts := make(map[string]int, len(rows))
+		for _, c := range rows {
+			counts[c.timelineID] = c.n
+		}
+
+		return counts, nil
+	})
+}
+
 // checkBound rejects a bound whose year FormatInstant cannot write in four digits: it would
 // sort out of place among stored instants.
 func checkBound(what string, bound *time.Time) error {
@@ -169,6 +204,13 @@ func buildEventQuery(f EventFilter) (string, []any) {
 func buildEventCount(f EventFilter) (string, []any) {
 	where, args := eventWhere(f)
 	return "SELECT COUNT(*) " + eventFrom + " WHERE " + where, args
+}
+
+// buildEventCountsByTimeline returns the SQL counting, per timeline id, every event
+// buildEventQuery selects before its limit, and its args.
+func buildEventCountsByTimeline(f EventFilter) (string, []any) {
+	where, args := eventWhere(f)
+	return "SELECT e.timeline_id, COUNT(*) " + eventFrom + " WHERE " + where + " GROUP BY e.timeline_id", args
 }
 
 // eventWhere returns the conditions selecting the events f keeps, and their args. Every value

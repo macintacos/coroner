@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"image/color"
 	"io"
+	"log/slog"
 	"regexp"
 	"slices"
 	"strconv"
@@ -2986,5 +2987,19 @@ var _ = Describe("the viewer", func() {
 			Entry("a part several names share", "phase", ""),
 			Entry("no name with it as a part", "roo", ""),
 		)
+	})
+})
+
+var _ = Describe("Match", func() {
+	It("logs the timelines it shows alone", func() {
+		attrs := viewer.Match{Timelines: []string{"tl-1"}}.LogValue().Group()
+
+		Expect(attrs).To(ContainElement(slog.Any("timeline_ids", []string{"tl-1"})))
+	})
+
+	It("logs no timelines when it shows every timeline", func() {
+		attrs := viewer.Match{Tags: []string{"db"}}.LogValue().Group()
+
+		Expect(attrs).NotTo(ContainElement(HaveField("Key", "timeline_ids")))
 	})
 })

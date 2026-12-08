@@ -158,6 +158,11 @@ func Loader(ctx context.Context, open StoreOpener, path string, timelineIDs []st
 		filter := store.EventFilter{
 			Sources: clikit.AppendUnique(nil, match.Sources...), Tags: clikit.AppendUnique(nil, match.Tags...), Contains: match.Contains,
 		}
+		for _, id := range timelineIDs {
+			if slices.Contains(match.Timelines, id) {
+				filter.TimelineIDs = append(filter.TimelineIDs, id)
+			}
+		}
 		err := clikit.CheckFilterSlugs(filter)
 		if err != nil {
 			return viewer.Snapshot{}, hinted(err)
@@ -262,11 +267,19 @@ func hinted(err error) error {
 	return hintedError{err: typed}
 }
 
-// readSnapshot reads the events of timelines that filter keeps, merged in one order; when filter
-// narrows them, every event of the timelines too, which the viewer sizes its columns by; and every
-// annotation, attachment, source, tag and link in them, a link to another timeline included.
+// readSnapshot reads the events that filter keeps of the timelines filter.TimelineIDs names, or of
+// every one of timelines when it names none, merged in one order; when filter narrows them, every
+// event of timelines too, which the viewer sizes its columns by; how many events filter keeps in
+// each of timelines; and every annotation, attachment, source, tag and link in them, a link to
+// another timeline included.
 func readSnapshot(ctx context.Context, s *store.Store, timelines []timeline.Timeline, filter store.EventFilter) (viewer.Snapshot, error) {
-	filter.TimelineIDs = clikit.TimelineIDs(timelines)
+	opened := clikit.TimelineIDs(timelines)
+	if len(filter.TimelineIDs) == 0 {
+		filter.TimelineIDs = opened
+	}
+	everyOpened := filter
+	everyOpened.TimelineIDs = opened
+
 	snapshot := viewer.Snapshot{Timelines: timelines}
 	err := s.Read(ctx, func(tx *store.Tx) error {
 		page, err := tx.ListEvents(ctx, filter)
@@ -275,12 +288,17 @@ func readSnapshot(ctx context.Context, s *store.Store, timelines []timeline.Time
 		}
 		snapshot.Events = page.Events
 
-		if len(filter.Sources) > 0 || len(filter.Tags) > 0 || filter.Contains != "" {
-			page, err = tx.ListEvents(ctx, store.EventFilter{TimelineIDs: filter.TimelineIDs})
+		if len(filter.Sources) > 0 || len(filter.Tags) > 0 || filter.Contains != "" || len(filter.TimelineIDs) < len(opened) {
+			page, err = tx.ListEvents(ctx, store.EventFilter{TimelineIDs: opened})
 			if err != nil {
 				return err
 			}
 			snapshot.Unfiltered = page.Events
+		}
+
+		snapshot.EventCounts, err = tx.CountEventsByTimeline(ctx, everyOpened)
+		if err != nil {
+			return err
 		}
 
 		snapshot.Annotations, err = clikit.ReadEach(timelines, func(id string) ([]timeline.Annotation, error) { return tx.Annotations(ctx, id) })

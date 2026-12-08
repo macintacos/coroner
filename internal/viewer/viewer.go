@@ -41,6 +41,9 @@ type Snapshot struct {
 	// Links are every link from or to the timelines' events, each once, oldest first, with the
 	// events at both its ends, in these timelines or others.
 	Links []timeline.LinkEnds
+	// EventCounts is how many events each timeline holds under the match's sources, tags and
+	// text, whichever timelines it shows, by timeline id; a timeline with none is absent.
+	EventCounts map[string]int
 }
 
 // allEvents are every event of the timelines, whatever the filter keeps.
@@ -64,6 +67,9 @@ func (s Snapshot) Counts() slog.Value {
 type Match struct {
 	Sources, Tags []string
 	Contains      string
+	// Timelines are the ids of the timelines to show, a subset of Snapshot.Timelines; empty
+	// shows every timeline.
+	Timelines []string
 }
 
 // narrows reports whether m names a source, tag or text to match.
@@ -83,6 +89,9 @@ func (m Match) LogValue() slog.Value {
 	}
 	if m.Contains != "" {
 		attrs = append(attrs, slog.Bool("contains", true))
+	}
+	if len(m.Timelines) > 0 {
+		attrs = append(attrs, slog.Any("timeline_ids", m.Timelines))
 	}
 
 	return slog.GroupValue(attrs...)
