@@ -246,10 +246,10 @@ var _ = Describe("the viewer", func() {
 
 	Describe("its styles", func() {
 		It("keeps faint off every style, bold off all but the gap's, and colour on glyph styles alone", func() {
-			all, fields := viewer.Styles()
+			all, fieldCount := viewer.Styles()
 			glyphs := map[string]bool{"gap": true, "evidence": true} // the gap's ── line, evidence's ▌
 
-			Expect(fields).To(Equal(5), "styles has a field Styles misses: add it to Styles in export_test.go")
+			Expect(fieldCount).To(Equal(5), "styles has a field Styles misses: add it to Styles in export_test.go")
 			for name, s := range all {
 				Expect(s.GetFaint()).To(BeFalse(), name)
 				Expect(s.GetBold()).To(Equal(name == "gap"), name)
