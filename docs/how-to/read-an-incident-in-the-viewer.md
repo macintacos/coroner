@@ -229,6 +229,13 @@ nothing about the timeline.
 
 A day row, such as `── Thu 2026-09-10 ───`, starts each day in the viewer's zone.
 
+A loud gap is a silence of 20 minutes or more, drawn as a rule. `]` moves the cursor to
+the event after the next loud gap, and `[` to the event after the loud gap above it. `}`
+moves to the first event of the next day, and `{` to the first event of the cursor's day,
+or, from there, of the day before. None wraps: at either end the status line says so, as
+`no later loud gap` or `no earlier day`. Under a filter, `]` and `[` say
+`no gaps under a filter`.
+
 ## Find your place in the incident
 
 When the terminal has at least 24 rows, a time strip sits between the events and the
@@ -264,8 +271,9 @@ day, or when no time passes between them. `b` hides or shows it.
 
 ## Expand an event
 
-`enter` expands the event under the cursor, and `enter` again collapses it. Under the row,
-an expanded event shows, in order:
+`enter` expands the event under the cursor, and `enter` again collapses it. `E` expands
+every event, or, when every one already is, collapses them all, keeping the cursor's row
+where it was on screen. Under the row, an expanded event shows, in order:
 
 - its whole text, wrapped on word boundaries;
 - a meta line: with several timelines open, the event's timeline in full and its title,
@@ -335,7 +343,8 @@ Overview
 ```
 
 `↑`/`↓`, `pgup`/`pgdn` and `g`/`G` scroll it, `esc` or `i` closes it, and `q` quits from
-it. The key bar shows `i overview` only where the window is wide enough for it beside
+it. While the overview shows, the key bar reads `↑/↓ scroll • esc close • q quit`. On the
+list, the key bar shows `i overview` only where the window is wide enough for it beside
 every other hint; `?` always lists it.
 
 ## Follow a link
@@ -428,6 +437,8 @@ The status line says which match the cursor is on, as `match 2 of 5`, adding
 `n/N match` in place of `/ search`. `esc` clears the search and its marks, as does an
 empty search. A refresh or a new filter keeps the search and finds its matches again.
 
+While the prompt is open, the key bar reads `enter search • esc close`.
+
 Search filters nothing; `f` filters the list by text instead.
 
 On `inc-7314-checkout`, `/` `rows removed` lands on #22, whose EXPLAIN evidence holds the
@@ -501,6 +512,7 @@ falls on the cursor's day, a date with no year in the cursor's year, and a relat
 such as `-2h` or `+2h` counts from the cursor's time, so, unlike a command's time, it may
 name a later time. `enter` moves the cursor to the first event at or after it, or to the
 last event when every event is earlier. It moves only the cursor and filters nothing.
+While the prompt is open, the key bar reads `enter jump • esc close`.
 
 When the time falls before the first event, or past the latest time the events cover, the
 status line also says how far outside it falls, as `Sep 20 is 8d23h past the end`,
@@ -533,9 +545,16 @@ the search and its matches, and the way back from `l` stay as they were.
 | `↓` / `j`      | Next event, scrolling an expanded event first.                       |
 | `pgup`         | The nearest event wholly off screen above.                           |
 | `pgdn`         | The nearest event wholly off screen below.                           |
+| `ctrl+d`       | Half a page down, keeping the cursor's place on screen.              |
+| `ctrl+u`       | Half a page up, keeping the cursor's place on screen.                |
+| `]`            | The event after the next loud gap.                                   |
+| `[`            | The event after the loud gap above.                                  |
+| `}`            | The first event of the next day.                                     |
+| `{`            | The first event of the cursor's day, or of the day before.           |
 | `g` / `home`   | First event.                                                         |
 | `G` / `end`    | Last event.                                                          |
 | `enter`        | Expand or collapse the event; in a prompt, apply it.                 |
+| `E`            | Expand every event, or collapse them all.                            |
 | `s`            | Filter by source.                                                    |
 | `t`            | Filter by tag.                                                       |
 | `f`            | Filter by text.                                                      |
@@ -560,23 +579,36 @@ the search and its matches, and the way back from `l` stay as they were.
 ```text
 Keys
 
-↑/k    up/scroll    enter expand          s filter by source    ?      keys
-↓/j    dn/scroll    i     overview        t filter by tag       esc    close
-pgup   page up      @     jump to time    f filter by text      q      quit
-pgdn   page down    /     search          x clear filters       ctrl+c interrupt
-g/home first        n     next match                            tab    accept
-G/end  last         N     prev match
-                    esc   clear
-                    l     follow link
-                    bksp  go back
-                    b     strip
-                    r     refresh
+↑/k    up                   enter expand            s      filter by source
+↓/j    down                 E     expand all        t      filter by tag
+pgup   page up              i     overview          f      filter by text
+pgdn   page down            @     jump to time      x      clear filters
+ctrl+u half page up         /     search            tab    accept
+ctrl+d half page down       n     next match        ?      keys
+g/home first                N     previous match    q      quit
+G/end  last                 esc   clear             ctrl+c interrupt
+[      previous loud gap    l     follow link
+]      next loud gap        bksp  go back
+{      previous day         b     strip
+}      next day             r     refresh
 ```
 
 The footer lists the most used:
 
 ```text
 enter expand • s/t/f filter • / search • @ jump • l link • ? keys • q quit
+```
+
+While something else has the keyboard, the bar shows its keys instead: the jump, link and
+search prompts `enter <action> • esc close`, the key list `esc close • q quit`, and the
+overview `↑/↓ scroll • esc close • q quit`. The source, tag and text filter prompts show
+their matches in its place.
+
+A window too narrow for every hint drops the hint just before `? keys`, one at a time, so
+the bar always ends `? keys • q quit`. At 60 columns it reads:
+
+```text
+enter expand • s/t/f filter • / search • ? keys • q quit
 ```
 
 ## Pick or view timelines

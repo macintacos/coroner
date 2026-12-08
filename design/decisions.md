@@ -37,9 +37,9 @@ Open items first, then the log, newest first.
   control's key on the control, hides the hints behind a setting and on touch screens.
 - **Strip under a filter.** The strip under a filter still labels the matches' silences,
   which the list no longer shows; whether it should follow the list is undecided.
-- **Movement keys ([EXC-2554](https://linear.app/macintacos/issue/EXC-2554)).**
-  `newKeyMap()` in `internal/viewer/keys.go` gains ctrl+d, ctrl+u, `]`, `[`, `}`, `{` and
-  `E`, and the key bar shows the keys of the mode you're in.
+- **Key list at 60 columns.** The full help takes 75 columns; at 60 bubbles' help cuts its
+  third column (filters, tab, `?`, `q`, ctrl+c) with `…`. Whether it scrolls, as the
+  overview does, or stacks its columns is undecided.
 - **Attachments ([EXC-2557](https://linear.app/macintacos/issue/EXC-2557)).** `o` opens
   the cursor event's attachment.
 - **Nerd Font glyphs ([EXC-2562](https://linear.app/macintacos/issue/EXC-2562)).** The
@@ -64,6 +64,39 @@ Open items first, then the log, newest first.
   through [the command checklist](../docs/contributing/command-checklist.md), and docs
   pages that show this output under a `console` prompt change with it.
 - **Docs site.** `zensical.toml` takes its palette from the export's tokens.
+
+## 2026-12-08: movement keys and key bars
+
+Settled while building the viewer's movement keys and per-mode key bars
+([EXC-2554](https://linear.app/macintacos/issue/EXC-2554/add-keys-for-gaps-days-and-half-pages)).
+The conventions are in `patterns.md` § [Screen](patterns.md#screen) and §
+[Keys](patterns.md#keys).
+
+- **Half page:** ctrl+d moves the cursor to the first event at least half the list below,
+  ctrl+u to the last at least half above, and the list scrolls by as much, so the cursor
+  keeps its place on screen. Chosen over moving the cursor alone, as pgdn does.
+- **Gaps and days:** `]`/`[` and `}`/`{` land as `l` does, with the gap's or day's rule on
+  screen above the cursor; previous is the nearest boundary above the cursor. They never
+  wrap, and say so at the end; under a filter `]` and `[` say `no gaps under a filter`.
+  Chosen over wrapping as `n` does, which reads as a jump back in time, and over `{`
+  always going to the day before, which skips a long day's top.
+- **A day's first event:** the first row under its rule, an all-day event included. Chosen
+  over the strip's first event with a time of day, so `}` lands under the rule it crosses.
+- **Expand all:** `E` opens every listed event, or closes them all when every one is open,
+  keeping the cursor row's place on screen. Chosen over a separate collapse key.
+- **Key bar per mode:** the list's keys; a jump, link or search prompt's
+  `enter <action> • esc close`; the key list's `esc close • q quit`; the overview's
+  `↑/↓ scroll • esc close • q quit`. Tab shows only where it accepts, on the filter
+  prompts' matches row. Chosen over the list's keys, which read as working while a prompt
+  types every key as text. Chosen also over a `tab` hint on the jump, link and search
+  prompts, where tab does nothing.
+- **Fitting:** drop the hint before the last two, one at a time; once only those two
+  remain, drop `? keys`, then `q quit`. `i overview` still goes first; at 60 columns the
+  list's bar reads `enter expand • s/t/f filter • / search • ? keys • q quit`. Chosen over
+  bubbles' cut from the right, which dropped `q quit` first and overran 60 columns.
+- **Full help:** three columns, whole-word descriptions, esc once as `clear`, and
+  `esc close` on the bars of the modes it closes; it fits 80 columns. Supersedes the
+  filters entry's `tab accept` beside `esc close`.
 
 ## 2026-12-08: live refresh
 
