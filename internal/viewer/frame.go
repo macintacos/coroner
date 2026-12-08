@@ -132,7 +132,9 @@ func (m Model) nameLine() string {
 }
 
 // factsLine is header line 2: the row count, the copies folded and the filter, the span, the refs
-// and the annotations hint, dropping the refs and then the span whole until the line fits.
+// and the annotations hint. It drops the refs as one, so a lone first ref never reads as the only
+// one, then the span, until the line fits; a line still too wide is cut from the right, the hint
+// first.
 func (m Model) factsLine() string {
 	head, span, refs, hint := []string{m.summary()}, m.span(), m.refItems(), m.annotationHint()
 	for _, facts := range [][]string{slices.Concat(head, span, refs, hint), slices.Concat(head, span, hint)} {

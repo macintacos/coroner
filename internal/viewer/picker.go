@@ -284,8 +284,9 @@ func (p Picker) resize(width, height int) Picker {
 		height -= lipgloss.Height(notice)
 	}
 
-	// The full key list grows by the page keys once the list's height splits it into pages, so it is
-	// measured again after the list takes its height.
+	// The full key list gains the page keys once the list's height splits it into pages, so the
+	// height is set again from the key list measured at it; the second pass holds, since a shorter
+	// list only adds pages.
 	p.list.SetHeight(max(height-lipgloss.Height(p.keyBarView()), 1))
 	p.list.SetHeight(max(height-lipgloss.Height(p.keyBarView()), 1))
 

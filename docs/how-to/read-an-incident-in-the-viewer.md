@@ -230,7 +230,9 @@ title is cut with `…` so the zone always shows. The second line holds, joined 
 
 A second line too wide for the window drops the refs, then the span, so the count, the
 filters and the annotation count stay; at 80 columns the demo timeline reads
-`46 events · Tue Nov 17 → Tue Nov 24 · 4 timeline annotations (i)`.
+`46 events · Tue Nov 17 → Tue Nov 24 · 4 timeline annotations (i)`. When the count and the
+filters alone are wider than the window, the line is cut from the right, and the
+annotation count goes first.
 
 Each row reads, left to right:
 

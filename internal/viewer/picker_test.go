@@ -325,7 +325,7 @@ var _ = Describe("the timeline picker", func() {
 		for _, line := range lines(m) {
 			Expect(lipgloss.Width(line)).To(BeNumerically("<=", 120), line)
 		}
-		Expect(screen(m)).To(SatisfyAll(ContainSubstring("go to start"), ContainSubstring("? close")))
+		Expect(screen(m)).To(SatisfyAll(ContainSubstring("next page"), ContainSubstring("? close")))
 	})
 
 	It("names each filter key beside a one-word action", func() {

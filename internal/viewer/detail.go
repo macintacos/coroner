@@ -222,8 +222,8 @@ func (m Model) wrapped(prefix, text string, style lipgloss.Style) []string {
 	return lines
 }
 
-// nbsp joins an icon to its text so packed never breaks a line between them; packed shows it as a
-// plain space.
+// nbsp joins an icon to its text, since ansi.Wrap never breaks at it; packed turns it back into a
+// plain space, so none reaches the screen.
 const nbsp = "\u00a0"
 
 // packed puts items on lines that fit the window after the detail's indent, sep between them,
