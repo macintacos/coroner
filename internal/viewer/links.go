@@ -93,11 +93,11 @@ func (m Model) linkLines(e timeline.Event) []string {
 
 // followCursor follows the cursor event's link, or, when it has several, expands it and asks which.
 func (m Model) followCursor() (tea.Model, tea.Cmd) {
-	if len(m.snapshot.Events) == 0 {
+	if len(m.list.rows) == 0 {
 		return m, nil
 	}
 
-	id := m.snapshot.Events[m.cursor].ID
+	id := m.list.rows[m.cursor].ID
 	views := m.links[id]
 	switch len(views) {
 	case 0:
@@ -115,11 +115,11 @@ func (m Model) followCursor() (tea.Model, tea.Cmd) {
 
 // followNumber follows the cursor event's link numbered value in its detail.
 func (m Model) followNumber(value string) (Model, tea.Cmd) {
-	if value == "" || len(m.snapshot.Events) == 0 {
+	if value == "" || len(m.list.rows) == 0 {
 		return m, nil
 	}
 
-	views := m.links[m.snapshot.Events[m.cursor].ID]
+	views := m.links[m.list.rows[m.cursor].ID]
 	n, err := strconv.Atoi(value)
 	if err != nil || n < 1 || n > len(views) {
 		return m.say(statusMessage{text: "Type a link's number, 1 to " + strconv.Itoa(len(views)) + ".", failed: true}), nil
@@ -142,8 +142,8 @@ func (m Model) follow(v linkView) (Model, tea.Cmd) {
 		return m.say(statusMessage{text: target + " is hidden by the filter."}), nil
 	}
 
-	m.back = append(slices.Clip(m.back), m.snapshot.Events[m.cursor].ID)
-	m.expanded[v.far.EventID] = true
+	m.back = append(slices.Clip(m.back), m.list.rows[m.cursor].ID)
+	m.expanded[m.list.rows[i].ID] = true
 	return m.render().landOn(i).readImages()
 }
 
@@ -174,9 +174,13 @@ func (m Model) landOn(i int) Model {
 	return m.scroll()
 }
 
-// eventIndex is where the event with id is in the snapshot's events, or -1.
+// eventIndex is the row the event with id shows on, or -1 when the filter hides it.
 func (m Model) eventIndex(id string) int {
-	return slices.IndexFunc(m.snapshot.Events, func(e timeline.Event) bool { return e.ID == id })
+	if i, ok := m.list.row[id]; ok {
+		return i
+	}
+
+	return -1
 }
 
 // openCommand is the command that opens the open timelines and the one named name.

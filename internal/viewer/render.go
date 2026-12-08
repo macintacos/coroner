@@ -120,9 +120,10 @@ type block struct {
 	newDay bool
 }
 
-// bodyLines returns the event list's lines, and each event's block in them.
+// bodyLines returns the event list's lines, and each row's block in them; an open row shows the
+// detail of its event, then of each copy folded into it.
 func (m Model) bodyLines() ([]string, []block) {
-	events := m.snapshot.Events
+	events := m.list.rows
 	if len(events) == 0 {
 		return m.emptyLines(), nil
 	}
@@ -141,6 +142,9 @@ func (m Model) bodyLines() ([]string, []block) {
 		lines = append(lines, m.row(e, i == m.cursor))
 		if m.expanded[e.ID] {
 			lines = append(lines, m.detailLines(e)...)
+			for _, c := range m.list.folded[e.ID] {
+				lines = append(lines, m.detailLines(c)...)
+			}
 		}
 		blocks[i] = block{top: top, row: row, bottom: len(lines) - 1, newDay: newDay != ""}
 	}

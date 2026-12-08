@@ -87,3 +87,41 @@ func BenchmarkExpandAll(b *testing.B) {
 		_ = m.View()
 	}
 }
+
+// copiedSnapshot is two timelines: 4,500 events a minute apart on the first, and on the second 500
+// copies at the instants of every ninth, each joined to its original by a link, same_as and
+// copied_from in turn; 5,000 events, the copies included, and 500 links.
+func copiedSnapshot() viewer.Snapshot {
+	const first, second = "0199a1b2-0000-7000-8000-0000000000d1", "0199a1b2-0000-7000-8000-0000000000d2"
+	start := utc(11, 3, 0, 0)
+	s := viewer.Snapshot{Timelines: []timeline.Timeline{{ID: first, Name: "bench"}, {ID: second, Name: "bench-copies"}}}
+	for seq := 1; seq <= 4500; seq++ {
+		at := start.Add(time.Duration(seq) * time.Minute)
+		original := timeline.Event{ID: "bench-" + strconv.Itoa(seq), TimelineID: first, Seq: int64(seq), OccurredAt: at, Text: "Event " + strconv.Itoa(seq)}
+		s.Events = append(s.Events, original)
+		if seq%9 != 0 {
+			continue
+		}
+
+		n := seq / 9
+		copied := timeline.Event{ID: "copy-" + strconv.Itoa(n), TimelineID: second, Seq: int64(n), OccurredAt: at, Text: original.Text}
+		s.Events = append(s.Events, copied)
+		kind := timeline.LinkSameAs
+		if n%2 == 0 {
+			kind = timeline.LinkCopiedFrom
+		}
+		s.Links = append(s.Links, timeline.LinkEnds{Link: timeline.Link{ID: "link-" + strconv.Itoa(n), FromEventID: copied.ID, ToEventID: original.ID, Kind: kind}})
+	}
+	return s
+}
+
+// BenchmarkFold folds the copies of a 5,000-event snapshot with 500 links, as each load does. Run
+// it alone with `go test -run '^$' -bench Fold ./internal/viewer`.
+func BenchmarkFold(b *testing.B) {
+	s := copiedSnapshot()
+	b.ReportAllocs()
+
+	for b.Loop() {
+		viewer.Fold(s)
+	}
+}

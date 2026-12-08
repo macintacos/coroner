@@ -142,8 +142,9 @@ var _ = Describe("links between events", func() {
 		Expect(m.View().Content).NotTo(ContainSubstring("\x1b[2J"))
 	})
 
-	It("follows #22's link to ledger-db #16 with l, expanding it, and comes back with backspace", func() {
-		m, _ := press(expand22(open(demoOverlay("inc-7314-checkout", "inc-7314-ledger-db"), viewer.Match{}, l)), "l")
+	It("follows #22's link to its unfolded copy ledger-db #16 with l, expanding it, and comes back with backspace", func() {
+		m, _ := press(open(demoOverlay("inc-7314-checkout", "inc-7314-ledger-db"), viewer.Match{}, l), "=")
+		m, _ = press(expand22(m), "l")
 
 		matchGolden("links-followed", screen(m))
 		Expect(cursorLine(m)).To(And(ContainSubstring("ledger-db"), ContainSubstring("#16")))

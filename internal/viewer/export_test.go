@@ -8,6 +8,8 @@ import (
 	tea "charm.land/bubbletea/v2"
 	"charm.land/lipgloss/v2"
 	"github.com/charmbracelet/colorprofile"
+
+	"github.com/macintacos/coroner/internal/timeline"
 )
 
 // Styles returns the styles newStyles and the list, help and prompt style builders set, keyed by
@@ -69,6 +71,15 @@ func ColorProfile(term Terminal) colorprofile.Profile {
 // ShortNames is shortNames, for specs to pin the rule on names alone.
 func ShortNames(names []string) []string {
 	return shortNames(names)
+}
+
+// Fold is the rows the list shows for s, folded, for specs and the benchmark to read.
+func Fold(s Snapshot) []timeline.Event {
+	index := make(map[string]int, len(s.Timelines))
+	for i, t := range s.Timelines {
+		index[t.ID] = i
+	}
+	return findCopies(s.allEvents(), s.Links, index).fold(s.Events).rows
 }
 
 // StripOf is the strip m holds, for specs to tell a rebuilt one from a kept one.

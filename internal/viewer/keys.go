@@ -6,7 +6,7 @@ type keyMap struct {
 	up, down, pageUp, pageDown, top, bottom key.Binding
 	halfPageUp, halfPageDown                key.Binding
 	nextGap, previousGap, nextDay           key.Binding
-	previousDay, expandAll                  key.Binding
+	previousDay, expandAll, fold            key.Binding
 	expand, source, tag, contains, jump     key.Binding
 	search, nextMatch, previousMatch, clear key.Binding
 	clearFilters                            key.Binding
@@ -32,6 +32,7 @@ func newKeyMap() keyMap {
 		nextDay:       key.NewBinding(key.WithKeys("}"), key.WithHelp("}", "next day")),
 		previousDay:   key.NewBinding(key.WithKeys("{"), key.WithHelp("{", "previous day")),
 		expandAll:     key.NewBinding(key.WithKeys("E"), key.WithHelp("E", "expand all")),
+		fold:          key.NewBinding(key.WithKeys("="), key.WithHelp("=", "unfold")),
 		expand:        key.NewBinding(key.WithKeys("enter"), key.WithHelp("enter", "expand")),
 		source:        key.NewBinding(key.WithKeys("s"), key.WithHelp("s", "source")),
 		tag:           key.NewBinding(key.WithKeys("t"), key.WithHelp("t", "tag")),

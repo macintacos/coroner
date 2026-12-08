@@ -187,7 +187,12 @@ type Model struct {
 	// ends it; empty under a filter.
 	gaps   map[string]time.Duration
 	images inlineImages
-	// lines are the event list's lines and blocks[i] where event i's sit in them, rebuilt only
+	// copies are the sets of copies among the loaded events, and list the rows the event list shows,
+	// each set folded into one row unless unfolded.
+	copies   copies
+	list     listing
+	unfolded bool
+	// lines are the event list's lines and blocks[i] where row i's sit in them, rebuilt only
 	// when the snapshot, width or expanded events change.
 	lines   []string
 	blocks  []block
@@ -394,13 +399,15 @@ func (m Model) listKey(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
 		m.stripHidden = !m.stripHidden
 		return m.placeImages()
 	case key.Matches(msg, m.keys.expand):
-		if len(m.snapshot.Events) > 0 {
-			id := m.snapshot.Events[m.cursor].ID
+		if len(m.list.rows) > 0 {
+			id := m.list.rows[m.cursor].ID
 			m.expanded[id] = !m.expanded[id]
 		}
 		return m.render().readImages()
 	case key.Matches(msg, m.keys.expandAll):
 		return m.toggleAll().readImages()
+	case key.Matches(msg, m.keys.fold):
+		return m.toggleFold().readImages()
 	case key.Matches(msg, m.keys.nextGap, m.keys.previousGap) && m.match.narrows():
 		return m.say(statusMessage{text: "no gaps under a filter"}), nil
 	case key.Matches(msg, m.keys.nextGap):
@@ -485,7 +492,7 @@ func (m Model) target(msg tea.KeyPressMsg) int {
 
 // nextWhere is the first event after the cursor that at holds for, or -1.
 func (m Model) nextWhere(at func(int) bool) int {
-	for i := m.cursor + 1; i < len(m.snapshot.Events); i++ {
+	for i := m.cursor + 1; i < len(m.list.rows); i++ {
 		if at(i) {
 			return i
 		}
@@ -517,7 +524,7 @@ func (m Model) landOrSay(i int, none string) Model {
 // toggleAll expands every event, or collapses them all when every one is open, keeping the
 // cursor's row where it was on screen.
 func (m Model) toggleAll() Model {
-	events := m.snapshot.Events
+	events := m.list.rows
 	if len(events) == 0 {
 		return m
 	}
@@ -533,6 +540,41 @@ func (m Model) toggleAll() Model {
 	m.body.SetYOffset(m.blocks[m.cursor].row - place)
 
 	return m.scroll()
+}
+
+// toggleFold folds the copies into one row each, or unfolds them, keeping the cursor on its event,
+// or on the row its event folds into, where it was on screen.
+func (m Model) toggleFold() Model {
+	if len(m.list.rows) == 0 {
+		return m
+	}
+
+	id := m.list.rows[m.cursor].ID
+	place := m.blocks[m.cursor].row - m.body.YOffset()
+	m.unfolded = !m.unfolded
+	m = m.relist()
+	m.cursor = m.list.row[id]
+	m = m.render()
+	m.body.SetYOffset(m.blocks[m.cursor].row - place)
+
+	return m.scroll()
+}
+
+// relist lists the snapshot's events, folded unless = unfolded them, and rebuilds what indexes
+// the list's rows: the gaps, the search's matches and the strip.
+func (m Model) relist() Model {
+	if m.unfolded {
+		m.list = unfolded(m.snapshot.Events)
+	} else {
+		m.list = m.copies.fold(m.snapshot.Events)
+	}
+	m.gaps = listGaps(m.list.rows, m.match)
+	if m.search.open() {
+		m.search = find(m.search.query, m.list, m.annotations)
+	}
+	m.strip = nil
+
+	return m
 }
 
 func (m Model) openPrompt(p prompt, value string) (tea.Model, tea.Cmd) {
@@ -636,23 +678,23 @@ func splitNames(value string) []string {
 // cursor's event, or to the last event when every one is earlier, and says how far outside the
 // events a time falls.
 func (m Model) jump(value string) Model {
-	if value == "" || len(m.snapshot.Events) == 0 {
+	if value == "" || len(m.list.rows) == 0 {
 		return m
 	}
 
-	events := m.snapshot.Events
-	target, err := timeparse.ParseAround(value, events[m.cursor].OccurredAt, m.opts.Location)
+	rows := m.list.rows
+	target, err := timeparse.ParseAround(value, rows[m.cursor].OccurredAt, m.opts.Location)
 	if err != nil {
 		return m.say(statusMessage{text: failure(err), failed: true})
 	}
 
-	i := slices.IndexFunc(events, func(e timeline.Event) bool { return !e.OccurredAt.Before(target.Instant) })
+	i := slices.IndexFunc(rows, func(e timeline.Event) bool { return !e.OccurredAt.Before(target.Instant) })
 	if i < 0 {
-		i = len(events) - 1
+		i = len(rows) - 1
 	}
 
 	m = m.moveTo(i)
-	if far, ok := outside(events, target.Instant); ok {
+	if far, ok := outside(m.snapshot.Events, target.Instant); ok {
 		m = m.say(statusMessage{text: value + " is " + far})
 	}
 
@@ -822,19 +864,19 @@ func (m Model) askedLoaded(msg loadedMsg) (Model, tea.Cmd) {
 func (m Model) show(snapshot Snapshot, match Match) Model {
 	var cursorEvent *timeline.Event
 	cursorLine := 0
-	if len(m.snapshot.Events) > 0 {
-		cursorEvent = &m.snapshot.Events[m.cursor]
+	if len(m.list.rows) > 0 {
+		cursorEvent = &m.list.rows[m.cursor]
 		cursorLine = m.blocks[m.cursor].row - m.body.YOffset()
 	}
 
 	m.snapshot, m.match, m.pending = snapshot, match, match
-	m.gaps = listGaps(snapshot.Events, match)
 	m.timelineIndex = map[string]int{}
 	names := make([]string, len(snapshot.Timelines))
 	for i, t := range snapshot.Timelines {
 		m.timelineIndex[t.ID] = i
 		names[i] = oneLine(t.Name)
 	}
+	m.copies = findCopies(snapshot.allEvents(), snapshot.Links, m.timelineIndex)
 	m.shortNames = shortNames(names)
 	m.eventCounts = eventCounts(snapshot.Events, m.timelineIndex, len(snapshot.Timelines))
 	m.annotations = map[string][]timeline.Annotation{}
@@ -851,9 +893,6 @@ func (m Model) show(snapshot Snapshot, match Match) Model {
 		m.links[l.Link.FromEventID] = append(m.links[l.Link.FromEventID], linkView{kind: l.Link.Kind, outgoing: true, far: l.To})
 		m.links[l.Link.ToEventID] = append(m.links[l.Link.ToEventID], linkView{kind: l.Link.Kind, far: l.From})
 	}
-	if m.search.open() {
-		m.search = find(m.search.query, snapshot.Events, m.annotations)
-	}
 	m.attachments = map[string][]timeline.Attachment{}
 	for _, a := range snapshot.Attachments {
 		owner := a.Owner.EventID
@@ -864,14 +903,15 @@ func (m Model) show(snapshot Snapshot, match Match) Model {
 	}
 	m.attachmentNumbers = m.eventAttachmentNumbers()
 
-	if cursorEvent != nil && len(snapshot.Events) > 0 {
-		m.cursor = slices.IndexFunc(snapshot.Events, func(e timeline.Event) bool { return e.ID == cursorEvent.ID })
-		if m.cursor < 0 {
-			m.cursor = nearest(snapshot.Events, *cursorEvent)
+	m = m.relist()
+	if cursorEvent != nil && len(m.list.rows) > 0 {
+		i, ok := m.list.row[cursorEvent.ID]
+		if !ok {
+			i = nearest(m.list.rows, *cursorEvent)
 		}
+		m.cursor = i
 	}
 
-	m.strip = nil
 	m.details = nil
 	m = m.render()
 	if cursorEvent == nil || len(m.blocks) == 0 {
@@ -904,7 +944,7 @@ func nearest(events []timeline.Event, e timeline.Event) int {
 // the strip and the detail cache only when the snapshot or the width changed since they were built,
 // and the overview's lines while it is open.
 func (m Model) render() Model {
-	m.cursor = max(min(m.cursor, len(m.snapshot.Events)-1), 0)
+	m.cursor = max(min(m.cursor, len(m.list.rows)-1), 0)
 	m.widths = m.measure(m.snapshot.allEvents())
 	m.widths.timeline = timelineWidth(m.shortNames, m.width)
 	m.columns = m.widths.fit(m.width)
@@ -919,7 +959,7 @@ func (m Model) render() Model {
 		m.overview.SetContentLines(m.overviewLines())
 	}
 	if m.strip == nil || m.strip.width != m.width {
-		m.strip = newStrip(m.snapshot.Events, m.opts.Location, m.width, m.styles.gap.UnsetBold())
+		m.strip = newStrip(m.list.rows, m.opts.Location, m.width, m.styles.gap.UnsetBold())
 	}
 
 	return m.scroll()
@@ -928,16 +968,16 @@ func (m Model) render() Model {
 // moveTo puts the cursor on event i, or the nearest event there is, redrawing only the two rows
 // that change.
 func (m Model) moveTo(i int) Model {
-	i = max(min(i, len(m.snapshot.Events)-1), 0)
+	i = max(min(i, len(m.list.rows)-1), 0)
 	if i == m.cursor {
 		return m
 	}
 
 	// Cloned, because an earlier Model and the viewport still hold the old lines.
 	m.lines = slices.Clone(m.lines)
-	m.lines[m.blocks[m.cursor].row] = m.row(m.snapshot.Events[m.cursor], false)
+	m.lines[m.blocks[m.cursor].row] = m.row(m.list.rows[m.cursor], false)
 	m.cursor = i
-	m.lines[m.blocks[i].row] = m.row(m.snapshot.Events[i], true)
+	m.lines[m.blocks[i].row] = m.row(m.list.rows[i], true)
 
 	return m.scroll()
 }
@@ -984,12 +1024,15 @@ func (m Model) readImages() (Model, tea.Cmd) {
 	return m, m.readImage(a)
 }
 
-// expandedAttachments are the attachments on each expanded event and its annotations, in the order
-// they show.
+// expandedAttachments are the attachments on each expanded row's events, the row's own then each
+// copy folded into it, in the order they show; keep in sync with bodyLines.
 func (m Model) expandedAttachments() []timeline.Attachment {
 	var owned []timeline.Attachment
-	for _, e := range m.snapshot.Events {
-		if m.expanded[e.ID] {
+	for _, row := range m.list.rows {
+		if !m.expanded[row.ID] {
+			continue
+		}
+		for _, e := range append([]timeline.Event{row}, m.list.folded[row.ID]...) {
 			owned = append(owned, m.eventAttachments(e.ID)...)
 		}
 	}

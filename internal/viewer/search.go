@@ -12,8 +12,8 @@ import (
 	"github.com/macintacos/coroner/internal/timeline"
 )
 
-// search is the newest search: what was searched for, and the indexes in the snapshot's Events
-// of the events whose text, or an annotation's body, holds it, in list order.
+// search is the newest search: what was searched for, and the indexes in the list's rows of the
+// rows whose events' text, or an annotation's body, holds it, in list order.
 type search struct {
 	query   string
 	matches []int
@@ -25,13 +25,24 @@ type search struct {
 // shows on.
 const matchMark = "◆"
 
-// find returns the search for query over events and their annotations by event id.
-func find(query string, events []timeline.Event, annotations map[string][]timeline.Annotation) search {
+// find returns the search for query over list's rows, their folded copies and the annotations of
+// both by event id. A row matches when its event or a copy folded into it does; matched holds the
+// row's event and each matching event.
+func find(query string, list listing, annotations map[string][]timeline.Annotation) search {
 	s := search{query: query, matched: map[string]bool{}}
-	for i, e := range events {
-		if containsASCIIFold(e.Text, query) || annotated(annotations[e.ID], query) {
+	holds := func(e timeline.Event) bool {
+		return containsASCIIFold(e.Text, query) || annotated(annotations[e.ID], query)
+	}
+	for i, row := range list.rows {
+		found := holds(row)
+		for _, c := range list.folded[row.ID] {
+			if holds(c) {
+				s.matched[c.ID], found = true, true
+			}
+		}
+		if found {
 			s.matches = append(s.matches, i)
-			s.matched[e.ID] = true
+			s.matched[row.ID] = true
 		}
 	}
 
@@ -164,7 +175,7 @@ func (m Model) searchFor(value string) (Model, tea.Cmd) {
 		return m.endSearch(), nil
 	}
 
-	m.search = find(value, m.snapshot.Events, m.annotations)
+	m.search = find(value, m.list, m.annotations)
 	m = m.render()
 	if len(m.search.matches) == 0 {
 		return m.say(m.search.noMatch()), nil
@@ -206,12 +217,16 @@ func wrapNote(wrapped bool, end string) string {
 	return ", wrapped to the " + end
 }
 
-// landOnMatch lands on the match at pos, a position in search.matches, opening its event when
-// an annotation holds the query, says which match it is, scrolls its first marked detail line
-// into view, and starts reading its images.
+// landOnMatch lands on the match at pos, a position in search.matches, opening its row when an
+// annotation of its event holds the query or a copy folded into it matches, since neither shows
+// on the row itself; says which match it is, scrolls its first marked detail line into view, and
+// starts reading its images.
 func (m Model) landOnMatch(pos int, note string) (Model, tea.Cmd) {
 	i := m.search.matches[pos]
-	if id := m.snapshot.Events[i].ID; !m.expanded[id] && annotated(m.annotations[id], m.search.query) {
+	id := m.list.rows[i].ID
+	hidden := annotated(m.annotations[id], m.search.query) ||
+		slices.ContainsFunc(m.list.folded[id], func(c timeline.Event) bool { return m.search.matched[c.ID] })
+	if !m.expanded[id] && hidden {
 		m.expanded[id] = true
 		m = m.render()
 	}

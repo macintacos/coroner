@@ -181,10 +181,17 @@ func count(n int, noun string) string {
 	return strconv.Itoa(n) + " " + plural(n, noun)
 }
 
-// summary counts the events, then names each filter applied, as in
-// 3 events · source: mongod or slack · tag: election · text: "primary".
+// summary counts the rows and the copies folded into them, then names each filter applied, as in
+// 3 events · 1 copy folded · source: mongod or slack · tag: election · text: "primary".
 func (m Model) summary() string {
-	parts := []string{count(len(m.snapshot.Events), "event")}
+	parts := []string{count(len(m.list.rows), "event")}
+	switch folded := len(m.snapshot.Events) - len(m.list.rows); folded {
+	case 0:
+	case 1:
+		parts = append(parts, "1 copy folded")
+	default:
+		parts = append(parts, strconv.Itoa(folded)+" copies folded")
+	}
 	if len(m.match.Sources) > 0 {
 		parts = append(parts, "source: "+strings.Join(m.match.Sources, " or "))
 	}

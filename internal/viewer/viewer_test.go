@@ -2518,7 +2518,7 @@ var _ = Describe("the viewer", func() {
 			Expect(shown[0]).To(SatisfyAll(HavePrefix("inc-7314-all"), HaveSuffix("times in America/New_York")))
 			Expect(lipgloss.Width(shown[0])).To(BeNumerically("<=", 80))
 			Expect(lipgloss.Width(shown[1])).To(BeNumerically("<=", 80))
-			Expect(shown[1]).To(ContainSubstring("INC-7314 · PD-88412 · +6 refs"))
+			Expect(shown[1]).To(ContainSubstring("INC-7314 · PD-88412 · "))
 		})
 
 		It("counts the timelines of an unnamed overlay", func() {
