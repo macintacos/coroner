@@ -48,3 +48,7 @@
 8. **The detail wraps once per width:** `detailCache` holds expanded events' and
    annotations' wrapped lines, rebuilt when the snapshot or the width changes. Never wrap
    in `View()` or on a cursor move.
+9. **A link reads through `linkLabel`:** `Snapshot.Links` holds each link once with both
+   its ends, read in `Load`'s transaction, and `linkLabel` in `internal/viewer/links.go`
+   is the only place a link's relation and target become text. The detail, the status line
+   and any row mark name a link through it.
