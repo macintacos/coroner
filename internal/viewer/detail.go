@@ -185,15 +185,15 @@ func (m Model) wrapped(prefix, text string, style lipgloss.Style) []string {
 func (m Model) packed(prefix string, items []string, sep string) []string {
 	limit := max(m.width-lipgloss.Width(prefix), 1)
 	var lines []string
-	split := false
+	lastItemSplit := false
 	for _, item := range items {
 		last := len(lines) - 1
-		if last >= 0 && !split && lipgloss.Width(lines[last]+sep+item) <= limit {
+		if last >= 0 && !lastItemSplit && lipgloss.Width(lines[last]+sep+item) <= limit {
 			lines[last] += sep + item
 			continue
 		}
 		parts := strings.Split(ansi.Hardwrap(item, limit, true), "\n")
-		split = len(parts) > 1
+		lastItemSplit = len(parts) > 1
 		lines = append(lines, parts...)
 	}
 
