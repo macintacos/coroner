@@ -316,15 +316,15 @@ func (p Picker) statusView() string {
 func (p Picker) keyBarView() string {
 	h := p.list.Help
 	h.SetWidth(max(p.width, 1))
-	return p.list.Styles.HelpStyle.Render(h.View(pickerKeys{p}))
+	return p.list.Styles.HelpStyle.Render(h.View(keyBarHelp{p}))
 }
 
-// pickerKeys is the key bar's help.KeyMap.
-type pickerKeys struct {
+// keyBarHelp is the key bar's help.KeyMap.
+type keyBarHelp struct {
 	p Picker
 }
 
-func (k pickerKeys) ShortHelp() []key.Binding {
+func (k keyBarHelp) ShortHelp() []key.Binding {
 	l := k.p.list
 	if l.FilterState() == list.Filtering {
 		return l.ShortHelp()
@@ -333,7 +333,7 @@ func (k pickerKeys) ShortHelp() []key.Binding {
 	return []key.Binding{k.p.keys.use, k.p.keys.view, k.p.keys.mark, l.KeyMap.Filter, l.KeyMap.ClearFilter, l.KeyMap.ShowFullHelp, l.KeyMap.Quit}
 }
 
-func (k pickerKeys) FullHelp() [][]key.Binding {
+func (k keyBarHelp) FullHelp() [][]key.Binding {
 	return k.p.list.FullHelp()
 }
 
