@@ -1848,6 +1848,89 @@ var _ = Describe("the viewer", func() {
 			Expect(screen(m)).NotTo(ContainSubstring("Did you mean `election`?"))
 			Expect(strings.Split(screen(m), "\n")).To(HaveLen(20))
 		})
+
+		withArrival := func(texts ...string) viewer.Snapshot {
+			s := fixture()
+			for _, text := range texts {
+				s.Events = arriving(s.Events, text)
+			}
+			return s
+		}
+
+		It("says how many events a reload of the changed database brought", func() {
+			m := viewer.Watched(open(fixture(), viewer.Match{}, l), withArrival("Watching from the viewer"), nil)
+
+			Expect(screen(m)).To(ContainSubstring("1 new event"))
+			matchGolden("arrivals", screen(m))
+			expectFloors(profiled(m, colorprofile.ANSI))
+		})
+
+		It("says it on one line at 60 columns", func() {
+			m := viewer.Watched(resize(open(fixture(), viewer.Match{}, l), 60, 20), withArrival("Watching from the viewer"), nil)
+
+			Expect(strings.TrimSpace(statusLine(m))).To(Equal("1 new event"))
+			Expect(lines(m)).To(HaveLen(20))
+		})
+
+		It("says how many of the new events the filter hides", func() {
+			match := viewer.Match{Tags: []string{"phase:detect"}}
+			before := fixture()
+			before.Unfiltered = before.Events
+			before.Events = before.Events[:1]
+			after := before
+			for _, text := range []string{"First", "Second", "Third"} {
+				after.Unfiltered = arriving(after.Unfiltered, text)
+			}
+			after.Events = arriving(before.Events, "First")
+
+			m := viewer.Watched(open(before, match, l), after, nil)
+
+			Expect(statusLine(m)).To(ContainSubstring("3 new events · 2 hidden by the filter"))
+		})
+
+		It("keeps a did-you-mean across a reload", func() {
+			tagged := fixture()
+			tagged.Tags = []string{"election", "phase:detect", "phase:review"}
+			l.next = tagged
+			l.next.Events = nil
+			m, _ := press(open(tagged, viewer.Match{}, l), "t")
+			m, cmd := press(typeText(m, "detect"), "enter")
+			m = settle(m, cmd)
+			Expect(statusLine(m)).To(ContainSubstring("tab → phase:detect"))
+
+			arrived := withArrival("Watching from the viewer")
+			arrived.Tags = tagged.Tags
+			m = viewer.Watched(m, arrived, nil)
+
+			Expect(statusLine(m)).To(ContainSubstring("tab → phase:detect"))
+		})
+
+		It("adds up the events every reload brought until a key", func() {
+			m := viewer.Watched(open(fixture(), viewer.Match{}, l), withArrival("One"), nil)
+			m = viewer.Watched(m, withArrival("One", "Two", "Three"), nil)
+
+			Expect(statusLine(m)).To(ContainSubstring("3 new events"))
+		})
+
+		It("shows a failed reload, keeping the events, until a later one brings events", func() {
+			m := viewer.Watched(open(fixture(), viewer.Match{}, l), viewer.Snapshot{}, errors.New("the database is busy"))
+
+			Expect(screen(m)).To(SatisfyAll(ContainSubstring("the database is busy"), ContainSubstring("Primary stepped down")))
+
+			m = viewer.Watched(m, withArrival("Watching from the viewer"), nil)
+
+			Expect(screen(m)).NotTo(ContainSubstring("the database is busy"))
+			Expect(statusLine(m)).To(ContainSubstring("1 new event"))
+		})
+
+		It("reads once on r pressed twice before the first read lands", func() {
+			m, first := press(open(fixture(), viewer.Match{}, l), "r")
+			m, second := press(m, "r")
+			Expect(second).To(BeNil())
+
+			settle(m, first)
+			Expect(l.matches).To(HaveLen(1))
+		})
 	})
 
 	Describe("running on a terminal", func() {

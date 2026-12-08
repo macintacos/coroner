@@ -5,6 +5,7 @@ import (
 	"strconv"
 	"time"
 
+	tea "charm.land/bubbletea/v2"
 	"charm.land/lipgloss/v2"
 	"github.com/charmbracelet/colorprofile"
 )
@@ -88,4 +89,16 @@ type ImageMsg = imageMsg
 // Meant is meant, for specs to pin the rule on names alone.
 func Meant(names []string, typed string) string {
 	return meant(names, typed)
+}
+
+// Watched is m once a reload a change to the watched files started lands, having read
+// snapshot or failed with err.
+func Watched(m tea.Model, snapshot Snapshot, err error) tea.Model {
+	v, ok := m.(Model)
+	if !ok {
+		panic("Watched takes the viewer's Model")
+	}
+
+	next, _ := v.loaded(loadedMsg{snapshot: snapshot, match: v.pending, err: err, seq: v.seq, cause: watchedLoad})
+	return next
 }

@@ -6,6 +6,7 @@ import (
 	"context"
 	"errors"
 	"io"
+	"io/fs"
 	"log/slog"
 	"time"
 
@@ -111,6 +112,14 @@ type Options struct {
 	Now func() time.Time
 	// Icons are the icons the viewer draws; the zero value draws emoji.
 	Icons icons.Set
+	// Watch are the database's files, whose size and modification time the viewer checks through
+	// Stat every WatchEvery, opening nothing; once a change settles it reads the timelines again
+	// through Load. Empty watches nothing.
+	Watch []string
+	// Stat describes a file as os.Stat does. The viewer calls it in a command, never while rendering.
+	Stat func(name string) (fs.FileInfo, error)
+	// WatchEvery is how often the viewer checks Watch; zero checks every 2 seconds.
+	WatchEvery time.Duration
 }
 
 // Terminal is where the viewer draws and reads keys.
