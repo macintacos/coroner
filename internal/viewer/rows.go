@@ -1,7 +1,6 @@
 package viewer
 
 import (
-	"cmp"
 	"fmt"
 	"strconv"
 	"strings"
@@ -15,15 +14,26 @@ import (
 )
 
 const (
-	maxSourceWidth   = 16
 	maxTimelineWidth = 16
-	maxTagsWidth     = 24
 	maxNameWidth     = 32
+	// timeWidth is the ~ slot, then a clock to the second.
+	timeWidth = 9
+	// minSourceScreen is the narrowest window that keeps the source column.
+	minSourceScreen = 60
+	// minTextWidth is the fewest cells the text keeps before a row drops its source, then its badges.
+	minTextWidth = 25
 )
 
-// widths are the event list's column widths.
+// widths are what the event list's columns need, measured over every event of the timelines, so a
+// filter never moves them.
 type widths struct {
-	timeline, seq, time, source, tags int
+	timeline, seq, source, badges int
+}
+
+// columns are the cells each part of a row takes in the window; source or badges is 0 when the row
+// drops it.
+type columns struct {
+	timeline, source, badges, seq, text int
 }
 
 // timelineWidth is the timeline column's width, or 0 for a single timeline, which has none: the
@@ -61,51 +71,154 @@ func distinctNames(timelines []timeline.Timeline, width int) bool {
 	return true
 }
 
-func measure(events []timeline.Event, loc *time.Location) widths {
+func (m Model) measure(events []timeline.Event) widths {
 	var w widths
 	for _, e := range events {
 		w.seq = max(w.seq, lipgloss.Width(seqText(e)))
-		w.time = max(w.time, lipgloss.Width(eventTime(e, loc)))
-		w.source = max(w.source, min(lipgloss.Width(sourceText(e)), maxSourceWidth))
-		w.tags = max(w.tags, min(lipgloss.Width(tagsText(e)), maxTagsWidth))
+		w.source = max(w.source, lipgloss.Width(sourceText(e)))
+		w.badges = max(w.badges, lipgloss.Width(m.badges(e, lipgloss.Style{})))
 	}
 
 	return w
 }
 
-// row is e's line: in an overlay its timeline, then seq, time, source, tags, text and how many
-// annotations and attachments it has.
-func (m Model) row(e timeline.Event, selected bool) string {
-	w := m.widths
-	fields := []string{
-		pad(seqText(e), w.seq),
-		pad(eventTime(e, m.opts.Location), w.time),
-		pad(ansi.Truncate(sourceText(e), w.source, "…"), w.source),
-		pad(ansi.Truncate(tagsText(e), w.tags, "…"), w.tags),
-		oneLine(e.Text),
+// fit is the columns a row takes in a window width wide: the source capped at a quarter of the
+// window less 8, and gone below minSourceScreen; then the source, then the badges, dropped while
+// the text would get fewer than minTextWidth cells.
+func (w widths) fit(width int) columns {
+	c := columns{timeline: w.timeline, badges: w.badges, seq: w.seq}
+	if width >= minSourceScreen {
+		c.source = min(w.source, width/4-8)
 	}
-	var counts []string
-	if n := len(m.annotations[e.ID]); n > 0 {
-		counts = append(counts, fmt.Sprintf("%d %s", n, plural(n, "annotation")))
+	c.text = width - c.fixed()
+	if c.text < minTextWidth {
+		c.source = 0
+		c.text = width - c.fixed()
 	}
-	if n := len(m.attachments[e.ID]); n > 0 {
-		counts = append(counts, fmt.Sprintf("%d %s", n, plural(n, "attachment")))
+	if c.text < minTextWidth {
+		c.badges = 0
+		c.text = width - c.fixed()
 	}
-	count := ""
-	if len(counts) > 0 {
-		count = "  (" + strings.Join(counts, ", ") + ")"
+	c.text = max(c.text, 0)
+
+	return c
+}
+
+// fixed is the cells a row takes besides its text.
+func (c columns) fixed() int {
+	n := len(indent) + timeWidth + 1 + 2 + c.seq
+	if c.timeline > 0 {
+		n += c.timeline + 2
+	}
+	if c.source > 0 {
+		n += c.source + 1
+	}
+	if c.badges > 0 {
+		n += c.badges + 1
 	}
 
-	tinted := fields
+	return n
+}
+
+// row is e's line: in an overlay its timeline, then its time, text, source, badges and seq, which
+// ends at the window's edge.
+func (m Model) row(e timeline.Event, selected bool) string {
+	c := m.columns
+	evidence := m.styles.evidence
+	if selected {
+		evidence = lipgloss.Style{}
+	}
+
+	line := timeCell(e, m.opts.Location) + " " + pad(ansi.Truncate(textCell(e), c.text, "…"), c.text) + "  "
+	if c.source > 0 {
+		line += pad(ansi.Truncate(sourceText(e), c.source, "…"), c.source) + " "
+	}
+	if c.badges > 0 {
+		badges := m.badges(e, evidence)
+		line += badges + strings.Repeat(" ", c.badges-lipgloss.Width(badges)) + " "
+	}
+	seq := seqText(e)
+	line += strings.Repeat(" ", max(c.seq-lipgloss.Width(seq), 0)) + seq
+
 	if name, tint := m.timelineCell(e); name != "" {
-		fields, tinted = append([]string{name}, fields...), append([]string{tint.Render(name)}, fields...)
+		if selected {
+			tint = lipgloss.Style{}
+		}
+		line = tint.Render(name) + "  " + line
 	}
 
 	if selected {
-		return m.styles.selected.Render(m.fit("› " + strings.Join(fields, "  ") + count))
+		return m.styles.selected.Render(m.fit("› " + line))
 	}
 
-	return m.fit(indent + strings.Join(tinted, "  ") + count)
+	return m.fit(indent + line)
+}
+
+// timeCell is a ~ for an approximate time or a space, then the start's clock to the second, or all
+// day for a day-precision event, padded to timeWidth.
+func timeCell(e timeline.Event, loc *time.Location) string {
+	r := timetext.Read(e, loc)
+	mark := " "
+	if r.Approximate {
+		mark = "~"
+	}
+	clock, _, _ := strings.Cut(r.Start.Clock, ".")
+	if clock == "" {
+		clock = "all day"
+	}
+
+	return pad(mark+clock, timeWidth)
+}
+
+// textCell is an interval's length, then e's cause: tags, then its text on one line.
+func textCell(e timeline.Event) string {
+	var b strings.Builder
+	if e.EndedAt != nil {
+		b.WriteString("↦" + intervalLength(e.EndedAt.Sub(e.OccurredAt)) + " ")
+	}
+	for _, tag := range e.Tags {
+		if strings.HasPrefix(tag, "cause:") {
+			b.WriteString(tag + " ")
+		}
+	}
+	b.WriteString(oneLine(e.Text))
+
+	return b.String()
+}
+
+// intervalLength reads d as a gap does, or in seconds under a minute.
+func intervalLength(d time.Duration) string {
+	if d < time.Minute {
+		return fmt.Sprintf("%ds", d/time.Second)
+	}
+
+	return formatGap(d)
+}
+
+// badges are e's evidence ▌n, comment │n and attachment ▣n counts, a kind it has none of left out,
+// with ▌ in evidence.
+func (m Model) badges(e timeline.Event, evidence lipgloss.Style) string {
+	var evidenceN, commentN int
+	for _, a := range m.annotations[e.ID] {
+		if a.Kind == timeline.AnnotationEvidence {
+			evidenceN++
+		} else {
+			commentN++
+		}
+	}
+
+	var parts []string
+	if evidenceN > 0 {
+		parts = append(parts, evidence.Render("▌")+strconv.Itoa(evidenceN))
+	}
+	if commentN > 0 {
+		parts = append(parts, "│"+strconv.Itoa(commentN))
+	}
+	if n := len(m.attachments[e.ID]); n > 0 {
+		parts = append(parts, "▣"+strconv.Itoa(n))
+	}
+
+	return strings.Join(parts, " ")
 }
 
 // timelineCell is e's timeline name padded to the timeline column, or "" when there is no timeline
@@ -127,45 +240,8 @@ func seqText(e timeline.Event) string {
 
 func sourceText(e timeline.Event) string {
 	if e.Source == nil {
-		return "-"
+		return ""
 	}
 
 	return *e.Source
-}
-
-func tagsText(e timeline.Event) string {
-	if len(e.Tags) == 0 {
-		return "-"
-	}
-
-	return strings.Join(e.Tags, ",")
-}
-
-// eventTime lays out e's reading in loc; a space stands in for ~ so times align.
-func eventTime(e timeline.Event, loc *time.Location) string {
-	r := timetext.Read(e, loc)
-	text := " "
-	if r.Approximate {
-		text = "~"
-	}
-	text += partTime(r.Start, r.Day)
-	if r.End != nil {
-		text += "–" + partTime(*r.End, r.Start.Date)
-	}
-
-	if r.Start.OwnOffset {
-		return text + " " + r.Start.Offset
-	}
-
-	return text + " " + r.Start.Abbreviation
-}
-
-// partTime is p's clock, dashes for a day, after its date when that is not after.
-func partTime(p timetext.Part, after string) string {
-	text := cmp.Or(p.Clock, "--:--")
-	if p.Date != after {
-		return date(p.Date).Format("Jan 02 ") + text
-	}
-
-	return text
 }

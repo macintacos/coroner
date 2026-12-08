@@ -1,6 +1,7 @@
 package viewer
 
 import (
+	"cmp"
 	"context"
 	"fmt"
 	"io"
@@ -299,4 +300,33 @@ func promptStyles() textinput.Styles {
 		Blurred: state,
 		Cursor:  textinput.CursorStyle{Color: lipgloss.NoColor{}, Shape: tea.CursorBlock, Blink: true},
 	}
+}
+
+// eventTime lays out e's reading in loc; a space stands in for ~ so times align.
+func eventTime(e timeline.Event, loc *time.Location) string {
+	r := timetext.Read(e, loc)
+	text := " "
+	if r.Approximate {
+		text = "~"
+	}
+	text += partTime(r.Start, r.Day)
+	if r.End != nil {
+		text += "–" + partTime(*r.End, r.Start.Date)
+	}
+
+	if r.Start.OwnOffset {
+		return text + " " + r.Start.Offset
+	}
+
+	return text + " " + r.Start.Abbreviation
+}
+
+// partTime is p's clock, dashes for a day, after its date when that is not after.
+func partTime(p timetext.Part, after string) string {
+	text := cmp.Or(p.Clock, "--:--")
+	if p.Date != after {
+		return date(p.Date).Format("Jan 02 ") + text
+	}
+
+	return text
 }
