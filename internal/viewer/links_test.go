@@ -248,18 +248,18 @@ var _ = Describe("links between events", func() {
 	})
 
 	It("offers l in the key bar, and backspace in its place while there is a way back", func() {
-		m := resize(expand22(open(demoOverlay("inc-7314-checkout", "inc-7314-ledger-db"), viewer.Match{}, l)), 120, 20)
-		Expect(keyBar(m)).To(Equal("enter expand • = unfold • s/t/f filter • / search • @ jump • l link • i overview • ? keys • q quit"))
+		m, _ := press(resize(expand22(open(demoOverlay("inc-7314-checkout", "inc-7314-ledger-db"), viewer.Match{}, l)), 120, 20), "=")
+		Expect(keyBar(m)).To(Equal("enter expand • = fold • s/t/f filter • / search • @ jump • l link • i overview • ? keys • q quit"))
 
 		m, _ = press(m, "l")
-		Expect(keyBar(m)).To(Equal("enter expand • = unfold • s/t/f filter • / search • @ jump • bksp back • i overview • ? keys • q quit"))
+		Expect(keyBar(m)).To(Equal("enter expand • = fold • s/t/f filter • / search • @ jump • bksp back • i overview • ? keys • q quit"))
 
 		m, _ = press(m, "backspace")
-		Expect(keyBar(m)).To(Equal("enter expand • = unfold • s/t/f filter • / search • @ jump • l link • i overview • ? keys • q quit"))
+		Expect(keyBar(m)).To(Equal("enter expand • = fold • s/t/f filter • / search • @ jump • l link • i overview • ? keys • q quit"))
 	})
 
 	It("says when the event l left is no longer shown", func() {
-		m, _ := press(expand22(open(demoOverlay("inc-7314-checkout", "inc-7314-ledger-db"), viewer.Match{}, l)), "l")
+		m, _ := press(expand22(open(demoOverlay("inc-7314-checkout", "inc-7314-ledger-db"), viewer.Match{}, l)), "=", "l")
 		l.next = demoOverlay("inc-7314-checkout", "inc-7314-ledger-db")
 		l.next.Events = slices.DeleteFunc(l.next.Events, func(e timeline.Event) bool {
 			return e.Seq == 22 && e.TimelineID == l.next.Timelines[0].ID

@@ -20,24 +20,50 @@ type linkView struct {
 	far      timeline.LinkEnd
 }
 
-// relation is how a link of kind reads from its from end when outgoing, otherwise from its to end.
-func relation(kind timeline.LinkKind, outgoing bool) string {
+// relationGlyph is the mark a link of kind shows from its from end when outgoing, otherwise from
+// its to end, or "" for an unknown kind.
+func relationGlyph(kind timeline.LinkKind, outgoing bool) string {
 	switch kind {
 	case timeline.LinkSameAs:
-		return "≡ same as"
+		return "≡"
 	case timeline.LinkLedTo:
 		if outgoing {
-			return "⇢ led to"
+			return "⇢"
 		}
-		return "⇠ led from"
+		return "⇠"
 	case timeline.LinkCopiedFrom:
 		if outgoing {
-			return "⇠ copied from"
+			return "⇠"
 		}
-		return "⇢ copied to"
+		return "⇢"
 	}
 
-	return string(kind)
+	return ""
+}
+
+// relation is how a link of kind reads from its from end when outgoing, otherwise from its to end:
+// its glyph and its words.
+func relation(kind timeline.LinkKind, outgoing bool) string {
+	words := string(kind)
+	switch kind {
+	case timeline.LinkSameAs:
+		words = "same as"
+	case timeline.LinkLedTo:
+		words = "led from"
+		if outgoing {
+			words = "led to"
+		}
+	case timeline.LinkCopiedFrom:
+		words = "copied to"
+		if outgoing {
+			words = "copied from"
+		}
+	}
+	if glyph := relationGlyph(kind, outgoing); glyph != "" {
+		return glyph + " " + words
+	}
+
+	return words
 }
 
 // linkLabel is v's relation and its target, the far timeline's short name and #seq. The detail and
@@ -51,7 +77,7 @@ func (m Model) linkLabel(v linkView) (string, string) {
 func (m Model) copyTexts(e timeline.Event) []string {
 	var texts []string
 	for _, o := range m.list.folded[e.ID] {
-		texts = append(texts, "≡ "+m.shortNames[m.timelineIndex[o.TimelineID]])
+		texts = append(texts, relationGlyph(timeline.LinkSameAs, true)+" "+m.shortNames[m.timelineIndex[o.TimelineID]])
 	}
 	if len(texts) > 0 {
 		return texts
@@ -63,9 +89,8 @@ func (m Model) copyTexts(e timeline.Event) []string {
 	}
 	for _, v := range m.links[e.ID] {
 		if far, ok := m.copies.set[v.far.EventID]; ok && far == set && copyKind(v.kind) {
-			relation, target := m.linkLabel(v)
-			glyph, _, _ := strings.Cut(relation, " ")
-			texts = append(texts, glyph+" "+target)
+			_, target := m.linkLabel(v)
+			texts = append(texts, relationGlyph(v.kind, v.outgoing)+" "+target)
 		}
 	}
 
@@ -162,13 +187,15 @@ func (m Model) follow(v linkView) (Model, tea.Cmd) {
 		return m.say(statusMessage{text: target + " isn't open here. To see it too, run: " + m.openCommand(v.far.TimelineName)}), nil
 	}
 
-	i := m.eventIndex(v.far.EventID)
-	if i < 0 {
+	i, ok := m.list.row[v.far.EventID]
+	if !ok {
 		_, target := m.linkLabel(v)
 		return m.say(statusMessage{text: target + " is hidden by the filter."}), nil
 	}
 
-	m.back = append(slices.Clip(m.back), m.list.rows[m.cursor].ID)
+	if i != m.cursor {
+		m.back = append(slices.Clip(m.back), m.list.rows[m.cursor].ID)
+	}
 	m.expanded[m.list.rows[i].ID] = true
 	return m.render().landOn(i).readImages()
 }
@@ -181,16 +208,16 @@ func (m Model) goBack() Model {
 
 	id := m.back[len(m.back)-1]
 	m.back = m.back[:len(m.back)-1]
-	i := m.eventIndex(id)
-	if i < 0 {
+	i, ok := m.list.row[id]
+	if !ok {
 		return m.say(statusMessage{text: "The event l left isn't shown now."})
 	}
 
 	return m.landOn(i)
 }
 
-// landOn moves the cursor to event i, its row on screen: from below, scroll would keep an event
-// taller than the list at its bottom, hiding its row.
+// landOn moves the cursor to row i: from below, scroll would keep a row taller than the list at
+// its bottom, hiding its first line.
 func (m Model) landOn(i int) Model {
 	m = m.moveTo(i)
 	if top := m.blocks[m.cursor].top; m.body.YOffset() > top {
@@ -198,15 +225,6 @@ func (m Model) landOn(i int) Model {
 	}
 
 	return m.scroll()
-}
-
-// eventIndex is the row the event with id shows on, or -1 when the filter hides it.
-func (m Model) eventIndex(id string) int {
-	if i, ok := m.list.row[id]; ok {
-		return i
-	}
-
-	return -1
 }
 
 // openCommand is the command that opens the open timelines and the one named name.

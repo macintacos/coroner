@@ -24,8 +24,8 @@
    then checks it against the new snapshot's names. Search looks through the loaded
    snapshot, the listed events' text and their annotations' bodies, with no store query,
    and never hides or reorders events. Folding copies presents the loaded events and never
-   drops one, unlike a filter: `=` changes only how many rows show them, search, jump and
-   `l` land a folded copy on its row, and the legend still counts every event. The
+   drops one, unlike a filter: `=` changes only how many rows show them; search, jump and
+   `l` land a folded copy on its row; and the legend still counts every event. The
    picker's `/` narrows its timeline rows in memory, which filters no events. The legend's
    counts tally the loaded snapshot's events by timeline, which filters and queries
    nothing.

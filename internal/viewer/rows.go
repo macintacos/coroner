@@ -211,18 +211,13 @@ func timeCell(e timeline.Event, loc *time.Location) string {
 // in a pill.
 func (m Model) textCell(e timeline.Event, p paint) string {
 	width := m.columns.text
-	values := m.copyTexts(e)
+	copies := m.copyTexts(e)
 	room := width / 3
-	if len(values) > 0 {
+	if len(copies) > 0 {
 		room = width / 2
 	}
-	for _, tag := range e.Tags {
-		if v, ok := strings.CutPrefix(tag, "cause:"); ok && v != "" {
-			values = append(values, v)
-		}
-	}
-	causes := m.rowPills(values, room, p)
-	width -= lipgloss.Width(causes)
+	pills := m.rowPills(append(copies, causeValues(e.Tags)...), room, p)
+	width -= lipgloss.Width(pills)
 
 	var b strings.Builder
 	if e.EndedAt != nil {
@@ -234,7 +229,19 @@ func (m Model) textCell(e timeline.Event, p paint) string {
 		text = highlight(text, m.search.query, p.match)
 	}
 
-	return p.words.Render(pad(text, width)) + causes
+	return p.words.Render(pad(text, width)) + pills
+}
+
+// causeValues are the values of tags' cause: tags, in order.
+func causeValues(tags []string) []string {
+	var values []string
+	for _, tag := range tags {
+		if v, ok := strings.CutPrefix(tag, "cause:"); ok && v != "" {
+			values = append(values, v)
+		}
+	}
+
+	return values
 }
 
 // cutWords is s cut with … to width cells, with no space left before the ….

@@ -83,6 +83,8 @@ inc-7314-all                                           times in America/New_York
 enter expand • = unfold • s/t/f filter • / search • @ jump • ? keys • q quit
 ```
 
+Copies on two timelines share one row ([Fold copies](#fold-copies)).
+
 The picker opens several too: mark them with space and press `v`
 ([Pick or view timelines](#pick-or-view-timelines)).
 
@@ -184,8 +186,8 @@ enter expand • s/t/f filter • / search • @ jump • l link • ? keys • 
 The header's first line holds the timeline's name, its title and `times in <zone>`; a long
 title is cut with `…` so the zone always shows. The second line holds, joined by ` · `:
 
-- the event count (`1 event`, `5 events`), then each filter, as `source: slack`, `tag: db`
-  and `text: "lag"`;
+- the count of rows (`1 event`, `5 events`), then `N copies folded` while copies fold,
+  then each filter, as `source: slack`, `tag: db` and `text: "lag"`;
 - the days the timeline spans, as `Thu Sep 10 → Sat Sep 12`, counted over every event
   whatever the filter keeps;
 - the first two refs of the timelines on screen, then how many more, as `+2 refs`;
@@ -469,8 +471,9 @@ inc-7314-checkout  Checkout 5xx storm during the Ear…  times in America/New_Yo
 enter expand • s/t/f filter • / search • @ jump • l link • ? keys • q quit
 ```
 
-With `inc-7314-ledger-db` open beside it, `l` lands on ledger-db #16, whose detail links
-back:
+With `inc-7314-ledger-db` open beside it, ledger-db #16 folds into #22's row, since the
+two are copies ([Fold copies](#fold-copies)). Press `=` to unfold them, and `l` lands on
+ledger-db #16, whose detail links back:
 
 ```text
 2 timelines                                            times in America/New_York
@@ -495,8 +498,8 @@ back:
 enter expand • = fold • s/t/f filter • / search • @ jump • ? keys • q quit
 ```
 
-This screen shows the copies unfolded, so ledger-db #16 names its twin, `≡ checkout#22`,
-with its `root` cause behind `+1`.
+Unfolded, ledger-db #16 names its twin, `≡ checkout#22`, with its `root` cause behind
+`+1`.
 
 When the event has several links, the detail numbers them and `l` asks `Follow link:` for
 a number. While the prompt is open, the key bar reads `enter follow • esc close`.

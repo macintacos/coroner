@@ -120,8 +120,8 @@ func (m Model) nameLine() string {
 	return left + strings.Repeat(" ", max(m.width-lipgloss.Width(left)-lipgloss.Width(right), 1)) + right
 }
 
-// facts are the event count and filter, the span, the refs and the annotations on the whole
-// timeline.
+// facts are the row count, the copies folded and the filter, the span, the refs and the
+// annotations on the whole timeline.
 func (m Model) facts() []string {
 	facts := append([]string{m.summary()}, m.span()...)
 	facts = append(facts, m.refItems()...)
@@ -185,12 +185,12 @@ func count(n int, noun string) string {
 // 3 events · 1 copy folded · source: mongod or slack · tag: election · text: "primary".
 func (m Model) summary() string {
 	parts := []string{count(len(m.list.rows), "event")}
-	switch folded := len(m.snapshot.Events) - len(m.list.rows); folded {
-	case 0:
-	case 1:
-		parts = append(parts, "1 copy folded")
-	default:
-		parts = append(parts, strconv.Itoa(folded)+" copies folded")
+	if folded := len(m.snapshot.Events) - len(m.list.rows); folded > 0 {
+		copies := "copies"
+		if folded == 1 {
+			copies = "copy"
+		}
+		parts = append(parts, strconv.Itoa(folded)+" "+copies+" folded")
 	}
 	if len(m.match.Sources) > 0 {
 		parts = append(parts, "source: "+strings.Join(m.match.Sources, " or "))
@@ -241,6 +241,8 @@ func (m Model) modeKeys() []key.Binding {
 	keys := m.keys
 	keys.link.SetEnabled(len(m.back) == 0)
 	keys.back.SetEnabled(len(m.back) > 0)
+
+	// = shows only with copies loaded, named for what it will do.
 	keys.fold.SetEnabled(len(m.copies.members) > 0)
 	if m.unfolded {
 		keys.fold.SetHelp("=", "fold")

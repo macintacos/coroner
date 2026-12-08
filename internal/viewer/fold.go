@@ -8,19 +8,19 @@ import (
 )
 
 // copies are the sets of copies among the loaded events: events at one instant on different
-// timelines that same_as or copied_from links join, directly or through another copy.
+// timelines that same_as or copied_from links join, directly or through another copy. Each link
+// joins two timelines, but a chain through a third can hold two events of one timeline.
 type copies struct {
 	set     map[string]int     // each copy's set, an index into members, by event id
 	members [][]timeline.Event // each set's events, its representative first
 }
 
-// findCopies is one pass over loaded and links (union-find), so it is linear in their number. A
-// set's members sort originals first, then by timeline in timelineIndex order, then by
-// timeline.CompareEvents.
+// findCopies joins loaded's events that links make copies (union-find). A set's members sort
+// originals first, then by timeline in timelineIndex order, then by timeline.CompareEvents.
 func findCopies(loaded []timeline.Event, links []timeline.LinkEnds, timelineIndex map[string]int) copies {
-	byID := make(map[string]timeline.Event, len(loaded))
-	for _, e := range loaded {
-		byID[e.ID] = e
+	byID := make(map[string]int, len(loaded))
+	for i, e := range loaded {
+		byID[e.ID] = i
 	}
 
 	parent := map[string]string{}
@@ -35,9 +35,13 @@ func findCopies(loaded []timeline.Event, links []timeline.LinkEnds, timelineInde
 	}
 	copied := map[string]bool{}
 	for _, l := range links {
-		from, okFrom := byID[l.Link.FromEventID]
-		to, okTo := byID[l.Link.ToEventID]
-		if !okFrom || !okTo || !copyKind(l.Link.Kind) || !from.OccurredAt.Equal(to.OccurredAt) || from.TimelineID == to.TimelineID {
+		fromAt, okFrom := byID[l.Link.FromEventID]
+		toAt, okTo := byID[l.Link.ToEventID]
+		if !okFrom || !okTo {
+			continue
+		}
+		from, to := &loaded[fromAt], &loaded[toAt]
+		if !copyKind(l.Link.Kind) || !from.OccurredAt.Equal(to.OccurredAt) || from.TimelineID == to.TimelineID {
 			continue
 		}
 		a, b := root(from.ID), root(to.ID)
@@ -113,9 +117,15 @@ func unfolded(events []timeline.Event) listing {
 // fold lists events with each set's listed copies folded into the row of its first listed member,
 // which keeps its own place, so the rows stay in timeline.CompareEvents order.
 func (c copies) fold(events []timeline.Event) listing {
-	listed := make(map[string]bool, len(events))
+	if len(c.members) == 0 {
+		return unfolded(events)
+	}
+
+	listed := make(map[string]bool, len(c.set))
 	for _, e := range events {
-		listed[e.ID] = true
+		if _, ok := c.set[e.ID]; ok {
+			listed[e.ID] = true
+		}
 	}
 	lead := make([]string, len(c.members))
 	for s, members := range c.members {
@@ -124,7 +134,7 @@ func (c copies) fold(events []timeline.Event) listing {
 		}
 	}
 
-	l := listing{row: make(map[string]int, len(events)), folded: map[string][]timeline.Event{}}
+	l := listing{rows: make([]timeline.Event, 0, len(events)), row: make(map[string]int, len(events)), folded: map[string][]timeline.Event{}}
 	for _, e := range events {
 		if s, ok := c.set[e.ID]; ok && lead[s] != e.ID {
 			continue

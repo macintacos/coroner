@@ -177,7 +177,8 @@ type Model struct {
 	// attachments holds the snapshot's attachments by the id of their event or annotation.
 	attachments map[string][]timeline.Attachment
 	// attachmentNumbers holds the number each row's event's attachment shows by attachment id, ""
-	// for an event's only one; an overview line's attachment is absent.
+	// for an event's only one; an overview line's attachment and a folded copy's attachment are
+	// absent.
 	attachmentNumbers map[string]string
 	// expanded holds the ids of the events whose detail shows.
 	expanded map[string]bool
@@ -193,12 +194,13 @@ type Model struct {
 	list     listing
 	unfolded bool
 	// lines are the event list's lines and blocks[i] where row i's sit in them, rebuilt only
-	// when the snapshot, width or expanded events change.
+	// when the snapshot, width or expanded events change, or = folds or unfolds.
 	lines   []string
 	blocks  []block
 	widths  widths
 	columns columns
-	// strip is the time strip for the snapshot at the window's width, rebuilt only when either changes.
+	// strip is the time strip for the snapshot at the window's width, rebuilt only when either
+	// changes, or when = changes the rows.
 	strip *strip
 	// details holds expanded events' and their annotations' wrapped lines at the window's width;
 	// Model copies share it, and bodyLines and overviewLines fill it, so render replaces it on a new
@@ -406,7 +408,7 @@ func (m Model) listKey(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
 		return m.render().readImages()
 	case key.Matches(msg, m.keys.expandAll):
 		return m.toggleAll().readImages()
-	case key.Matches(msg, m.keys.fold):
+	case key.Matches(msg, m.keys.fold) && len(m.copies.members) > 0:
 		return m.toggleFold().readImages()
 	case key.Matches(msg, m.keys.nextGap, m.keys.previousGap) && m.match.narrows():
 		return m.say(statusMessage{text: "no gaps under a filter"}), nil
@@ -451,9 +453,9 @@ func (m Model) move(msg tea.KeyPressMsg) Model {
 // halfPage is half the event list's height, and at least a line.
 func (m Model) halfPage() int { return max(m.body.Height()/2, 1) }
 
-// target is the event msg moves the cursor to: pgup and pgdn to the nearest event wholly off
-// screen above or below; ctrl+d to the first event at least half the list below the cursor's
-// row, or the last event; ctrl+u to the last at least half above, or the first.
+// target is the row msg moves the cursor to: pgup and pgdn to the nearest row wholly off screen
+// above or below; ctrl+d to the first row at least half the list below the cursor's row, or the
+// last row; ctrl+u to the last at least half above, or the first.
 func (m Model) target(msg tea.KeyPressMsg) int {
 	offset := m.body.YOffset()
 	switch {
@@ -490,7 +492,7 @@ func (m Model) target(msg tea.KeyPressMsg) int {
 	return m.cursor
 }
 
-// nextWhere is the first event after the cursor that at holds for, or -1.
+// nextWhere is the first row after the cursor that at holds for, or -1.
 func (m Model) nextWhere(at func(int) bool) int {
 	for i := m.cursor + 1; i < len(m.list.rows); i++ {
 		if at(i) {
@@ -501,7 +503,7 @@ func (m Model) nextWhere(at func(int) bool) int {
 	return -1
 }
 
-// previousWhere is the last event before the cursor that at holds for, or -1.
+// previousWhere is the last row before the cursor that at holds for, or -1.
 func (m Model) previousWhere(at func(int) bool) int {
 	for i := m.cursor - 1; i >= 0; i-- {
 		if at(i) {
@@ -512,7 +514,7 @@ func (m Model) previousWhere(at func(int) bool) int {
 	return -1
 }
 
-// landOrSay lands on event i, or says none when i is -1.
+// landOrSay lands on row i, or says none when i is -1.
 func (m Model) landOrSay(i int, none string) Model {
 	if i < 0 {
 		return m.say(statusMessage{text: none})
@@ -521,17 +523,16 @@ func (m Model) landOrSay(i int, none string) Model {
 	return m.landOn(i)
 }
 
-// toggleAll expands every event, or collapses them all when every one is open, keeping the
-// cursor's row where it was on screen.
+// toggleAll expands every event, folded copies included, or collapses them all when every row is
+// open, keeping the cursor's row where it was on screen.
 func (m Model) toggleAll() Model {
-	events := m.list.rows
-	if len(events) == 0 {
+	if len(m.list.rows) == 0 {
 		return m
 	}
 
-	anyClosed := slices.ContainsFunc(events, func(e timeline.Event) bool { return !m.expanded[e.ID] })
+	anyClosed := slices.ContainsFunc(m.list.rows, func(e timeline.Event) bool { return !m.expanded[e.ID] })
 	m.expanded = maps.Clone(m.expanded)
-	for _, e := range events {
+	for _, e := range m.snapshot.Events {
 		m.expanded[e.ID] = anyClosed
 	}
 
@@ -561,7 +562,8 @@ func (m Model) toggleFold() Model {
 }
 
 // relist lists the snapshot's events, folded unless = unfolded them, and rebuilds what indexes
-// the list's rows: the gaps, the search's matches and the strip.
+// the list's rows: the attachments' numbers, the gaps, the search's matches and the strip. It
+// reads the match, copies, annotations and attachments show builds.
 func (m Model) relist() Model {
 	if m.unfolded {
 		m.list = unfolded(m.snapshot.Events)
@@ -569,7 +571,6 @@ func (m Model) relist() Model {
 		m.list = m.copies.fold(m.snapshot.Events)
 	}
 	m.attachmentNumbers = m.eventAttachmentNumbers()
-	m.details = nil
 	m.gaps = listGaps(m.list.rows, m.match)
 	if m.search.open() {
 		m.search = find(m.search.query, m.list, m.annotations)
@@ -903,6 +904,7 @@ func (m Model) show(snapshot Snapshot, match Match) Model {
 		}
 		m.attachments[*owner] = append(m.attachments[*owner], a)
 	}
+	m.details = nil
 	m = m.relist()
 	if cursorEvent != nil && len(m.list.rows) > 0 {
 		i, ok := m.list.row[cursorEvent.ID]
@@ -964,8 +966,8 @@ func (m Model) render() Model {
 	return m.scroll()
 }
 
-// moveTo puts the cursor on event i, or the nearest event there is, redrawing only the two rows
-// that change.
+// moveTo puts the cursor on row i of the list, or the nearest row there is, redrawing only the
+// two rows that change.
 func (m Model) moveTo(i int) Model {
 	i = max(min(i, len(m.list.rows)-1), 0)
 	if i == m.cursor {

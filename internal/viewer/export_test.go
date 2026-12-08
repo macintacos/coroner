@@ -85,6 +85,16 @@ func Fold(s Snapshot) []timeline.Event {
 // StripOf is the strip m holds, for specs to tell a rebuilt one from a kept one.
 func StripOf(m Model) any { return m.strip }
 
+// DetailsOf is the detail cache m holds, for specs to tell a rebuilt one from a kept one.
+func DetailsOf(m tea.Model) any {
+	v, ok := m.(Model)
+	if !ok {
+		panic("DetailsOf takes the viewer's Model")
+	}
+
+	return v.details
+}
+
 // DetailLines are the wrapped lines m's detail cache holds for id, or nil when it holds none.
 func DetailLines(m Model, id string) []string {
 	if m.details == nil {

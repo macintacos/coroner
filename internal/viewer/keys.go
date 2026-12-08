@@ -83,7 +83,7 @@ func (k keyMap) OverviewHelp() []key.Binding {
 }
 
 // bar is the key bar, with searchHint as its search hint; modeKeys enables one of l and backspace,
-// and keyBar drops i first where the bar does not fit.
+// and = only when copies are loaded, and keyBar drops i first where the bar does not fit.
 func (k keyMap) bar(searchHint key.Binding) []key.Binding {
 	filters := key.NewBinding(key.WithKeys("s", "t", "f"), key.WithHelp("s/t/f", "filter"))
 	return []key.Binding{k.expand, k.fold, filters, searchHint, k.jump, k.link, k.back, k.overview, k.help, k.quit}

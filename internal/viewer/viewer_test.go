@@ -1084,7 +1084,7 @@ var _ = Describe("the viewer", func() {
 			Expect(shown).To(MatchRegexp(`primaryelectionstorm0912 +23:13:30 +Checkout p99`))
 		})
 
-		It("names each timeline by its short name, in full at 80 columns, with at least 28 cells of text", func() {
+		It("names each timeline by its short name, in full at 80 columns, with at least 28 cells of text on rows that name no copies", func() {
 			snapshot := demoOverlay(incAll()...)
 			for i := range snapshot.Events {
 				snapshot.Events[i].Text = strings.Repeat("x", 300)

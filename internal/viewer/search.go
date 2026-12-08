@@ -17,7 +17,8 @@ import (
 type search struct {
 	query   string
 	matches []int
-	// matched is matches by event id, for rows and detail lines to look up while rendering.
+	// matched holds each matched row's event and each event whose text or annotation holds the
+	// query, by id, for rows and detail lines to look up while rendering.
 	matched map[string]bool
 }
 

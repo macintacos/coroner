@@ -253,7 +253,7 @@ func (m Model) cut(prefix, line string) string {
 }
 
 // attachmentLines are attachments, each after prefix as the attachment icon and its caption, an
-// image sent to the terminal with its placeholder cells above. A listed event's attachment also
+// image sent to the terminal with its placeholder cells above. A row's own event's attachment also
 // shows its number and ends in the o key's hint, which the caption is cut to make room for.
 func (m Model) attachmentLines(attachments []timeline.Attachment, prefix string) []string {
 	var lines []string

@@ -208,6 +208,36 @@ var _ = Describe("folding copies", func() {
 			Expect(cursorLine(m)).To(ContainSubstring("api times out"))
 		})
 
+		It("keeps the detail cache across =", func() {
+			m, _ := press(openOverlay(twins(), l), "enter")
+			before := viewer.DetailsOf(m)
+
+			m, _ = press(m, "=")
+
+			Expect(viewer.DetailsOf(m)).To(BeIdenticalTo(before))
+		})
+
+		It("shows copies a watched refresh brings folded after = on a list with none", func() {
+			apart := twins()
+			apart.Links = apart.Links[1:]
+			m, _ := press(openOverlay(apart, l), "=")
+
+			m = viewer.Watched(m, twins(), nil)
+
+			Expect(rowCount(m)).To(Equal(2))
+		})
+
+		It("expands every event, folded copies included, and collapses them all again across =", func() {
+			collapsed, _ := press(openOverlay(twins(), l), "=")
+			m, _ := press(openOverlay(twins(), l), "E", "=")
+			Expect(screen(m)).To(ContainSubstring("fails over"))
+			Expect(screen(m)).NotTo(Equal(screen(collapsed)))
+
+			m, _ = press(m, "E")
+
+			Expect(screen(m)).To(Equal(screen(collapsed)))
+		})
+
 		It("counts a set of copies once in the strip", func() {
 			m := resize(openOverlay(twins(), l), 80, 24)
 			bars := func(m tea.Model) []string { return strings.Fields(countLine(m)) }
@@ -251,11 +281,24 @@ var _ = Describe("folding copies", func() {
 			matchGolden("overlay-unfolded", screen(m))
 		})
 
+		It("expands a folded row whose link leads to its own copy, leaving nothing to go back to", func() {
+			m, _ := press(resize(demo(), 200, 24), "@")
+			m, _ = press(typeText(m, "Nov 19 19:14:40"), "enter")
+			row := cursorLine(m)
+
+			m, _ = press(m, "l")
+
+			Expect(cursorLine(m)).To(Equal(row))
+			Expect(screen(m)).To(ContainSubstring("Status page: Investigating"))
+			Expect(keyBar(m)).NotTo(ContainSubstring("back"))
+		})
+
 		It("marks a copy whose twin the filter hides with its twin", func() {
 			s := demoOverlay(incAll()...)
+			ledger := s.Timelines[slices.IndexFunc(s.Timelines, func(t timeline.Timeline) bool { return t.Name == "inc-7314-ledger-db" })].ID
 			s.Unfiltered = s.Events
 			s.Events = slices.DeleteFunc(slices.Clone(s.Events), func(e timeline.Event) bool {
-				return e.ID == "01a2537c-6129-7115-9988-0a4f0452a25b" // ledger-db #16
+				return e.TimelineID == ledger && e.Seq == 16
 			})
 			m := resize(openOverlay(s, l), 120, 400)
 
