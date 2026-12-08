@@ -84,18 +84,18 @@ func pickerFromDemo() ([]viewer.TimelineRow, []timeline.Overlay) {
 		rows = append(rows, row)
 	}
 
-	ids := map[string]string{}
+	idByName := map[string]string{}
 	for _, r := range rows {
-		ids[r.Timeline.Name] = r.Timeline.ID
+		idByName[r.Timeline.Name] = r.Timeline.ID
 	}
-	var all []string
-	for _, n := range incAll() {
-		all = append(all, ids[n])
+	var allIDs []string
+	for _, name := range incAll() {
+		allIDs = append(allIDs, idByName[name])
 	}
 
 	return rows, []timeline.Overlay{
-		{ID: "0199a1b2-0000-7000-8000-0000000000f1", Name: "inc-7314", TimelineIDs: []string{all[0], all[1], all[2], all[4]}},
-		{ID: "0199a1b2-0000-7000-8000-0000000000f2", Name: "inc-7314-all", TimelineIDs: all},
+		{ID: "0199a1b2-0000-7000-8000-0000000000f1", Name: "inc-7314", TimelineIDs: []string{allIDs[0], allIDs[1], allIDs[2], allIDs[4]}},
+		{ID: "0199a1b2-0000-7000-8000-0000000000f2", Name: "inc-7314-all", TimelineIDs: allIDs},
 	}
 }
 
