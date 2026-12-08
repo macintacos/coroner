@@ -10,11 +10,11 @@ mongo-outage  Primary election storm                   times in America/New_York
     ▌ term 12 -> 13                                                             
     │ comment · julian                                                          
     │ The heartbeat timeout looks too tight                                     
-  ── 46m ───────────────────────────────────────────────────────────────────────
-  ── Fri 2026-09-11 ────────────────────────────────────────────────────────────
+  ── Fri 2026-09-11 · 46m · nothing recorded ───────────────────────────────────
   ~00:01    Pager fires for db-2                                 slack        #1
-  ── 9m ────────────────────────────────────────────────────────────────────────
-   00:10    ↦30m Replica lag above 30s                           mongod       #4
+┆  00:10    ↦30m Replica lag above 30s                           mongod       #4
    00:42:30 Deploy rolled back                                                #3
+  ── Sat 2026-09-12 ────────────────────────────────────────────────────────────
+   all day  Postmortem drafted                                                #5
 
 enter expand • s source • t tag • / text • @ jump • ? keys • q quit

@@ -102,7 +102,10 @@ type Model struct {
 	attachments map[string][]timeline.Attachment
 	// expanded holds the ids of the events whose detail shows.
 	expanded map[string]bool
-	images   inlineImages
+	// gaps holds the silence the event list shows before each event, by the id of the event that
+	// ends it; empty under a filter.
+	gaps   map[string]time.Duration
+	images inlineImages
 	// lines are the event list's lines and blocks[i] where event i's sit in them, rebuilt only
 	// when the snapshot, width or expanded events change.
 	lines   []string
@@ -489,6 +492,7 @@ func (m Model) show(snapshot Snapshot, match Match) Model {
 	}
 
 	m.snapshot, m.match, m.pending = snapshot, match, match
+	m.gaps = listGaps(snapshot.Events, match)
 	m.timelineIndex = map[string]int{}
 	names := make([]string, len(snapshot.Timelines))
 	for i, t := range snapshot.Timelines {

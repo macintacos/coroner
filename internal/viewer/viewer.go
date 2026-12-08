@@ -57,6 +57,11 @@ type Match struct {
 	Contains      string
 }
 
+// narrows reports whether m names a source, tag or text to match.
+func (m Match) narrows() bool {
+	return len(m.Sources) > 0 || len(m.Tags) > 0 || m.Contains != ""
+}
+
 // LogValue is what narrowed a load, as the diagnostic log's filter: the sources and tags matched,
 // and contains, true when text was matched, never the text.
 func (m Match) LogValue() slog.Value {

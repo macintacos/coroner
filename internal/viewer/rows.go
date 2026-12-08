@@ -156,7 +156,16 @@ func (m Model) row(e timeline.Event, selected bool) string {
 		return m.styles.selected.Render(m.fit("› " + line))
 	}
 
-	return m.fit(indent + line)
+	return m.fit(m.gutter(e) + line)
+}
+
+// gutter is the two cells before an unselected row's time: a short gap's mark when one ends at e.
+func (m Model) gutter(e timeline.Event) string {
+	if d, ok := m.gaps[e.ID]; ok && d < quietGap {
+		return m.gapMark() + " "
+	}
+
+	return indent
 }
 
 // timeCell is a ~ for an approximate time or a space, then the start's clock to the second, or all

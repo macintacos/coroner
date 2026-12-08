@@ -24,7 +24,14 @@ import (
 // (the 19:50 → 20:18 silence, Nov 17–24); regenerating the dataset may update them.
 func demo() viewer.Snapshot {
 	GinkgoHelper()
-	snapshot := demoOverlay("inc-7314-checkout")
+	return demoTimeline("inc-7314-checkout")
+}
+
+// demoTimeline is the timeline named name of the INC-7314 demo dataset, with its events and
+// without its annotations and attachments.
+func demoTimeline(name string) viewer.Snapshot {
+	GinkgoHelper()
+	snapshot := demoOverlay(name)
 	snapshot.Annotations, snapshot.Attachments = nil, nil
 
 	return snapshot
@@ -309,7 +316,7 @@ var _ = Describe("The time strip", func() {
 	})
 
 	It("ends the bracket at the last event whose row shows, not at rules below it", func() {
-		m, _ := press(resize(open(demo(), viewer.Match{}, l), 80, 24), "G", "k", "k", "k", "k", "k", "k", "k", "k", "k")
+		m, _ := press(resize(open(demo(), viewer.Match{}, l), 80, 24), "G", "k", "k", "k", "k", "k", "k", "k", "k")
 		list := lines(m)[2 : 2+listRows(m)]
 		Expect(list[len(list)-1]).To(MatchRegexp(`^\s+──`))
 
