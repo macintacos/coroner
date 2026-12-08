@@ -250,7 +250,7 @@ func hinted(err error) error {
 
 // readSnapshot reads the events of timelines that filter keeps, merged in one order; when filter
 // narrows them, every event of the timelines too, which the viewer sizes its columns by; and every
-// annotation, attachment and link in them, a link to another timeline included.
+// annotation, attachment, source, tag and link in them, a link to another timeline included.
 func readSnapshot(ctx context.Context, s *store.Store, timelines []timeline.Timeline, filter store.EventFilter) (viewer.Snapshot, error) {
 	filter.TimelineIDs = clikit.TimelineIDs(timelines)
 	snapshot := viewer.Snapshot{Timelines: timelines}
@@ -276,6 +276,21 @@ func readSnapshot(ctx context.Context, s *store.Store, timelines []timeline.Time
 		snapshot.Attachments, err = clikit.ReadEach(timelines, func(id string) ([]timeline.Attachment, error) { return tx.TimelineAttachments(ctx, id) })
 		if err != nil {
 			return err
+		}
+
+		sources, err := clikit.ReadEach(timelines, func(id string) ([]timeline.Source, error) { return tx.TimelineSources(ctx, id) })
+		if err != nil {
+			return err
+		}
+		for _, source := range sources {
+			snapshot.Sources = clikit.AppendUnique(snapshot.Sources, source.Name)
+		}
+		tags, err := tx.TagUsages(ctx, filter.TimelineIDs...)
+		if err != nil {
+			return err
+		}
+		for _, tag := range tags {
+			snapshot.Tags = append(snapshot.Tags, tag.Name)
 		}
 
 		links, err := clikit.ReadEach(timelines, func(id string) ([]timeline.LinkEnds, error) { return tx.TimelineLinkEnds(ctx, id) })

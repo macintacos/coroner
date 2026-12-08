@@ -143,6 +143,15 @@ var _ = Describe("timelineLoader", func() {
 		Expect(all.Unfiltered).To(BeEmpty())
 	})
 
+	It("reads the timelines' sources and tags whatever the match keeps, the latest event's first", func(ctx SpecContext) {
+		load := timelinecmd.Loader(ctx, app.OpenStoreReadOnly, db, []string{timelineID})
+
+		snapshot, err := load(viewer.Match{Sources: []string{"slack"}})
+		Expect(err).NotTo(HaveOccurred())
+		Expect(snapshot.Sources).To(Equal([]string{"slack", "mongod", "pagerduty"}))
+		Expect(snapshot.Tags).To(Equal([]string{"election", "phase:detect"}))
+	})
+
 	DescribeTable("keeps the events event list keeps with the equivalent flags",
 		func(ctx SpecContext, flags []string, prompts [][2]string) {
 			m := open(ctx)

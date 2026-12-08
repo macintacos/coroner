@@ -28,6 +28,9 @@ type Snapshot struct {
 	// Unfiltered is every event of the timelines, whatever the match kept, which the event list sizes
 	// its columns by so a filter never moves them; empty when the match kept every event.
 	Unfiltered []timeline.Event
+	// Sources and Tags are the names the timelines' events carry, whatever the match kept, each
+	// once; the filter prompts suggest them in this order.
+	Sources, Tags []string
 	// Annotations are every annotation in the timelines, each timeline's oldest first.
 	Annotations []timeline.Annotation
 	// Attachments are every attachment on the timelines' events and annotations.
