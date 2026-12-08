@@ -611,9 +611,11 @@ func (m Model) loaded(msg loadedMsg) (Model, tea.Cmd) {
 // show replaces what the viewer shows, keeping the cursor on its event when the snapshot still
 // has it, and keeping the search, its matches found again.
 func (m Model) show(snapshot Snapshot, match Match) Model {
-	cursorID := ""
+	var cursorEvent *timeline.Event
+	line := 0
 	if len(m.snapshot.Events) > 0 {
-		cursorID = m.snapshot.Events[m.cursor].ID
+		cursorEvent = &m.snapshot.Events[m.cursor]
+		line = m.blocks[m.cursor].top - m.body.YOffset()
 	}
 
 	m.snapshot, m.match, m.pending = snapshot, match, match
@@ -652,13 +654,40 @@ func (m Model) show(snapshot Snapshot, match Match) Model {
 		m.attachments[*owner] = append(m.attachments[*owner], a)
 	}
 
-	if i := slices.IndexFunc(snapshot.Events, func(e timeline.Event) bool { return e.ID == cursorID }); i >= 0 {
-		m.cursor = i
+	if cursorEvent != nil && len(snapshot.Events) > 0 {
+		m.cursor = slices.IndexFunc(snapshot.Events, func(e timeline.Event) bool { return e.ID == cursorEvent.ID })
+		if m.cursor < 0 {
+			m.cursor = nearest(snapshot.Events, *cursorEvent)
+		}
 	}
 
 	m.strip = nil
 	m.details = nil
-	return m.render()
+	m = m.render()
+	if cursorEvent == nil || len(m.blocks) == 0 {
+		return m
+	}
+
+	// Events arriving above the cursor leave the reader's place where it was on screen.
+	m.body.SetYOffset(m.blocks[m.cursor].top - line)
+
+	return m.scroll()
+}
+
+// nearest is the index in events, which are in timeline.CompareEvents order and not empty, of the
+// event nearest e in time, the later one on a tie.
+func nearest(events []timeline.Event, e timeline.Event) int {
+	i, _ := slices.BinarySearchFunc(events, e, timeline.CompareEvents)
+	switch {
+	case i == len(events):
+		return i - 1
+	case i == 0:
+		return 0
+	case e.OccurredAt.Sub(events[i-1].OccurredAt) < events[i].OccurredAt.Sub(e.OccurredAt):
+		return i - 1
+	}
+
+	return i
 }
 
 // render keeps the cursor on an event, rebuilds the event list's columns and lines, and rebuilds

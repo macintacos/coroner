@@ -1748,6 +1748,55 @@ var _ = Describe("the viewer", func() {
 			Expect(cursorLine(m)).To(ContainSubstring("#1"))
 		})
 
+		It("moves the cursor to the event nearest in time when its event is deleted", func() {
+			l.next.Events = slices.DeleteFunc(l.next.Events, func(e timeline.Event) bool { return e.Seq == 4 })
+
+			m, _ := press(open(fixture(), viewer.Match{}, l), "down")
+			m, _ = press(m, "down")
+			m, cmd := press(m, "r")
+			m = settle(m, cmd)
+
+			Expect(cursorLine(m)).To(ContainSubstring("#1"))
+		})
+
+		It("moves the cursor to the new last event when the last event is deleted", func() {
+			l.next.Events = l.next.Events[:len(l.next.Events)-1]
+
+			m, _ := press(open(fixture(), viewer.Match{}, l), "end")
+			m, cmd := press(m, "r")
+			m = settle(m, cmd)
+
+			Expect(cursorLine(m)).To(ContainSubstring("#3"))
+		})
+
+		It("keeps the cursor's event on its line when events arrive above it", func() {
+			snapshot := demoOverlay("inc-7314-checkout")
+			first := snapshot.Events[0]
+			l.next = snapshot
+			l.next.Events = append([]timeline.Event{{
+				ID: "0199a1b2-0000-7000-8000-0000000000ff", TimelineID: first.TimelineID, Seq: 999,
+				OccurredAt: first.OccurredAt.Add(-time.Hour), Precision: timeline.PrecisionMinute, Text: "Arrived above",
+			}}, snapshot.Events...)
+			cursorAt := func(m tea.Model) (int, string) {
+				lines := strings.Split(screen(m), "\n")
+				i := slices.IndexFunc(lines, func(s string) bool { return strings.Contains(s, "›") })
+				Expect(i).To(BeNumerically(">=", 0))
+				return i, regexp.MustCompile(`#\d+`).FindString(lines[i])
+			}
+
+			m, _ := press(open(snapshot, viewer.Match{}, l), "pgdown")
+			m, _ = press(m, "up")
+			m, _ = press(m, "up")
+			m, _ = press(m, "up")
+			line, seq := cursorAt(m)
+			m, cmd := press(m, "r")
+			m = settle(m, cmd)
+
+			lineAfter, seqAfter := cursorAt(m)
+			Expect(lineAfter).To(Equal(line))
+			Expect(seqAfter).To(Equal(seq))
+		})
+
 		It("shows a failed load and keeps the events it had", func() {
 			l.err = errors.New("the database is busy")
 			m, cmd := press(open(fixture(), viewer.Match{}, l), "r")
