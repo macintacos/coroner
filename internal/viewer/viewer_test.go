@@ -275,7 +275,7 @@ func sgrBefore(shown, text string) string {
 
 // expectFloors fails unless every SGR in shown keeps the contrast floors: nothing faint, bold
 // only on a loud gap's line and label, and a foreground colour only on a gap's line or ┆, a strip
-// silence's dots, evidence's ▌ or a timeline's ▍ or ▯.
+// silence's dots, evidence's ▌, a timeline's ▍ or ▯, or a strip lane's • and ━.
 func expectFloors(shown string) {
 	GinkgoHelper()
 	for _, sgr := range regexp.MustCompile(`\x1b\[([0-9;]*)m([^\x1b\n]*)(\x1b\[0?m)?`).FindAllStringSubmatch(shown, -1) {
@@ -288,7 +288,7 @@ func expectFloors(shown string) {
 			Expect(text).To(MatchRegexp(`^(─+|[0-9][0-9dhms]* · nothing (recorded|in \S+))$`), "bold before %q", text)
 		}
 		if slices.ContainsFunc(params, func(p string) bool { return regexp.MustCompile(`^(3[0-7]|9[0-7])$`).MatchString(p) }) {
-			Expect(text == "▌" || text == "▍" || text == "▯" || regexp.MustCompile(`^(─+|·+|┆)$`).MatchString(text)).
+			Expect(text == "▌" || text == "▍" || text == "▯" || regexp.MustCompile(`^(─+|·+|┆|[•━]+)$`).MatchString(text)).
 				To(BeTrue(), "foreground %v before %q", params, text)
 		}
 	}
@@ -540,6 +540,9 @@ var _ = Describe("the viewer", func() {
 		Entry("the strip", func(l *loader) tea.Model {
 			m, _ := open(fixture(), viewer.Match{}, l).Update(tea.WindowSizeMsg{Width: 80, Height: 24})
 			return m
+		}),
+		Entry("the strip's lanes", func(l *loader) tea.Model {
+			return resize(openOverlay(demoOverlay(incAll()...), l), 80, 30)
 		}),
 		Entry("the picker", func(*loader) tea.Model { return openPicker("") }),
 		Entry("the picker with a notice", func(*loader) tea.Model {

@@ -181,6 +181,42 @@ func countLine(m tea.Model) string {
 	return lines(m)[marker(m)-1]
 }
 
+// laneLine is the strip's lane for the timeline short name, or "" when the strip has none.
+func laneLine(m tea.Model, name string) string {
+	for _, l := range lines(m) {
+		if strings.HasPrefix(l, "▍"+name+" ") {
+			return l
+		}
+	}
+	return ""
+}
+
+// laneLines are the strip's lanes, in order.
+func laneLines(m tea.Model) []string {
+	var lanes []string
+	for _, l := range lines(m) {
+		if strings.HasPrefix(l, "▍") {
+			lanes = append(lanes, l)
+		}
+	}
+	return lanes
+}
+
+// jump moves m's cursor to when through @.
+func jump(m tea.Model, when string) tea.Model {
+	m, _ = press(m, "@")
+	m, _ = press(typeText(m, when), "enter")
+	return m
+}
+
+// runeAt is the rune in column c of a line of one-cell runes, or a space past its end.
+func runeAt(line string, c int) rune {
+	if r := []rune(line); c < len(r) {
+		return r[c]
+	}
+	return ' '
+}
+
 // bracketStart is the column the strip's ╰ sits in.
 func bracketStart(m tea.Model) int {
 	if before, _, found := strings.Cut(lines(m)[marker(m)], "╰"); found {
@@ -451,7 +487,7 @@ var _ = Describe("The time strip", func() {
 		Expect(screen(resize(m, 1, 24))).NotTo(ContainSubstring("▲"))
 	})
 
-	It("draws every timeline of an overlay in one row", func() {
+	It("gives each timeline of a two-timeline overlay a lane at 80×24", func() {
 		matchGolden("strip-overlay", screen(resize(open(overlay(), viewer.Match{}, l), 80, 24)))
 	})
 
@@ -461,11 +497,7 @@ var _ = Describe("The time strip", func() {
 			return func(m tea.Model) tea.Model { m, _ = press(m, key); return m }
 		}
 		jumpTo := func(when string) func(tea.Model) tea.Model {
-			return func(m tea.Model) tea.Model {
-				m, _ = press(m, "@")
-				m, _ = press(typeText(m, when), "enter")
-				return m
-			}
+			return func(m tea.Model) tea.Model { return jump(m, when) }
 		}
 		for _, step := range []func(tea.Model) tea.Model{pressing("g"), pressing("j"), pressing("G"), jumpTo("Nov 19 19:33")} {
 			m = step(m)
@@ -504,6 +536,152 @@ var _ = Describe("The time strip", func() {
 		Expect(stripOf(resize(m, 100, 36))).NotTo(BeIdenticalTo(built))
 		reloaded, cmd := press(m, "r")
 		Expect(stripOf(settle(reloaded, cmd))).NotTo(BeIdenticalTo(built))
+	})
+
+	Describe("in a combined view", func() {
+		shorts := []string{"checkout", "ledger-db", "ledger-v4.12-rollout", "edge-tls", "customer-impact"}
+		openAll := func(width, height int) tea.Model {
+			l.next = demoOverlay(incAll()...)
+			return resize(openOverlay(l.next, l), width, height)
+		}
+		// laneMarksBetween is the runes of name's lane strictly between the 19:50 and 20:18 columns.
+		laneMarksBetween := func(m tea.Model, name string) string {
+			GinkgoHelper()
+			from, to := markerColumn(jump(m, "Nov 19 19:50")), markerColumn(jump(m, "Nov 19 20:18"))
+			Expect(to).To(BeNumerically(">", from+1))
+			lane := laneLine(m, name)
+			Expect(lane).NotTo(BeEmpty())
+			var between []rune
+			for c := from + 1; c < to; c++ {
+				between = append(between, runeAt(lane, c))
+			}
+			return string(between)
+		}
+		// withCheckoutAt2000 is the overlay with one more checkout event, at Nov 19 20:00.
+		withCheckoutAt2000 := func() viewer.Snapshot {
+			s := demoOverlay(incAll()...)
+			i := slices.IndexFunc(s.Events, func(e timeline.Event) bool { return e.TimelineID == s.Timelines[0].ID && e.Seq == 21 })
+			Expect(i).To(BeNumerically(">=", 0))
+			e := s.Events[i]
+			e.ID, e.Seq = "lane-new", 9999
+			e.OccurredAt = time.Date(e.OccurredAt.In(newYork()).Year(), 11, 19, 20, 0, 0, 0, newYork()).UTC()
+			s.Events = append(s.Events, e)
+			slices.SortFunc(s.Events, timeline.CompareEvents)
+			return s
+		}
+
+		It("gives each of inc-7314-all's five timelines a lane at 120×30", func() {
+			m := openAll(120, 30)
+			at := marker(m)
+			Expect(at).To(BeNumerically(">", len(shorts)))
+			for i, name := range shorts {
+				Expect(laneLine(m, name)).NotTo(BeEmpty(), name)
+				Expect(lines(m)[at-len(shorts)+i]).To(Equal(laneLine(m, name)), name)
+			}
+			Expect(lines(m)[at-len(shorts)-1]).To(ContainSubstring("Nov"))
+		})
+
+		It("leaves checkout's lane empty between 19:50 and 20:18", func() {
+			m := openAll(120, 30)
+			Expect(strings.TrimSpace(laneMarksBetween(m, "checkout"))).To(BeEmpty())
+			Expect(laneMarksBetween(m, "customer-impact")).To(ContainSubstring("•"))
+		})
+
+		It("gives way from lanes to the single row at 120×26", func() {
+			m := openAll(120, 26)
+			Expect(laneLines(m)).To(BeEmpty())
+			Expect(countLine(m)).To(MatchRegexp(`[▁▂▃▄▅▆▇█]`))
+		})
+
+		It("names every lane, so lanes read without colour", func() {
+			m := openAll(120, 30)
+			at := marker(m)
+			for _, row := range lines(m)[at-len(shorts) : at] {
+				Expect(row).To(MatchRegexp(`^▍[a-z0-9.-]+ `))
+			}
+		})
+
+		It("marks the cursor's column in every lane", func() {
+			m := jump(openAll(120, 30), "Nov 19 20:18")
+			c, bars := markerColumn(m), 0
+			for _, name := range shorts {
+				r := runeAt(laneLine(m, name), c)
+				Expect(string(r)).To(BeElementOf("│", "•", "━"), name)
+				if r == '│' {
+					bars++
+				}
+			}
+			Expect(bars).To(BeNumerically(">=", 1))
+		})
+
+		It("moves the lanes' cursor column with j", func() {
+			m, _ := press(jump(openAll(120, 30), "Nov 19 19:50"), "j")
+			c := markerColumn(m)
+			found := false
+			for _, name := range shorts {
+				if i := slices.Index([]rune(laneLine(m, name)), '│'); i >= 0 {
+					Expect(i).To(Equal(c), name)
+					found = true
+				}
+			}
+			Expect(found).To(BeTrue())
+		})
+
+		It("follows r into new events in a lane", func() {
+			m := openAll(120, 30)
+			l.next = withCheckoutAt2000()
+			m, cmd := press(m, "r")
+			m = settle(m, cmd)
+			Expect(laneMarksBetween(m, "checkout")).To(ContainSubstring("•"))
+		})
+
+		It("follows a watched refresh into new events in a lane", func() {
+			m := viewer.Watched(openAll(120, 30), withCheckoutAt2000(), nil)
+			Expect(laneMarksBetween(m, "checkout")).To(ContainSubstring("•"))
+		})
+
+		It("gives 8 timelines lanes and 9 the single row", func() {
+			bursty := burstySnapshot()
+			bursty.Events = bursty.Events[:200]
+
+			m := resize(openOverlay(spread(bursty, 8), l), 120, 40)
+			Expect(laneLines(m)).To(HaveLen(8))
+
+			m = resize(openOverlay(spread(bursty, 9), l), 120, 40)
+			Expect(laneLines(m)).To(BeEmpty())
+			Expect(countLine(m)).To(MatchRegexp(`[▁▂▃▄▅▆▇█]`))
+		})
+
+		It("fits lanes in 60 columns", func() {
+			m := openAll(60, 30)
+			Expect(laneLines(m)).NotTo(BeEmpty())
+			for _, row := range lines(m)[marker(m)-len(shorts)-1 : marker(m)+1] {
+				Expect(lipgloss.Width(row)).To(BeNumerically("<=", 60), row)
+			}
+		})
+
+		It("builds lanes once per snapshot and axis width", func() {
+			m := openAll(80, 30)
+			built := stripOf(m)
+			for _, k := range []string{"j", "k", "enter"} {
+				m, _ = press(m, k)
+				Expect(stripOf(m)).To(BeIdenticalTo(built), k)
+			}
+
+			single := resize(m, 80, 26)
+			Expect(stripOf(single)).NotTo(BeIdenticalTo(built))
+			Expect(stripOf(resize(single, 80, 30))).NotTo(BeIdenticalTo(stripOf(single)))
+
+			wide := openAll(120, 30)
+			narrow := resize(wide, 97, 26)
+			Expect(stripOf(narrow)).NotTo(BeIdenticalTo(stripOf(wide)))
+			Expect(laneLines(narrow)).To(BeEmpty())
+			Expect(countLine(narrow)).To(MatchRegexp(`[▁▂▃▄▅▆▇█]`))
+		})
+
+		It("draws lanes on the INC-7314 overlay at 80×30", func() {
+			matchGolden("strip-lanes", screen(jump(openAll(80, 30), "Nov 19 20:18")))
+		})
 	})
 })
 

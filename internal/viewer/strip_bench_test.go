@@ -1,6 +1,7 @@
 package viewer_test
 
 import (
+	"slices"
 	"strconv"
 	"testing"
 	"time"
@@ -36,6 +37,21 @@ func BenchmarkStrip(b *testing.B) {
 		m, _ = m.Update(key)
 		_ = m.View()
 	}
+}
+
+// spread deals s's events round-robin into n timelines, bench-1 to bench-n.
+func spread(s viewer.Snapshot, n int) viewer.Snapshot {
+	s.Timelines = nil
+	for i := range n {
+		name := "bench-" + strconv.Itoa(i+1)
+		s.Timelines = append(s.Timelines, timeline.Timeline{ID: name, Name: name, Title: "Bench"})
+	}
+	s.Events = slices.Clone(s.Events)
+	for i := range s.Events {
+		s.Events[i].TimelineID = s.Timelines[i%n].ID
+	}
+
+	return s
 }
 
 // burstySnapshot is 5,000 events in one timeline: bursts of 50 a minute apart, each followed in
