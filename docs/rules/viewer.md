@@ -53,11 +53,11 @@
    `graphics.Visible`, the mapping `clikit.WriteEscaped` uses too. Never write one
    unescaped. Timeline, source and tag names are grammar-checked
    (`timeline.ValidateTimelineName`, `ValidateSourceName`, `ValidateTag`), and a command
-   the viewer shows for copying quotes a name with `shellQuote` and nothing else. Yet a
-   pill still shows its text through `oneLine`, so sources, tags and link targets reach
-   the screen escaped, and the short names, which `Model.show` builds from `oneLine`
-   names, and the meta line's full name are escaped too, so the rows, strip, legend,
-   overview and meta line show a control character as text.
+   the viewer shows for copying quotes a name with `shellQuote` and nothing else. Names
+   are shown escaped anyway, and a new place that shows one does the same: a pill shows
+   its text through `oneLine`, so sources, tags and link targets reach the screen escaped;
+   `Model.show` builds the short names from `oneLine` names, which the rows, strip, legend
+   and overview show; and the meta line escapes the full name.
 8. **The detail wraps once per width:** `detailCache` holds expanded events' and
    annotations' wrapped lines, rebuilt when the snapshot or the width changes. Never wrap
    in `View()` or on a cursor move. The overview's lines are rebuilt in `render()` only,

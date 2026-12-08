@@ -72,7 +72,8 @@ the code behind each surface live in [`docs/rules/export.md`](../docs/rules/expo
 - No text in the viewer that carries information is faint.
 - Words in the viewer take the terminal's default foreground, the one colour every theme
   draws at its own contrast; colour marks only glyphs and rules.
-- The cursor row is reverse video, but for a timeline's `▍`.
+- The cursor row is reverse video, but for a timeline's `▍` and its pills, which turn back
+  to normal video.
 - Without colour (`--no-color`, `NO_COLOR`, `TERM=dumb`, or output that is not a terminal)
   output is plain text.
 

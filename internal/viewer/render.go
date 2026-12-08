@@ -107,9 +107,9 @@ func (m Model) chip(head, text string, room int, p paint) string {
 	return p.words.Render(left) + p.chip.Render(body) + p.words.Render(right)
 }
 
-// timelineStyle is the colour of the timeline at index i of the snapshot's Timelines.
-func (m Model) timelineStyle(i int) lipgloss.Style {
-	return m.styles.timelineStyles[i%len(m.styles.timelineStyles)]
+// bar is the ▍ of the timeline at index i of the snapshot's Timelines, in its colour.
+func (m Model) bar(i int) string {
+	return m.styles.timelineStyles[i%len(m.styles.timelineStyles)].Render(timelineBar)
 }
 
 // block is where an event's lines sit in the event list: the lines above it, its row and its

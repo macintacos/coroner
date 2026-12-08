@@ -51,7 +51,7 @@ func (m Model) timelineMark(i int) string {
 		number = strconv.Itoa(i + 1)
 	}
 
-	return number + m.timelineStyle(i).Render(timelineBar)
+	return number + m.bar(i)
 }
 
 // legendItem is timeline i's mark, then name and count a space apart, either left out when "".

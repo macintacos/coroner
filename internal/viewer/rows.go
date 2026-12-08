@@ -162,10 +162,7 @@ func (m Model) row(e timeline.Event, selected bool) string {
 	}
 	line := lead + p.words.Render(mark)
 
-	if name, tint := m.timelineCell(e); name != "" {
-		line += tint.Render(timelineBar) + p.words.Render(name) + p.spaces(2)
-	}
-
+	line += m.timelineCell(e, p)
 	line += p.words.Render(timeCell(e, m.opts.Location)+" ") + m.textCell(e, p)
 	// Everything after the source pill (its padding, the badges and the seq) is one run in the words style.
 	tail := "  "
@@ -320,17 +317,17 @@ func (m Model) badges(e timeline.Event) string {
 // timelineBar starts each row of a view of several timelines, in its timeline's colour.
 const timelineBar = "▍"
 
-// timelineCell is e's timeline's short name, cut and padded to the timeline column, or "" when there
-// is no timeline column, and the style of the timeline's bar.
-func (m Model) timelineCell(e timeline.Event) (string, lipgloss.Style) {
-	if m.widths.timeline == 0 {
-		return "", lipgloss.Style{}
+// timelineCell is e's timeline's ▍, then its short name cut and padded to the timeline column and
+// two spaces in p's words, as timelineCells counts them; "" with no timeline column.
+func (m Model) timelineCell(e timeline.Event, p paint) string {
+	if m.columns.timeline == 0 {
+		return ""
 	}
 
 	i := m.timelineIndex[e.TimelineID]
-	name := pad(ansi.Truncate(m.shortNames[i], m.widths.timeline, "…"), m.widths.timeline)
+	name := pad(ansi.Truncate(m.shortNames[i], m.columns.timeline, "…"), m.columns.timeline)
 
-	return name, m.timelineStyle(i)
+	return m.bar(i) + p.words.Render(name+"  ")
 }
 
 func seqText(e timeline.Event) string {

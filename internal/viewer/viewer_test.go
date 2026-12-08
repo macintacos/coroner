@@ -2064,6 +2064,19 @@ var _ = Describe("the viewer", func() {
 		legend := func(m tea.Model) string {
 			return strings.TrimRight(lines(m)[2], " ")
 		}
+		// oneEventTimelines is a timeline per name, in order, each with one event a minute after the last.
+		oneEventTimelines := func(names ...string) viewer.Snapshot {
+			var s viewer.Snapshot
+			for i, name := range names {
+				id := fmt.Sprintf("0199a1b2-0000-7000-8000-0000000002%02d", i+1)
+				s.Timelines = append(s.Timelines, timeline.Timeline{ID: id, Name: name})
+				s.Events = append(s.Events, timeline.Event{
+					ID: id + "e", TimelineID: id, Seq: 1, OccurredAt: utc(11, 3, i+1, 0), Precision: timeline.PrecisionSecond, Text: "x",
+				})
+			}
+
+			return s
+		}
 		// canary is inc-7314-all filtered to its three canary events, all the rollout's.
 		canary := func() viewer.Snapshot {
 			s := demoOverlay(incAll()...)
@@ -2134,15 +2147,11 @@ var _ = Describe("the viewer", func() {
 		})
 
 		It("numbers the first nine of twelve timelines in the legend", func() {
-			var s viewer.Snapshot
-			for i := 1; i <= 12; i++ {
-				id := fmt.Sprintf("0199a1b2-0000-7000-8000-0000000002%02d", i)
-				s.Timelines = append(s.Timelines, timeline.Timeline{ID: id, Name: fmt.Sprintf("t%02d-a", i)})
-				s.Events = append(s.Events, timeline.Event{
-					ID: id + "e", TimelineID: id, Seq: 1, OccurredAt: utc(11, 3, i, 0), Precision: timeline.PrecisionSecond, Text: "x",
-				})
+			var names []string
+			for i := range 12 {
+				names = append(names, fmt.Sprintf("t%02d-a", i+1))
 			}
-			m := resize(open(s, viewer.Match{}, l), 200, 20)
+			m := resize(open(oneEventTimelines(names...), viewer.Match{}, l), 200, 20)
 
 			line := legend(m)
 			Expect(line).To(ContainSubstring("9▍"))
@@ -2155,15 +2164,7 @@ var _ = Describe("the viewer", func() {
 		})
 
 		It("keeps one-letter short names in the legend", func() {
-			var s viewer.Snapshot
-			for i := 1; i <= 2; i++ {
-				id := fmt.Sprintf("0199a1b2-0000-7000-8000-0000000003%02d", i)
-				s.Timelines = append(s.Timelines, timeline.Timeline{ID: id, Name: fmt.Sprintf("inc-%d", i)})
-				s.Events = append(s.Events, timeline.Event{
-					ID: id + "e", TimelineID: id, Seq: 1, OccurredAt: utc(11, 3, i, 0), Precision: timeline.PrecisionSecond, Text: "x",
-				})
-			}
-			m := resize(open(s, viewer.Match{}, l), 120, 20)
+			m := resize(open(oneEventTimelines("inc-1", "inc-2"), viewer.Match{}, l), 120, 20)
 
 			Expect(legend(m)).To(Equal("1▍1 1   2▍2 1"))
 		})

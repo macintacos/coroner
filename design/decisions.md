@@ -93,7 +93,12 @@ Settled while building the bars, legend and meta line of a view of several timel
   short name, which leaves the overview's timelines without their colour and number, and
   over every event's count, which would make the head disagree with the legend above it.
 - **Meta line:** the event's timeline in full and its title lead the meta line only with
-  several timelines open. Chosen over always, since one timeline's header names it.
+  several timelines open. Chosen over always, since one timeline's header names it. The
+  timeline item carries no icon, since "📒 drawn nowhere in the viewer: the timeline icon
+  stays in the table for the forms."
+- **The overlay's 28 cells:** the `▍` takes one more cell, and at 80 columns
+  `inc-7314-all` has no source column to give it, so its text drops from 29 to 28. Chosen
+  over narrowing the name column.
 - **Floors spec:** `expectFloors` allows a foreground on `▍` and no longer on names.
   Chosen over keeping a list of allowed names, which the plain names no longer need.
 

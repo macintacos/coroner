@@ -76,7 +76,7 @@ inc-7314-all                                           times in America/New_York
   ▍checkout               19:22    Decision: roll the edge cer…              #10
   ▍edge-tls               19:24:50 ↦6m Cert rollback propagati…  🔀1          #6
   ▍checkout              ~19:25    Someone on the bridge menti…  💬1         #11
-  ▍ledger-db             ~19:26:00 Replication lag on db-ledger…  📎1          #9
+  ▍ledger-db             ~19:26:00 Replication lag on db-ledge…  📎1          #9
   ▍checkout               19:31:05 Edge cert rollback complete…  🔀1         #12
 › ▍checkout               19:33    checkout-api pods healthy,…               #13
 
