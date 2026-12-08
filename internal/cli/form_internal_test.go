@@ -92,11 +92,11 @@ var _ = Describe("form fields", func() {
 
 	DescribeTable("head each field of the form commands with an icon before its title",
 		func(set, other icons.Set) {
-			forms := []clikit.Definition{
+			definitions := []clikit.Definition{
 				clikit.WithoutField(event.AddDefinition(), "id"), annotation.AddDefinition(),
 				clikit.WithoutField(timelinecmd.CreateDefinition(), "if-not-exists"), timelinecmd.EditFormDefinition(nil),
 			}
-			for _, def := range forms {
+			for _, def := range definitions {
 				for i, formField := range def.FormFields(clitest.FormCheckEnv(), clikit.FieldValues{}, clikit.FormChoices{Icons: set}) {
 					f := def.Fields[i]
 					Expect(clikit.FieldIcon(set, f.Name)).NotTo(BeEmpty(), f.Name)

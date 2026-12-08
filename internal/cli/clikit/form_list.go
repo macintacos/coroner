@@ -61,10 +61,10 @@ func newListKeys() listKeys {
 }
 
 // newListField returns a list field typing into input, showing help, opening with values, and
-// adding only a value check accepts, drawing its marks in s.
-func newListField(input *huh.Input, help string, values []string, check func(string) error, s icons.Set) *ListField {
+// adding only a value check accepts, drawing its marks in set.
+func newListField(input *huh.Input, help string, values []string, check func(string) error, set icons.Set) *ListField {
 	values = slices.DeleteFunc(slices.Clone(values), func(value string) bool { return strings.TrimSpace(value) == "" })
-	l := &ListField{Input: input, help: help, Values: values, picked: -1, check: check, icons: s}
+	l := &ListField{Input: input, help: help, Values: values, picked: -1, check: check, icons: set}
 	l.show()
 
 	return l

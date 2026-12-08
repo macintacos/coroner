@@ -81,12 +81,12 @@ type FormFrame struct {
 }
 
 // Edges returns what f's frame sets into its edges, titled title unless f names another: the
-// timeline, its mark drawn in s, and the count of records added once there is one, each with the
-// key that leaves an entry for it.
-func (f FormFrame) Edges(s icons.Set, title string) FrameEdges {
+// timeline, its mark drawn in set, and the count of records added once there is one, each with
+// the key that leaves an entry for it.
+func (f FormFrame) Edges(set icons.Set, title string) FrameEdges {
 	edges := FrameEdges{Title: cmp.Or(f.Title, title)}
 	if f.Timeline != "" {
-		edges.Top = []string{IconTitle(s, icons.Timeline, f.Timeline)}
+		edges.Top = []string{IconTitle(set, icons.Timeline, f.Timeline)}
 		if f.Entry {
 			edges.Top = append(edges.Top, keyHint(switchTimelineKey()))
 		}
@@ -943,8 +943,8 @@ func SourceChoices(ctx context.Context, s *store.Store, t timeline.Timeline) (Fo
 }
 
 // storedPreview returns the preview of a field naming a noun: the hint of the check a typed value
-// fails, else whether it is one of existing or a new noun, marked in s.
-func storedPreview(s icons.Set, noun string, check func(string) error, existing []string) func(string, CheckEnv) string {
+// fails, else whether it is one of existing or a new noun, marked in set.
+func storedPreview(set icons.Set, noun string, check func(string) error, existing []string) func(string, CheckEnv) string {
 	return func(value string, _ CheckEnv) string {
 		rejected, ok := errors.AsType[*Error](check(value))
 		switch {
@@ -953,15 +953,15 @@ func storedPreview(s icons.Set, noun string, check func(string) error, existing 
 		case ok:
 			return rejected.Hint
 		case slices.Contains(existing, value):
-			return IconTitle(s, icons.Existing, "Existing "+noun)
+			return IconTitle(set, icons.Existing, "Existing "+noun)
 		}
 
-		return newMark(s) + noun
+		return newMark(set) + noun
 	}
 }
 
 // newMark starts the preview of a value no stored record has; a list field marks such held values.
-func newMark(s icons.Set) string { return IconTitle(s, icons.New, "New ") }
+func newMark(set icons.Set) string { return IconTitle(set, icons.New, "New ") }
 
 func sourceNames(sources []timeline.Source) []string {
 	names := make([]string, 0, len(sources))

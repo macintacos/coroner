@@ -52,7 +52,7 @@ func (d Definition) FormValues(fields []huh.Field) FieldValues {
 // when no field is marked more, else the unmarked fields closed by a More options confirm, then
 // the marked fields, skipped while it is No. It opens Yes when in gives a marked field, so no
 // such value applies unseen.
-func (d Definition) FormGroups(fields []huh.Field, in FieldValues, s icons.Set) []FormGroup {
+func (d Definition) FormGroups(fields []huh.Field, in FieldValues, set icons.Set) []FormGroup {
 	var shown, behind []huh.Field
 	var titles []string
 	open := false
@@ -68,7 +68,7 @@ func (d Definition) FormGroups(fields []huh.Field, in FieldValues, s icons.Set) 
 	if len(behind) == 0 {
 		return []FormGroup{{Fields: fields}}
 	}
-	confirm := huh.NewConfirm().Key("more-options").Title(IconTitle(s, icons.More, "More options?")).
+	confirm := huh.NewConfirm().Key("more-options").Title(IconTitle(set, icons.More, "More options?")).
 		Description(strings.Join(titles, ", ")).Value(&open)
 	// Value can rebind the confirm, so read what it holds.
 	hide := func() bool {
@@ -250,19 +250,19 @@ func (f Field) formField(bound *string, bindings []*string, form fieldForm) huh.
 }
 
 // formHeading returns what a form shows over f: its icon, when it has one, then its title.
-func (f Field) formHeading(s icons.Set) string {
-	return strings.TrimSpace(FieldIcon(s, f.Name) + " " + f.FormTitle())
+func (f Field) formHeading(set icons.Set) string {
+	return strings.TrimSpace(FieldIcon(set, f.Name) + " " + f.FormTitle())
 }
 
-// IconTitle returns words after s's icon for k: how a form's title, confirm or mark puts an icon
-// before words.
-func IconTitle(s icons.Set, k icons.Kind, words string) string {
-	return s.Icon(k) + " " + words
+// IconTitle returns words after set's icon for k: how a form's title, confirm or mark puts an
+// icon before words.
+func IconTitle(set icons.Set, k icons.Kind, words string) string {
+	return set.Icon(k) + " " + words
 }
 
-// FieldIcon returns the icon of s a form shows before the title of the field called name, or ""
-// for none. Within a set every icon is as wide as the others, so the titles line up.
-func FieldIcon(s icons.Set, name string) string {
+// FieldIcon returns the icon of set a form shows before the title of the field called name, or
+// "" for none. Within a set every icon is as wide as the others, so the titles line up.
+func FieldIcon(set icons.Set, name string) string {
 	kind, ok := map[string]icons.Kind{
 		"timeline": icons.Timeline, "text": icons.Text, "body": icons.Text, "at": icons.Time,
 		"ended": icons.End, "approximate": icons.Approximate, "tz": icons.Zone, "source": icons.Source,
@@ -274,7 +274,7 @@ func FieldIcon(s icons.Set, name string) string {
 		return ""
 	}
 
-	return s.Icon(kind)
+	return set.Icon(kind)
 }
 
 // suggestingInput is an Input that ctrl+e sets to the valid value suggest offers for what it holds.

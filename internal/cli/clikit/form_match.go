@@ -26,8 +26,8 @@ type matchRow struct {
 	icons   icons.Set
 }
 
-func newMatchRow(suggestions []string, typed string, s icons.Set) *matchRow {
-	r := &matchRow{suggestions: suggestions, icons: s}
+func newMatchRow(suggestions []string, typed string, set icons.Set) *matchRow {
+	r := &matchRow{suggestions: suggestions, icons: set}
 	r.follow(tea.KeyPressMsg{}, typed)
 
 	return r
@@ -80,8 +80,11 @@ func (r *matchRow) line() string {
 	return SuggestionsLabel(r.icons) + strings.Join(labels, " · ")
 }
 
-// SuggestionsLabel heads a match row drawn in s, so its values never read as ones a field holds.
-func SuggestionsLabel(s icons.Set) string { return IconTitle(s, icons.Suggestion, "Suggestions: ") }
+// SuggestionsLabel heads a match row drawn in set, so its values never read as ones a field
+// holds.
+func SuggestionsLabel(set icons.Set) string {
+	return IconTitle(set, icons.Suggestion, "Suggestions: ")
+}
 
 func cycleKeys() []key.Binding {
 	return []key.Binding{
@@ -100,8 +103,8 @@ type matchingInput struct {
 	row      *matchRow
 }
 
-func newMatchingInput(input *huh.Input, describe func() string, suggestions []string, s icons.Set) matchingInput {
-	m := matchingInput{Input: input, describe: describe, row: newMatchRow(suggestions, fmt.Sprint(input.GetValue()), s)}
+func newMatchingInput(input *huh.Input, describe func() string, suggestions []string, set icons.Set) matchingInput {
+	m := matchingInput{Input: input, describe: describe, row: newMatchRow(suggestions, fmt.Sprint(input.GetValue()), set)}
 	m.describeRow()
 
 	return m
