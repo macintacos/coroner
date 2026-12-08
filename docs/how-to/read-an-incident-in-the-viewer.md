@@ -55,14 +55,14 @@ for its source column:
 inc-7314-all                                           times in America/New_York
 110 events · Tue Nov 10 → Tue Nov 24 · INC-7314 · PD-88412 · +6 refs · 7 timeli…
   ledger-db              19:12:15 autovacuum on tax_adjustment…               #7
-  checkout               19:14:40 Status page: Investigating, …  🔀1          #7
+  checkout               19:14:40 Status page: Investigating,…   🔀1          #7
   customer-impact        19:14:40 Status page: Investigating     🔀1          #4
   checkout               19:16    Marcus suspects edge TLS: Cl…  🧾1 💬1 🔀1  #8
   edge-tls               19:16    Suspect the rotation: TLS ha…  🔀1          #3
   checkout               19:18:20 Cloudflare: edge 5xx on chec…  💬1 📎1 🔀1  #9
   edge-tls               19:18:20 Edge 5xx up 14x: 520 and 502…  🧾1 📎1 🔀1  #4
   edge-tls               19:19    No handshake errors in the o…               #5
-  ledger-db              19:19:42 Checkpoint took 48 s (wrote …  🧾1 💬1      #8
+  ledger-db              19:19:42 Checkpoint took 48 s (wrote…   🧾1 💬1      #8
   customer-impact        19:20    ↦30m 140 tickets tagged chec…  💬1 📎1      #5
   checkout               19:22    Decision: roll the edge cert…              #10
   edge-tls               19:24:50 ↦6m Cert rollback propagatin…  🔀1          #6
@@ -102,10 +102,10 @@ mongo-outage  Primary election storm                   times in America/New_York
 mongo-outage  Primary election storm                   times in America/New_York
 5 events · Thu Sep 10 → Sat Sep 12 · 1 timeline annotation (i)
   ── Thu 2026-09-10 ────────────────────────────────────────────────────────────
-›  23:14:07 Primary stepped down                           📡 mongod  🧾1 💬1 #2
+›  23:14:07 Primary stepped down                              mongod  🧾1 💬1 #2
   ── Fri 2026-09-11 · 46m · nothing recorded ───────────────────────────────────
-  ~00:01    Pager fires for db-2                           📡 slack           #1
-┆  00:10    ↦30m Replica lag above 30s                     📡 mongod          #4
+  ~00:01    Pager fires for db-2                              slack           #1
+┆  00:10    ↦30m Replica lag above 30s                        mongod          #4
    00:42:30 Deploy rolled back                                                #3
   ── Sat 2026-09-12 ────────────────────────────────────────────────────────────
    all day  Postmortem drafted                                                #5
@@ -133,19 +133,21 @@ Each row reads, left to right:
 - the timeline's short name, when several are shown;
 - the time;
 - the text on one line, led by an interval's length, as `↦30m`;
-- the event's `cause:` tags, each a pill, as `🔖 cause:root`;
-- the source, a pill, as `📡 slack`;
+- the event's `cause:` tags, each a pill of its value, as `root`, in up to a third of the
+  text's room, with `+N` for any that don't fit;
+- the source, a pill, as `slack`;
 - the badges: `🧾n` evidence, `💬n` comments, `📎n` attachments and `🔀n` links, where the
   event has any;
 - `#seq`, the event's seq: a counter its timeline gives each event as it is added, so seqs
   can run out of order.
 
-A pill is its icon and text in reverse video, so it reads as a chip even with `NO_COLOR`.
-The source column narrows, and drops below 60 columns or when it would hold too little of
-the name, to keep the text at least half the window. A row whose text would get fewer than
-25 cells drops its badges before its text shrinks. The viewer cuts text too long for its
-row with `…`. The cursor row starts with `›` and is highlighted in reverse video, and its
-pills turn back to normal video. A row after a short silence starts with `┆`
+A pill is its text in reverse video, so it reads as a chip even with `NO_COLOR`; in the
+detail it also carries its icon. The source column narrows, and drops below 60 columns or
+when it would hold too little of the name, to keep the text at least half the room the
+timeline column leaves. A row whose text would get fewer than 25 cells drops its badges
+before its text shrinks. The viewer cuts text too long for its row with `…`. The cursor
+row starts with `›` and is highlighted in reverse video, and its pills turn back to normal
+video. A row after a short silence starts with `┆`
 ([Spot the gaps and the days](#spot-the-gaps-and-the-days)).
 
 The time column holds at most 9 cells, and the zone is named only in the header:
@@ -264,7 +266,7 @@ an expanded event shows, in order:
 - its attachments, each as `📎 name · size`.
 
 ```text
-›  20:18:30 ↦1h36m pg_stat_statemen…  🔖 cause:root    📡 slack  🧾1 💬1 📎1 #22
+›  20:18:30 ↦1h36m pg_stat_statements: the to…  root    slack    🧾1 💬1 📎1 #22
     pg_stat_statements: the top query is the tax_adjustments lookup by order_id,
     a seq scan over 11M rows
      📡 slack   👤 deshawn
@@ -328,7 +330,7 @@ counts `🔀1` and its detail names the other event:
 inc-7314-checkout  Checkout 5xx storm during the Ear…  times in America/New_York
 46 events · Tue Nov 17 → Tue Nov 24 · INC-7314 · PD-88412 · +2 refs · 4 timelin…
   ── 28m · nothing recorded ────────────────────────────────────────────────────
-›  20:18:30 pg_stat_statements: the…  🔖 cause:root    📡 slack  🧾2 💬3 🔀1 #22
+›  20:18:30 pg_stat_statements: the top quer…  root    slack     🧾2 💬3 🔀1 #22
     pg_stat_statements: the top query is the tax_adjustments lookup by order_id,
     a seq scan over 11M rows
      📡 slack   👤 deshawn  #22  2026-11-19 20:18:30 EST
@@ -357,7 +359,7 @@ back:
     │ 19:03.
     💬 comment  👤 priya
     │ Confirmed on db-ledger-1 too (replica now): same plan.
-› ledger-db   20:18:30 pg_stat_statements on d…  🔖 cause:root   🧾1 🔀1     #16
+› ledger-db   20:18:30 pg_stat_statements on db-ledger-…  root   🧾1 🔀1     #16
     pg_stat_statements on db-ledger-2: the tax_adjustments lookup is 71% of
     total time
      📡 db-ledger-2/postgres   👤 deshawn  #16  2026-11-19 20:18:30 EST

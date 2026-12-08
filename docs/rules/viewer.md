@@ -66,5 +66,6 @@
    timeline is not open, which names it in full, as `-t` takes it.
 10. **Icons come from `internal/icons`:** the viewer draws every icon through
     `Options.Icons`, the `icons.Set` its caller picks, never a literal emoji or glyph. It
-    draws a pill only through `pill` in `internal/viewer/render.go`, in reverse video of
-    the default colours, never a colour slot as its ground.
+    draws a pill only through `pill`, or `label` for a row's pills without an icon, in
+    `internal/viewer/render.go`, in reverse video of the default colours, never a colour
+    slot as its ground.

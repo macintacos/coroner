@@ -167,13 +167,19 @@ The conventions are in [`patterns.md`](patterns.md#rows) and the table's home in
 [`tokens.md`](tokens.md#icons).
 
 - **Source column:** as wide as the widest source pill, capped at a quarter of the window
-  less 8 plus the pill's 5 cells, and never so wide that the text gets fewer than half the
-  window; it drops when it would hold fewer than 5 cells of name. Chosen over the old
-  fixed cap, which with a pill's 5 extra cells and wider badges broke the text floors of
-  25, 40 and 60 cells at 60, 80 and 120 columns.
+  less 8 plus the pill's 2 cells, and never so wide that the text gets fewer than half the
+  cells left after the timeline column; it drops when it would hold fewer than 5 cells of
+  name. Chosen over the old fixed cap, which with wider badges broke the text floors of
+  25, 40 and 60 cells at 60, 80 and 120 columns, and over half the whole window, which
+  took the source from every overlay at 80 columns.
+- **No icon in a row's source pill:** the column already says it holds a source, and a
+  repeated `📡` took 3 of a 10-cell pill's cells. The detail's meta line and annotation
+  heads keep it.
 - **`cause:` pills after the text:** so every row's text starts in the same column, as the
-  mockup draws them. Chosen over keeping the tag before the text, which pushed each caused
-  event's text to the right.
+  mockup draws them, each its value alone, `root`, in at most a third of the text cell:
+  the pills that fit whole, then `+N`. Chosen over keeping the tag before the text, which
+  pushed each caused event's text to the right, and over `🔖 cause:root` cut to half the
+  cell, which left `cause:ro…` and 14 cells of text on an overlay at 80 columns.
 - **Badges without colour:** an icon and a count in the default foreground. Chosen over
   tinting them, since an emoji ignores the foreground and colour never carries meaning
   alone.

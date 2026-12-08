@@ -164,18 +164,23 @@ view were picked.
   `🔀n` link, a kind with none left out. Badges take no colour.
 - The time takes at most 9 cells. `~` marks an approximate time, and a day-precision event
   reads `all day`. Milliseconds and an event's own offset move to the detail's meta line.
+- A row's source pill has no icon, since its column already says what it holds: a cell of
+  padding each side, 2 cells of chrome. The detail keeps the `📡`.
 - The source column is as wide as the widest source pill, up to a quarter of the width
-  less 8 cells plus the pill's 5, and never so wide that the text gets fewer than half the
-  window's cells. It drops below 60 columns, or when it would hold fewer than 5 cells of
-  name. With a 28-cell source and three badge kinds, the source drops at 60 columns, holds
-  5 cells of name at 80 and takes its 27-cell cap at 120, and the text gets 31, 40 and 63
-  cells.
+  less 8 cells plus the pill's 2, and never so wide that the text gets fewer than half the
+  cells left after the timeline column. It drops below 60 columns, or when it would hold
+  fewer than 5 cells of name. With a 28-cell source and three badge kinds, the source
+  drops at 60 columns, holds 8 cells of name at 80 and takes its 24-cell cap at 120, and
+  the text gets 31, 40 and 66 cells.
 - Columns are measured over every event of the timelines, whatever a filter keeps, so a
   filter never moves them.
 - A row whose text would get fewer than 25 cells drops its badges before its text shrinks.
 - An interval's length reads `↦1h36m`, before its text.
-- An event's `cause:` tags show as pills after its text, cut to half the text cell, so
-  every row's text starts in the same column. Its other tags show in the detail.
+- An event's `cause:` tags show after its text as pills of their values alone, `root`,
+  with no key or icon, in at most a third of the text cell: the pills that fit whole, then
+  `+N` for the N left out. A pill is cut inside its chip only when not even the first
+  fits. Its other tags show in the detail.
+- A text cut that lands after a space drops the space before its `…`.
 - The gutter's second cell holds `◆` on a row the search matches, and is blank otherwise.
 
 ### Detail
@@ -217,8 +222,8 @@ view were picked.
   `── Fri 2026-09-11 · 46m · nothing recorded ───`.
 - 10 to 20 minutes is a quiet `┆  13m` line, under the day's rule when a day starts at the
   same event.
-- 5 to 10 minutes is a `┆` in the next row's gutter, distinct from the comment badge's
-  `│`. On the cursor row `›` takes the gutter.
+- 5 to 10 minutes is a `┆` in the next row's gutter, distinct from the `│` that marks a
+  comment's lines in the detail. On the cursor row `›` takes the gutter.
 - Both `┆` sit in the gutter's first cell, in the gap colour without bold.
 - Each tier includes its lower bound and stops short of the next.
 - A day-precision event neither starts nor ends a gap. A gap's line stays right above the
@@ -257,8 +262,8 @@ view were picked.
 
 ### Pills
 
-- On a row, the source and the `cause:` tag are pills; in the detail, every tag and link
-  is.
+- On a row, the source and the `cause:` tag's value are pills without an icon; in the
+  detail, every tag and link is a pill with its icon.
 - On a folded row, each other copy is a pill naming its timeline, as `≡ customer-impact`
   ([EXC-2564](https://linear.app/macintacos/issue/EXC-2564/fold-copies-across-timelines-into-one-row)).
 - Tags, sources and links sit in chips drawn in reverse video of the default colours, with
