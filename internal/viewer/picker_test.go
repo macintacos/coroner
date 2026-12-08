@@ -122,8 +122,8 @@ func keyBar(m tea.Model) string {
 	return lines[len(lines)-1]
 }
 
-// statusLine is the picker's status line, under its header.
-func statusLine(m tea.Model) string {
+// pickerStatusLine is the picker's status line, under its header.
+func pickerStatusLine(m tea.Model) string {
 	return strings.TrimSpace(strings.Split(screen(m), "\n")[1])
 }
 
@@ -234,7 +234,7 @@ var _ = Describe("the timeline picker", func() {
 				Update(tea.WindowSizeMsg{Width: 80, Height: 20})
 
 			Expect(screen(m)).NotTo(ContainSubstring("hollow"))
-			Expect(statusLine(m)).To(Equal("2 of 3"))
+			Expect(pickerStatusLine(m)).To(Equal("2 of 3"))
 		},
 		Entry("with no timelines"),
 		Entry("with timelines that are no row's", "0199a1b2-0000-7000-8000-000000000099"),
@@ -246,9 +246,9 @@ var _ = Describe("the timeline picker", func() {
 
 			Expect(messages(cmd)).NotTo(ContainElement(BeAssignableToTypeOf(tea.QuitMsg{})))
 			expectChoice(m, viewer.PickNone)
-			Expect(statusLine(m)).To(Equal("enter and space act on timelines, not overlays"))
+			Expect(pickerStatusLine(m)).To(Equal("enter and space act on timelines, not overlays"))
 			m, _ = press(m, "k")
-			Expect(statusLine(m)).To(Equal("3 of 4"))
+			Expect(pickerStatusLine(m)).To(Equal("3 of 4"))
 		},
 		Entry("on enter", "enter"),
 		Entry("on space", " "),
@@ -257,7 +257,7 @@ var _ = Describe("the timeline picker", func() {
 	It("counts the marked timelines", func() {
 		m, _ := press(openPicker(""), " ", "down", " ")
 
-		Expect(statusLine(m)).To(Equal("3 of 4 · 2 marked"))
+		Expect(pickerStatusLine(m)).To(Equal("3 of 4 · 2 marked"))
 	})
 
 	It("fits 60×20", func() {
@@ -354,7 +354,7 @@ var _ = Describe("the timeline picker", func() {
 		applied, _ := press(typeFilter("election"), "enter")
 		Expect(screen(applied)).To(ContainSubstring("1 of 1 matching “election”"))
 		Expect(screen(typeFilter("zzz"))).To(ContainSubstring("nothing matches “zzz”"))
-		Expect(statusLine(typeFilter(""))).To(Equal("1 of 4"))
+		Expect(pickerStatusLine(typeFilter(""))).To(Equal("1 of 4"))
 	})
 
 	It("cuts a title only at the window's edge", func() {
