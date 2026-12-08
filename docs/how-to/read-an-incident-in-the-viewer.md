@@ -424,18 +424,18 @@ The picker's keys are in [Pick or view timelines](#pick-or-view-timelines).
 coroner timeline list
 ```
 
-On a terminal, `coroner timeline list` opens a picker titled `Timelines`, followed by the
-saved overlays that hold at least one timeline. With no timelines it prints how to create
-one instead.
+On a terminal, `coroner timeline list` opens a picker, titled `Timelines`, that lists the
+timelines, then the saved overlays that hold at least one timeline. With no timelines it
+prints how to create one instead.
 
 ```text
-  Timelines
-  2 of 4
+Timelines
+2 of 4
 
       mongo-outage       Primary election storm
         5 events  last 2026-09-12             INC-4821, https://jira.example.co…
 
-›  *  db-2-disk-full     -
+›   * db-2-disk-full     -
         0 events  -                           -
 
       checkout-rollback  Checkout deploy rolled back
@@ -444,7 +444,7 @@ one instead.
       both               overlay of checkout-rollback, mongo-outage
         6 events  last 2026-09-12
 
-  enter use • v view • space mark • / filter • ? more • q quit
+enter use • v view • space mark • / filter • ? keys • q quit
 ```
 
 Each timeline takes two lines: `◆` when marked, `*` on the current one, its name and its

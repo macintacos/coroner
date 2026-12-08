@@ -93,8 +93,9 @@ The conventions are in [`patterns.md`](patterns.md#picker).
 - **Status wording:** `2 of 4 matching “mongo”`, or `nothing matches “mongo”`. Chosen over
   bubbles' `4 timelines • 4 filtered`, which read as a count of rows dropped and showed
   even with no filter.
-- **Mark glyph:** `◆`, plain, in its own cell before `*`. Chosen from the geometric shapes
-  over a colour or a faint row, which `NO_COLOR` would lose, and over reusing `›` or `*`.
+- **Mark glyph:** `◆`, plain, in its own cell, a space before `*` so the two never touch.
+  Chosen from the geometric shapes over a colour or a faint row, which `NO_COLOR` would
+  lose, and over reusing `›` or `*`.
 - **Overlay rows:** after the timelines, in name order, told apart by the word `overlay`
   in the title column. Chosen over a colour or a separate list.
 - **Marks win over the cursor:** with any row marked, `v` views the marks, as in file
@@ -102,13 +103,13 @@ The conventions are in [`patterns.md`](patterns.md#picker).
 - **Marked view order:** list order, oldest first, so a timeline's colour does not depend
   on the order the marks were made. Chosen over mark order.
 - **Enter and space on an overlay row:** say
-  `enter and space act on timelines; v views an overlay` until the next key and change
-  nothing. Chosen over enter viewing an overlay, which would overload enter's "make
-  current".
+  `enter and space act on timelines, not overlays` until the next key and change nothing.
+  Chosen over enter viewing an overlay, which would overload enter's "make current".
 - **Key bar:** the picker draws its own,
-  `enter use • v view • space mark • / filter • ? more • q quit`, actions first. Chosen
-  over bubbles' short help, which cannot drop the movement keys and cut `v view` at 60
-  columns.
+  `enter use • v view • space mark • / filter • ? keys • q quit`, actions first, drawn
+  flush left like the viewer's so it fits 60 columns whole. Chosen over bubbles' short
+  help, which cannot drop the movement keys and cut `v view` at 60 columns, and its
+  one-word hints, `esc clear` and `? keys`, over bubbles' longer wordings.
 
 ## 2026-12-08: links
 
