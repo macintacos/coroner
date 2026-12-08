@@ -233,9 +233,9 @@ func (s *strip) laneMarks(events []timeline.Event, lanes map[string]int) [][]run
 		if e.EndedAt == nil {
 			continue
 		}
-		last := sort.Search(len(events), func(j int) bool { return events[j].OccurredAt.After(*e.EndedAt) }) - 1
+		lastCovered := sort.Search(len(events), func(j int) bool { return events[j].OccurredAt.After(*e.EndedAt) }) - 1
 		row := rows[lanes[e.TimelineID]]
-		for c := s.cols[i]; c <= s.cols[max(last, i)]; c++ {
+		for c := s.cols[i]; c <= s.cols[max(lastCovered, i)]; c++ {
 			row[c] = '━'
 		}
 	}
@@ -270,11 +270,11 @@ func (m Model) stripShows() bool {
 // gets its lane. It measures the footer at rest, so a passing status message never
 // switches the mode.
 func (m Model) lanesFit() bool {
-	n := m.shownCount()
+	shown := m.shownCount()
 	rest := m
 	rest.status = statusMessage{}
 
-	return len(m.snapshot.Timelines) >= 2 && n <= maxLanes && rest.listRows(n+2) >= minLaneListRows && m.width-m.columns.timelineCells() >= 2
+	return len(m.snapshot.Timelines) >= 2 && shown <= maxLanes && rest.listRows(shown+2) >= minLaneListRows && m.width-m.columns.timelineCells() >= 2
 }
 
 // shownCount is how many of the snapshot's timelines are shown.
@@ -322,8 +322,8 @@ func (m Model) stripView() string {
 // where it has none, trimmed and fitted to the window.
 func (m Model) laneRow(i int) string {
 	cells := slices.Clone(m.strip.lanes[i])
-	if c := m.strip.cols[m.cursor]; cells[c] == ' ' {
-		cells[c] = '│'
+	if cursorCol := m.strip.cols[m.cursor]; cells[cursorCol] == ' ' {
+		cells[cursorCol] = '│'
 	}
 
 	var marked []int

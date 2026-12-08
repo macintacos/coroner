@@ -240,15 +240,15 @@ var _ = Describe("folding copies", func() {
 
 		It("counts a set of copies once in the strip's lanes", func() {
 			m := resize(openOverlay(twins(), l), 80, 24)
-			at := func(m tea.Model, name string) string {
+			markAtCursor := func(m tea.Model, name string) string {
 				return string(runeAt(laneLine(m, name), markerColumn(m)))
 			}
 
-			Expect(at(m, "api")).To(Equal("•"))
-			Expect(at(m, "db")).To(Equal("│"), "the folded copy marks only its representative's lane")
+			Expect(markAtCursor(m, "api")).To(Equal("•"))
+			Expect(markAtCursor(m, "db")).To(Equal("│"), "the folded copy marks only its representative's lane")
 			m, _ = press(m, "=")
-			Expect(at(m, "api")).To(Equal("•"))
-			Expect(at(m, "db")).To(Equal("•"))
+			Expect(markAtCursor(m, "api")).To(Equal("•"))
+			Expect(markAtCursor(m, "db")).To(Equal("•"))
 		})
 	})
 
