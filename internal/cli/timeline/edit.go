@@ -15,6 +15,7 @@ import (
 	"github.com/macintacos/coroner/internal/cli/clikit"
 	"github.com/macintacos/coroner/internal/config"
 	"github.com/macintacos/coroner/internal/export"
+	"github.com/macintacos/coroner/internal/icons"
 	"github.com/macintacos/coroner/internal/store"
 	"github.com/macintacos/coroner/internal/timeline"
 )
@@ -38,7 +39,7 @@ func newTimelineEditCommand(ctx context.Context, app clikit.App) *cobra.Command 
 			"  $ coroner timeline edit mongo-failover --interactive",
 	}
 
-	return EditForm(ctx, app).Attach(cmd, app, clikit.TerminalForms(app, "📒 Edit timeline"))
+	return EditForm(ctx, app).Attach(cmd, app, clikit.TerminalForms(app, icons.Timeline, "Edit timeline"))
 }
 
 // EditForm is timeline edit with its form, which opens on a terminal when no change is

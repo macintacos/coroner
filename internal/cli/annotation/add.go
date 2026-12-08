@@ -11,6 +11,7 @@ import (
 
 	"github.com/macintacos/coroner/internal/cli/clikit"
 	"github.com/macintacos/coroner/internal/config"
+	"github.com/macintacos/coroner/internal/icons"
 	"github.com/macintacos/coroner/internal/store"
 	"github.com/macintacos/coroner/internal/timeline"
 )
@@ -44,7 +45,7 @@ func newAnnotationAddCommand(ctx context.Context, app clikit.App, newTimeline cl
 			"  $ coroner annotation add --interactive -e 12",
 	}
 
-	return AddForm(newTimeline).Attach(ctx, cmd, app, clikit.TerminalForms(app, "💬 New annotation"))
+	return AddForm(newTimeline).Attach(ctx, cmd, app, clikit.TerminalForms(app, icons.Comment, "New annotation"))
 }
 
 // AddDefinition declares `annotation add`'s flags, argument and their checks.

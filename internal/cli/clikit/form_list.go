@@ -8,6 +8,8 @@ import (
 	"charm.land/bubbles/v2/key"
 	tea "charm.land/bubbletea/v2"
 	"charm.land/huh/v2"
+
+	"github.com/macintacos/coroner/internal/icons"
 )
 
 // ListField is the form field of a repeatable field that takes its values one at a time: enter adds
@@ -35,6 +37,8 @@ type ListField struct {
 	// preview, when set, returns the line shown above the match row for what is typed; a held value
 	// whose preview marks it new carries that mark.
 	preview func(value string) string
+	// icons is the set its match row and marks draw.
+	icons icons.Set
 }
 
 // listShown is how many values a list field, or a match row, shows at once, so a long list never
@@ -57,10 +61,10 @@ func newListKeys() listKeys {
 }
 
 // newListField returns a list field typing into input, showing help, opening with values, and
-// adding only a value check accepts.
-func newListField(input *huh.Input, help string, values []string, check func(string) error) *ListField {
+// adding only a value check accepts, drawing its marks in s.
+func newListField(input *huh.Input, help string, values []string, check func(string) error, s icons.Set) *ListField {
 	values = slices.DeleteFunc(slices.Clone(values), func(value string) bool { return strings.TrimSpace(value) == "" })
-	l := &ListField{Input: input, help: help, Values: values, picked: -1, check: check}
+	l := &ListField{Input: input, help: help, Values: values, picked: -1, check: check, icons: s}
 	l.show()
 
 	return l
@@ -121,7 +125,7 @@ func (l *ListField) withCompletions(complete func(typed string) []string) *ListF
 	}
 	typed := fmt.Sprint(l.Input.GetValue())
 	l.complete = complete
-	l.row = newMatchRow(nil, typed)
+	l.row = newMatchRow(nil, typed, l.icons)
 	l.refreshSuggestions(typed)
 	l.row.follow(tea.KeyPressMsg{}, typed)
 	l.show()
@@ -344,7 +348,7 @@ func (l *ListField) heldMark(value string) string {
 	if l.preview == nil {
 		return ""
 	}
-	if preview := l.preview(value); strings.HasPrefix(preview, newMark) {
+	if preview := l.preview(value); strings.HasPrefix(preview, newMark(l.icons)) {
 		return "  " + preview
 	}
 

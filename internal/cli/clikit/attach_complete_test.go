@@ -12,6 +12,7 @@ import (
 
 	"github.com/macintacos/coroner/internal/cli/clikit"
 	"github.com/macintacos/coroner/internal/cli/clitest"
+	"github.com/macintacos/coroner/internal/icons"
 )
 
 var _ = Describe("the attach field's completions", func() {
@@ -104,6 +105,6 @@ var _ = Describe("the attach field's completions", func() {
 		clitest.TypeText(attach, "files/p")
 
 		Expect(attach.Error()).NotTo(HaveOccurred())
-		Expect(clitest.FieldView(attach)).NotTo(ContainSubstring(clikit.SuggestionsLabel))
+		Expect(clitest.FieldView(attach)).NotTo(ContainSubstring(clikit.SuggestionsLabel(icons.Emoji)))
 	})
 })

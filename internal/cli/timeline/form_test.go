@@ -17,6 +17,7 @@ import (
 	timelinecmd "github.com/macintacos/coroner/internal/cli/timeline"
 	"github.com/macintacos/coroner/internal/config"
 	"github.com/macintacos/coroner/internal/graphics"
+	"github.com/macintacos/coroner/internal/icons"
 	"github.com/macintacos/coroner/internal/timeline"
 )
 
@@ -53,7 +54,7 @@ var _ = Describe("timeline forms", func() {
 		return runOn(ctx, db, args...)
 	}
 
-	answers := func(answers ...func([]huh.Field) (bool, error)) func(bool, graphics.Protocol) clikit.AskFunc {
+	answers := func(answers ...func([]huh.Field) (bool, error)) func(bool, graphics.Protocol, icons.Set) clikit.AskFunc {
 		return clitest.ScriptedForms(&asked, new([]clikit.FormFrame), answers...)
 	}
 
@@ -95,7 +96,7 @@ var _ = Describe("timeline forms", func() {
 	})
 
 	Describe("timeline create", func() {
-		create := func(ctx SpecContext, forms func(bool, graphics.Protocol) clikit.AskFunc) *cobra.Command {
+		create := func(ctx SpecContext, forms func(bool, graphics.Protocol, icons.Set) clikit.AskFunc) *cobra.Command {
 			command := &cobra.Command{Use: "create", Annotations: map[string]string{clikit.FormatsAnnotation: "text,json"}}
 			return timelinecmd.CreateForm(ctx, appOn()).Attach(command, appOn(), forms)
 		}
@@ -209,7 +210,7 @@ var _ = Describe("timeline forms", func() {
 	})
 
 	Describe("timeline edit", func() {
-		edit := func(ctx SpecContext, forms func(bool, graphics.Protocol) clikit.AskFunc) *cobra.Command {
+		edit := func(ctx SpecContext, forms func(bool, graphics.Protocol, icons.Set) clikit.AskFunc) *cobra.Command {
 			command := &cobra.Command{Use: "edit", Annotations: map[string]string{clikit.FormatsAnnotation: "text,json"}}
 			return timelinecmd.EditForm(ctx, appOn()).Attach(command, appOn(), forms)
 		}

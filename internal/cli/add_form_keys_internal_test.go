@@ -26,6 +26,7 @@ import (
 	"github.com/macintacos/coroner/internal/cli/event"
 	timelinecmd "github.com/macintacos/coroner/internal/cli/timeline"
 	"github.com/macintacos/coroner/internal/graphics"
+	"github.com/macintacos/coroner/internal/icons"
 )
 
 // scriptKey is one step of a keyScript: text typed, which is not counted, or a named key pressed,
@@ -76,10 +77,10 @@ func namedKey(name string) tea.KeyPressMsg {
 // keyedForms returns forms that press script's keys through each form TerminalForms would run,
 // at size, calling check, when non-nil, after each counted key and each typed step. It must run
 // inside a synctest bubble.
-func keyedForms(t *testing.T, size tea.WindowSizeMsg, script *keyScript, check func(*clikit.FittedForm)) func(bool, graphics.Protocol) clikit.AskFunc {
-	return func(bool, graphics.Protocol) clikit.AskFunc {
+func keyedForms(t *testing.T, size tea.WindowSizeMsg, script *keyScript, check func(*clikit.FittedForm)) func(bool, graphics.Protocol, icons.Set) clikit.AskFunc {
+	return func(bool, graphics.Protocol, icons.Set) clikit.AskFunc {
 		return func(_ context.Context, f clikit.FormFrame, groups ...clikit.FormGroup) (bool, error) {
-			d := keyDriver{form: clikit.NewForm(f.Edges("📝 New event"), groups...), size: size, pending: make(chan tea.Msg), done: make(chan struct{})}
+			d := keyDriver{form: clikit.NewForm(f.Edges(icons.Emoji, "📝 New event"), groups...), size: size, pending: make(chan tea.Msg), done: make(chan struct{})}
 			var keys clikit.FormKeys
 			script.asks = append(script.asks, d.press(t, script, keys.Filter(f, clikit.FieldsOf(groups)), check))
 			return keys.Ended(d.form.State, nil)
@@ -351,7 +352,7 @@ func TestEventAddFormKeys(t *testing.T) {
 	t.Run("more options", func(t *testing.T) {
 		titles := map[string]string{"more-options": "🔧 More options?"}
 		for _, f := range event.AddDefinition().Fields {
-			titles[f.Name] = clikit.FieldIcon(f.Name) + " " + f.FormTitle()
+			titles[f.Name] = clikit.FieldIcon(icons.Emoji, f.Name) + " " + f.FormTitle()
 		}
 		script := new(keyScript).
 			press("down", "enter").
@@ -437,7 +438,7 @@ func testAttachDirectories(t *testing.T) {
 		Typed("fi").press("ctrl+e").Typed("p").press("ctrl+e", "enter").
 		Typed("do").press("ctrl+e", "ctrl+e", "enter").
 		press("enter", "enter", "n")
-	rows := map[string]string{"fi": clikit.SuggestionsLabel + "files/", "files/": clikit.SuggestionsLabel + "files/p99.png · files/q01.png", "docs/": clikit.SuggestionsLabel + "docs/r1.txt"}
+	rows := map[string]string{"fi": clikit.SuggestionsLabel(icons.Emoji) + "files/", "files/": clikit.SuggestionsLabel(icons.Emoji) + "files/p99.png · files/q01.png", "docs/": clikit.SuggestionsLabel(icons.Emoji) + "docs/r1.txt"}
 	seen := map[string]bool{}
 	check := func(form *clikit.FittedForm) {
 		t.Helper()
@@ -527,7 +528,7 @@ func testAttachCompletion(t *testing.T) {
 		}
 		checked = true
 		lines := strings.Split(ansi.Strip(form.View().Content), "\n")
-		if !showsRow(lines, clikit.SuggestionsLabel+"files/p99.png") {
+		if !showsRow(lines, clikit.SuggestionsLabel(icons.Emoji)+"files/p99.png") {
 			t.Errorf("no row of matches leading with files/p99.png:\n%s", strings.Join(lines, "\n"))
 		}
 		if !slices.ContainsFunc(lines, func(line string) bool { return strings.Contains(line, "> files/p99.png") }) {
@@ -564,7 +565,7 @@ func testTagSuggestion(t *testing.T) {
 		}
 		checked = true
 		lines := strings.Split(ansi.Strip(form.View().Content), "\n")
-		if !showsRow(lines, clikit.SuggestionsLabel+"election") {
+		if !showsRow(lines, clikit.SuggestionsLabel(icons.Emoji)+"election") {
 			t.Errorf("no row of matches leading with election:\n%s", strings.Join(lines, "\n"))
 		}
 		if !slices.ContainsFunc(lines, func(line string) bool { return strings.Contains(line, "> election") }) {
@@ -735,7 +736,7 @@ func TestTerminalFormClearsWhenItEnds(t *testing.T) {
 				}()
 				pick := huh.NewSelect[string]().Key("timeline").Options(huh.NewOptions("api-latency", "mongo-outage")...)
 
-				_, err := clikit.TerminalForms(clikit.App{In: keys, Out: screen}, "📝 New event")(false, graphics.None)(t.Context(), clikit.FormFrame{}, clikit.FormGroup{Fields: []huh.Field{pick}})
+				_, err := clikit.TerminalForms(clikit.App{In: keys, Out: screen}, icons.Text, "New event")(false, graphics.None, icons.Emoji)(t.Context(), clikit.FormFrame{}, clikit.FormGroup{Fields: []huh.Field{pick}})
 				_ = typing.Close()
 				if !errors.Is(err, end.want) {
 					t.Fatalf("the form ended with %v; want %v", err, end.want)

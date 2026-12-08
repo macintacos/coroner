@@ -26,6 +26,7 @@ import (
 
 	"github.com/macintacos/coroner/internal/cli/clikit"
 	"github.com/macintacos/coroner/internal/graphics"
+	"github.com/macintacos/coroner/internal/icons"
 	"github.com/macintacos/coroner/internal/store"
 )
 
@@ -160,11 +161,11 @@ func ShellSplit(ctx context.Context, line string) []string {
 
 // ScriptedForms returns forms that answer each ask in turn with the next of answers, appending
 // what each ask showed to asked, and the frame it was asked in to framed.
-func ScriptedForms(asked *[][]huh.Field, framed *[]clikit.FormFrame, answers ...func([]huh.Field) (bool, error)) func(bool, graphics.Protocol) clikit.AskFunc {
+func ScriptedForms(asked *[][]huh.Field, framed *[]clikit.FormFrame, answers ...func([]huh.Field) (bool, error)) func(bool, graphics.Protocol, icons.Set) clikit.AskFunc {
 	DeferCleanup(func() {
 		Expect(answers).To(BeEmpty(), "%d scripted answers were never asked for", len(answers))
 	})
-	return func(bool, graphics.Protocol) clikit.AskFunc {
+	return func(bool, graphics.Protocol, icons.Set) clikit.AskFunc {
 		return func(_ context.Context, f clikit.FormFrame, groups ...clikit.FormGroup) (bool, error) {
 			GinkgoHelper()
 			fields := clikit.FieldsOf(groups)

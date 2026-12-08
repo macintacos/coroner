@@ -82,11 +82,11 @@ type FormFrame struct {
 
 // Edges returns what f's frame sets into its edges, titled title unless f names another: the
 // timeline, and the count of records added once there is one, each with the key that leaves an
-// entry for it.
-func (f FormFrame) Edges(title string) FrameEdges {
+// entry for it, drawn in s.
+func (f FormFrame) Edges(s icons.Set, title string) FrameEdges {
 	edges := FrameEdges{Title: cmp.Or(f.Title, title)}
 	if f.Timeline != "" {
-		edges.Top = []string{icons.Emoji.Icon(icons.Timeline) + " " + f.Timeline}
+		edges.Top = []string{IconTitle(s, icons.Timeline, f.Timeline)}
 		if f.Entry {
 			edges.Top = append(edges.Top, keyHint(switchTimelineKey()))
 		}
@@ -285,7 +285,7 @@ type FormCommand struct {
 
 // Attach registers c's flags and --interactive on cmd, and a RunE that asks through forms when
 // FormMode opens the form, and otherwise runs flagsOnly.
-func (c FormCommand) Attach(cmd *cobra.Command, app App, forms func(color bool, images graphics.Protocol) AskFunc) *cobra.Command {
+func (c FormCommand) Attach(cmd *cobra.Command, app App, forms func(color bool, images graphics.Protocol, set icons.Set) AskFunc) *cobra.Command {
 	cmd.RunE = func(cmd *cobra.Command, args []string) error {
 		inv, err := ReadInvocation(cmd, app)
 		if err != nil {
@@ -312,7 +312,7 @@ func (c FormCommand) Attach(cmd *cobra.Command, app App, forms func(color bool, 
 // Attach registers f's flags and --interactive on cmd, and a RunE that asks through forms when a
 // field the command requires is missing or --interactive asks, and otherwise runs WriteRunE.
 func (f AddForm[R]) Attach(
-	ctx context.Context, cmd *cobra.Command, app App, forms func(color bool, images graphics.Protocol) AskFunc,
+	ctx context.Context, cmd *cobra.Command, app App, forms func(color bool, images graphics.Protocol, set icons.Set) AskFunc,
 ) *cobra.Command {
 	return FormCommand{
 		Def:       f.Def,
@@ -360,7 +360,7 @@ func InlineImages(app App, inv Invocation) graphics.Protocol {
 }
 
 // newFormSession returns the session a form runs in under inv, asking through forms.
-func newFormSession(app App, inv Invocation, forms func(color bool, images graphics.Protocol) AskFunc) FormSession {
+func newFormSession(app App, inv Invocation, forms func(color bool, images graphics.Protocol, set icons.Set) AskFunc) FormSession {
 	images := InlineImages(app, inv)
 
 	placeholders := map[string]string{}
@@ -373,7 +373,7 @@ func newFormSession(app App, inv Invocation, forms func(color bool, images graph
 	home, _ := app.LookupEnv("HOME")
 
 	return FormSession{
-		App: app, Inv: inv, Ask: forms(inv.OutColor, images),
+		App: app, Inv: inv, Ask: forms(inv.OutColor, images, inv.Icons),
 		thumbnails:   map[string]func(string) (string, tea.Cmd){"attach": AttachThumbnail(app.ReadFile, images)},
 		completions:  map[string]func(string) []string{"attach": AttachCompletions(app.ReadDir, home)},
 		paths:        map[string]func(string) string{"attach": ExpandHome(home)},
@@ -455,7 +455,7 @@ func (f AddForm[R]) session(ctx context.Context, s FormSession, in FieldValues) 
 // askAnother asks whether to add another noun record, and reports whether so.
 func (s FormSession) askAnother(ctx context.Context, noun string) (bool, error) {
 	yes := true
-	another := huh.NewConfirm().Title("➕ Add another " + noun + "?").Value(&yes)
+	another := huh.NewConfirm().Title(IconTitle(s.Inv.Icons, icons.Another, "Add another "+noun+"?")).Value(&yes)
 	submitted, err := s.Ask(ctx, s.Frame, FormGroup{Fields: []huh.Field{another}})
 	if err != nil {
 		return false, AskError(err)
@@ -580,7 +580,7 @@ func ChooseTimeline(ctx context.Context, s FormSession, picker TimelinePicker, i
 }
 
 // TimelinePicker asks for a timeline through Def's timeline field: one of timelines, opening on
-// current, else the first, or, when create is set, ✨ New timeline, which create asks for.
+// current, else the first, or, when create is set, the New timeline option, which create asks for.
 type TimelinePicker struct {
 	Def       Definition
 	timelines []timeline.Timeline
@@ -593,14 +593,14 @@ func (p TimelinePicker) ask(ctx context.Context, s FormSession) (string, bool, e
 	var options []huh.Option[string]
 	if p.create != nil {
 		// An empty value is no timeline, which the field's check never rejects.
-		options = append(options, huh.NewOption("✨ New timeline", ""))
+		options = append(options, huh.NewOption(IconTitle(s.Inv.Icons, icons.New, "New timeline"), ""))
 	}
 	for _, t := range p.timelines {
 		options = append(options, huh.NewOption(strings.TrimSpace(t.Name+"  "+PickerLabel(t.Title)), t.Name))
 	}
 	pick := OnlyField(p.Def, "timeline")
 	opening := FieldValues{"timeline": {cmp.Or(p.current, p.timelines[0].Name)}}
-	fields := pick.FormFields(BaseCheckEnv(s), opening, FormChoices{Options: map[string][]huh.Option[string]{"timeline": options}})
+	fields := pick.FormFields(BaseCheckEnv(s), opening, FormChoices{Options: map[string][]huh.Option[string]{"timeline": options}, Icons: s.Inv.Icons})
 
 	submitted, err := s.Ask(ctx, s.Frame, FormGroup{Fields: fields})
 	switch {
@@ -677,11 +677,11 @@ func (f AddForm[R]) entry(ctx context.Context, s FormSession, in FieldValues) (F
 	def := WithoutField(WithoutField(f.Def, "timeline"), "id")
 	if i := def.FieldIndex("source"); i != -1 {
 		// SourceChoices suggests every stored source.
-		def.Fields[i].Preview = storedPreview("source", CheckSource, choices.Suggestions["source"])
+		def.Fields[i].Preview = storedPreview(s.Inv.Icons, "source", CheckSource, choices.Suggestions["source"])
 	}
 	if i := def.FieldIndex("tag"); i != -1 {
 		// eventChoices suggests every stored tag.
-		def.Fields[i].Preview = storedPreview("tag", CheckTag, choices.Suggestions["tag"])
+		def.Fields[i].Preview = storedPreview(s.Inv.Icons, "tag", CheckTag, choices.Suggestions["tag"])
 	}
 
 	var added []SummaryLine
@@ -719,9 +719,10 @@ func (s FormSession) AskUntil(
 	choices.Completions = s.completions
 	choices.Paths = s.paths
 	choices.placeholders = s.placeholders
+	choices.Icons = s.Inv.Icons
 	for {
 		fields := def.FormFields(BaseCheckEnv(s), in, choices)
-		groups := def.FormGroups(fields, in)
+		groups := def.FormGroups(fields, in, s.Inv.Icons)
 		submitted, err := s.Ask(ctx, s.Frame, groups...)
 		typed := def.FormValues(def.shownFields(groups))
 		switch {
@@ -843,16 +844,17 @@ func OnlyField(d Definition, name string) Definition {
 	return Definition{Fields: slices.DeleteFunc(slices.Clone(d.Fields), func(f Field) bool { return f.Name != name })}
 }
 
-// TerminalForms returns the AskFunc that runs forms framed under title on app's terminal, drawing in
-// color when color is true, in the profile an attach field needs for the images the terminal shows.
-func TerminalForms(app App, title string) func(color bool, images graphics.Protocol) AskFunc {
-	return func(color bool, images graphics.Protocol) AskFunc {
+// TerminalForms returns the AskFunc that runs forms framed under title, after icon's icon in set, on
+// app's terminal, drawing in color when color is true, in the profile an attach field needs for the
+// images the terminal shows.
+func TerminalForms(app App, icon icons.Kind, title string) func(color bool, images graphics.Protocol, set icons.Set) AskFunc {
+	return func(color bool, images graphics.Protocol, set icons.Set) AskFunc {
 		return func(ctx context.Context, f FormFrame, groups ...FormGroup) (bool, error) {
 			fields := FieldsOf(groups)
 			attach := slices.ContainsFunc(fields, func(f huh.Field) bool { return f.GetKey() == "attach" })
 			profile := FormProfile(color, images, attach)
 			var keys FormKeys
-			form := NewForm(f.Edges(title), groups...)
+			form := NewForm(f.Edges(set, IconTitle(set, icon, title)), groups...)
 			// Not tea.Interrupt for cancel: bubbletea skips an interrupted program's last frame, the
 			// empty one that clears the form.
 			form.SubmitCmd, form.CancelCmd = tea.Quit, tea.Quit
@@ -941,8 +943,8 @@ func SourceChoices(ctx context.Context, s *store.Store, t timeline.Timeline) (Fo
 }
 
 // storedPreview returns the preview of a field naming a noun: the hint of the check a typed value
-// fails, else whether it is one of existing or a new noun.
-func storedPreview(noun string, check func(string) error, existing []string) func(string, CheckEnv) string {
+// fails, else whether it is one of existing or a new noun, marked in s.
+func storedPreview(s icons.Set, noun string, check func(string) error, existing []string) func(string, CheckEnv) string {
 	return func(value string, _ CheckEnv) string {
 		rejected, ok := errors.AsType[*Error](check(value))
 		switch {
@@ -951,15 +953,15 @@ func storedPreview(noun string, check func(string) error, existing []string) fun
 		case ok:
 			return rejected.Hint
 		case slices.Contains(existing, value):
-			return "✅ Existing " + noun
+			return IconTitle(s, icons.Existing, "Existing "+noun)
 		}
 
-		return newMark + noun
+		return newMark(s) + noun
 	}
 }
 
 // newMark starts the preview of a value no stored record has; a list field marks such held values.
-const newMark = "✨ New "
+func newMark(s icons.Set) string { return IconTitle(s, icons.New, "New ") }
 
 func sourceNames(sources []timeline.Source) []string {
 	names := make([]string, 0, len(sources))
