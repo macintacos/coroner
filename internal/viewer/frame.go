@@ -241,6 +241,10 @@ func (m Model) modeKeys() []key.Binding {
 	keys := m.keys
 	keys.link.SetEnabled(len(m.back) == 0)
 	keys.back.SetEnabled(len(m.back) > 0)
+	keys.fold.SetEnabled(len(m.copies.members) > 0)
+	if m.unfolded {
+		keys.fold.SetHelp("=", "fold")
+	}
 	if m.search.open() {
 		return keys.SearchHelp()
 	}

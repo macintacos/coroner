@@ -143,6 +143,8 @@ func (m Model) bodyLines() ([]string, []block) {
 		if m.expanded[e.ID] {
 			lines = append(lines, m.detailLines(e)...)
 			for _, c := range m.list.folded[e.ID] {
+				t := m.timelineIndex[c.TimelineID]
+				lines = append(lines, m.fit(expandedIndent+m.bar(t)+m.shortNames[t]+" "+seqText(c)))
 				lines = append(lines, m.detailLines(c)...)
 			}
 		}

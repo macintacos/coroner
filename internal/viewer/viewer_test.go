@@ -1091,6 +1091,7 @@ var _ = Describe("the viewer", func() {
 				snapshot.Events[i].Tags = nil
 				snapshot.Events[i].EndedAt = nil
 			}
+			snapshot.Links = nil
 			shown := screen(resize(open(snapshot, viewer.Match{}, l), 80, 400))
 
 			for _, name := range []string{"checkout", "ledger-db", "ledger-v4.12-rollout", "edge-tls", "customer-impact"} {

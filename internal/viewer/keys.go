@@ -86,7 +86,7 @@ func (k keyMap) OverviewHelp() []key.Binding {
 // and keyBar drops i first where the bar does not fit.
 func (k keyMap) bar(searchHint key.Binding) []key.Binding {
 	filters := key.NewBinding(key.WithKeys("s", "t", "f"), key.WithHelp("s/t/f", "filter"))
-	return []key.Binding{k.expand, filters, searchHint, k.jump, k.link, k.back, k.overview, k.help, k.quit}
+	return []key.Binding{k.expand, k.fold, filters, searchHint, k.jump, k.link, k.back, k.overview, k.help, k.quit}
 }
 
 // FullHelp spells out the descriptions ShortHelp keeps to one word so the line fits 80 columns.
@@ -102,10 +102,12 @@ func (k keyMap) FullHelp() [][]key.Binding {
 	link.SetHelp(link.Help().Key, "follow link")
 	back.SetHelp(back.Help().Key, "go back")
 	open.SetHelp(open.Help().Key, "open attachment")
+	fold := k.fold
+	fold.SetHelp(fold.Help().Key, "fold copies")
 
 	return [][]key.Binding{
 		{k.up, k.down, k.pageUp, k.pageDown, k.halfPageUp, k.halfPageDown, k.top, k.bottom, k.previousGap, k.nextGap, k.previousDay, k.nextDay},
-		{k.expand, k.expandAll, k.overview, jump, k.search, k.nextMatch, k.previousMatch, k.clear, link, back, open, k.strip, k.refresh},
+		{k.expand, k.expandAll, fold, k.overview, jump, k.search, k.nextMatch, k.previousMatch, k.clear, link, back, open, k.strip, k.refresh},
 		{source, tag, contains, k.clearFilters, k.accept, k.help, k.quit, k.interrupt},
 	}
 }

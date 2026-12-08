@@ -1,10 +1,13 @@
 package viewer_test
 
 import (
+	"regexp"
 	"slices"
 	"strings"
 
 	tea "charm.land/bubbletea/v2"
+	"charm.land/lipgloss/v2"
+	"github.com/charmbracelet/colorprofile"
 	. "github.com/onsi/ginkgo/v2"
 	. "github.com/onsi/gomega"
 
@@ -213,6 +216,81 @@ var _ = Describe("folding copies", func() {
 			m, _ = press(m, "=")
 			Expect(bars(m)).To(HaveLen(2))
 			Expect(bars(m)[0]).NotTo(Equal(bars(m)[1]), "the copies' column counts two events, twice the next")
+		})
+	})
+
+	Describe("the screen", func() {
+		// demo is the INC-7314 overlay at 120×24, jumped to Nov 19 19:33 as overlay-demo is.
+		demo := func() tea.Model {
+			m, _ := press(resize(openOverlay(demoOverlay(incAll()...), l), 120, 24), "@")
+			m, _ = press(typeText(m, "Nov 19 19:33"), "enter")
+			return m
+		}
+		// rowOf is the row of the event at 19:14:40 on the timeline short names.
+		rowOf := func(m tea.Model, short string) string {
+			GinkgoHelper()
+			row := regexp.MustCompile(`(?m)^..▍` + short + ` +19:14:40 .*$`).FindString(screen(m))
+			Expect(row).NotTo(BeEmpty(), "no %s row at 19:14:40", short)
+			return row
+		}
+
+		It("names the timelines a folded row's copies sit on, and offers = unfold", func() {
+			m := demo()
+
+			Expect(rowOf(m, "checkout")).To(ContainSubstring("≡ customer-impact"))
+			Expect(keyBar(m)).To(ContainSubstring("= unfold"))
+			matchGolden("overlay-folded", screen(m))
+		})
+
+		It("marks each copy with its twin once unfolded, and offers = fold", func() {
+			m, _ := press(demo(), "=")
+
+			Expect(rowOf(m, "customer-impact")).To(ContainSubstring("⇠ checkout#7"))
+			Expect(rowOf(m, "checkout")).To(ContainSubstring("⇢ customer-impact#4"))
+			Expect(keyBar(m)).To(ContainSubstring("= fold"))
+			matchGolden("overlay-unfolded", screen(m))
+		})
+
+		It("marks a copy whose twin the filter hides with its twin", func() {
+			s := demoOverlay(incAll()...)
+			s.Unfiltered = s.Events
+			s.Events = slices.DeleteFunc(slices.Clone(s.Events), func(e timeline.Event) bool {
+				return e.ID == "01a2537c-6129-7115-9988-0a4f0452a25b" // ledger-db #16
+			})
+			m := resize(openOverlay(s, l), 120, 400)
+
+			Expect(lines(m)).To(ContainElement(ContainSubstring("≡ ledger-db#16")))
+		})
+
+		It("shows each folded copy's own detail under its timeline when the row is expanded", func() {
+			m, _ := press(resize(openOverlay(demoOverlay(incAll()...), l), 120, 60), "@")
+			m, _ = press(typeText(m, "Nov 19 19:14:40"), "enter")
+			Expect(cursorLine(m)).To(ContainSubstring("Investigating,"))
+			m, _ = press(m, "enter")
+
+			shown := strings.Join(lines(m)[cursorIndex(m):], "\n")
+			head := strings.Index(shown, "▍customer-impact #4")
+			Expect(head).To(BeNumerically(">", strings.Index(shown, "status.example.com")), "the row event's detail comes first")
+			Expect(shown[head:]).To(ContainSubstring("Status page: Investigating"))
+		})
+
+		It("keeps the contrast floors folded and unfolded, and its marks without colour", func() {
+			m := demo()
+			expectFloors(profiled(m, colorprofile.ANSI))
+			Expect(profiled(m, colorprofile.ASCII)).To(ContainSubstring("≡"))
+
+			m, _ = press(m, "=")
+			expectFloors(profiled(m, colorprofile.ANSI))
+			Expect(profiled(m, colorprofile.ASCII)).To(SatisfyAll(ContainSubstring("⇠"), ContainSubstring("⇢")))
+		})
+
+		It("fits the folded overlay at 60×20", func() {
+			shown := lines(resize(openOverlay(demoOverlay(incAll()...), l), 60, 20))
+
+			Expect(shown).To(HaveLen(20))
+			for _, line := range shown {
+				Expect(lipgloss.Width(line)).To(BeNumerically("<=", 60), line)
+			}
 		})
 	})
 })

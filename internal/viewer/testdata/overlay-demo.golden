@@ -4,9 +4,9 @@ inc-7314-all                                           times in America/New_York
   ▍checkout               19:11:02 Priya acked PD-88412                       #3
   ▍checkout               19:12    Opened #inc-7314 and declar…               #5
   ▍ledger-db              19:12:15 autovacuum on tax_adjustmen…               #7
-  ▍checkout               19:14:40 Status page: Investigating,…  🔀1          #7
-  ▍checkout               19:16    Marcus suspects edge TLS: C…  🧾1 💬1 🔀1  #8
-  ▍checkout               19:18:20 Cloudflare: edge 5xx on che…  💬1 📎1 🔀1  #9
+  ▍checkout               19:14:40 Status page:…   ≡ customer…   🔀1          #7
+  ▍checkout               19:16    Marcus suspect…  ≡ edge-tls   🧾1 💬1 🔀1  #8
+  ▍checkout               19:18:20 Cloudflare: ed…  ≡ edge-tls   💬1 📎1 🔀1  #9
   ▍edge-tls               19:19    No handshake errors in the…                #5
   ▍ledger-db              19:19:42 Checkpoint took 48 s (wrote…  🧾1 💬1      #8
   ▍customer-impact        19:20    ↦30m 140 tickets tagged che…  💬1 📎1      #5
@@ -17,4 +17,4 @@ inc-7314-all                                           times in America/New_York
   ▍checkout               19:31:05 Edge cert rollback complete…  🔀1         #12
 › ▍checkout               19:33    checkout-api pods healthy,…               #13
 
-enter expand • s/t/f filter • / search • @ jump • l link • ? keys • q quit
+enter expand • = unfold • s/t/f filter • / search • @ jump • ? keys • q quit

@@ -46,6 +46,32 @@ func (m Model) linkLabel(v linkView) (string, string) {
 	return relation(v.kind, v.outgoing), m.farName(v.far) + seqRef(v.far.Seq)
 }
 
+// copyTexts name e's copies on its row: on a folded row ≡ and each folded copy's timeline, and on a
+// copy alone on its row each of its links to its own copies, as the detail names them.
+func (m Model) copyTexts(e timeline.Event) []string {
+	var texts []string
+	for _, o := range m.list.folded[e.ID] {
+		texts = append(texts, "≡ "+m.shortNames[m.timelineIndex[o.TimelineID]])
+	}
+	if len(texts) > 0 {
+		return texts
+	}
+
+	set, ok := m.copies.set[e.ID]
+	if !ok {
+		return nil
+	}
+	for _, v := range m.links[e.ID] {
+		if far, ok := m.copies.set[v.far.EventID]; ok && far == set && copyKind(v.kind) {
+			relation, target := m.linkLabel(v)
+			glyph, _, _ := strings.Cut(relation, " ")
+			texts = append(texts, glyph+" "+target)
+		}
+	}
+
+	return texts
+}
+
 // farName is far's timeline's short name, among the open timelines when it is not one of them.
 func (m Model) farName(far timeline.LinkEnd) string {
 	if i, ok := m.timelineIndex[far.TimelineID]; ok {
