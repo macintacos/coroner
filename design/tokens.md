@@ -38,8 +38,8 @@ theme supplies every shade.
 
 - The viewer's styles: `newStyles()` in
   [`internal/viewer/render.go`](../internal/viewer/render.go), which assigns the slots to
-  the gap rule's line, the evidence mark and an overlay's timelines; words take the
-  default foreground.
+  the gap rule's line and its `┆` marks, the evidence mark and an overlay's timelines;
+  words take the default foreground.
 - The picker's list styles, `listStyles()`, and the help and prompt styles the picker and
   the viewer share, `helpStyles()` and `promptStyles()`, in
   [`internal/viewer/picker.go`](../internal/viewer/picker.go).

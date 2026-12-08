@@ -91,13 +91,10 @@ mongo-outage  Primary election storm                   times in America/New_York
 5 events
   ── Thu 2026-09-10 ────────────────────────────────────────────────────────────
 ›  23:14:07 Primary stepped down                                 mongod ▌1 │1 #2
-  ── 46m ───────────────────────────────────────────────────────────────────────
-  ── Fri 2026-09-11 ────────────────────────────────────────────────────────────
+  ── Fri 2026-09-11 · 46m · nothing recorded ───────────────────────────────────
   ~00:01    Pager fires for db-2                                 slack        #1
-  ── 9m ────────────────────────────────────────────────────────────────────────
-   00:10    ↦30m Replica lag above 30s                           mongod       #4
+┆  00:10    ↦30m Replica lag above 30s                           mongod       #4
    00:42:30 Deploy rolled back                                                #3
-  ── 23h17m ────────────────────────────────────────────────────────────────────
   ── Sat 2026-09-12 ────────────────────────────────────────────────────────────
    all day  Postmortem drafted                                                #5
 
@@ -141,13 +138,47 @@ event's time is kept.
 
 ## Spot the gaps and the days
 
-Gaps are the stretches the timeline does not explain yet. A gap row, a bold rule such as
-`── 46m ───`, its line drawn in yellow, marks a silence of five minutes or more among the
-events shown. The silence starts where the earlier events end: at the latest end time, or
-the latest start for an event with no end. It stops at the next event's start. Durations
-read `46m`, `23h17m` or `2d03h`. The gap row sits above the event that ends the silence,
-before any day row. In the screen above, #4 starts at 00:10 and runs 30 minutes (`↦30m`),
-to 00:40; #3 starts at 00:42:30, so no gap row separates them.
+Gaps are the stretches the timeline does not explain yet. A silence starts where the
+earlier events end: at the latest end time, or the latest start for an event with no end.
+It stops at the next event's start. An event recorded to the day says nothing about the
+time of day, so a silence passes over it and neither starts nor ends at it. Lengths read
+`46m`, `3h17m` or `2d03h`, and the longer the silence, the louder the viewer marks it,
+always right above the event that ends it:
+
+- 20 minutes or more: a rule reading `── 28m · nothing recorded ───`, its line in yellow
+  and the screen's only bold. When a day starts at the same event, the day's rule carries
+  it: `── Fri 2026-09-11 · 46m · nothing recorded ───`.
+- 10 to 20 minutes: a `┆  13m` line above the event.
+- 5 to 10 minutes: a `┆` at the start of the event's row, which the cursor's `›` covers.
+
+In the rows screen above, #4 starts at 00:10 and runs 30 minutes (`↦30m`), to 00:40; #3
+starts at 00:42:30, so no gap separates them. This screen shows every tier, and the
+16-minute silence counted from 23:58:30 past the all-day row:
+
+```text
+inc-7314-checkout  Checkout errors                     times in America/New_York
+9 events
+  ── Thu 2026-09-10 ────────────────────────────────────────────────────────────
+›  19:36:00 Checkout errors climb                                             #1
+┆  19:41:09 5xx jumps to 31%                                                  #2
+┆  19:50:00 Zendesk tickets spike                                             #3
+  ── 28m · nothing recorded ────────────────────────────────────────────────────
+   20:18:30 pg_stat_statements top query                                      #4
+┆  20:24:00 Hypothesis: index from 0194                                       #5
+┆  17m
+   20:41:00 Index rebuilt                                                     #6
+  ── 3h17m · nothing recorded ──────────────────────────────────────────────────
+   23:58:30 Flag ramp to 50%                                                  #7
+  ── Fri 2026-09-11 ────────────────────────────────────────────────────────────
+   all day  Finance: 3,412 failed checkouts                                   #8
+┆  16m
+   00:15:00 Flag ramp to 100%                                                 #9
+
+enter expand • s source • t tag • / text • @ jump • ? keys • q quit
+```
+
+Under a filter the list shows no gaps: a silence between the events a filter keeps says
+nothing about the timeline.
 
 A day row, such as `── Thu 2026-09-10 ───`, starts each day in the viewer's zone.
 
@@ -159,8 +190,8 @@ silence more room than a short one, without scaling to it, so a week-long incide
 busiest hour both fit:
 
 ```text
-Sep 10                 Sep 11                                             Sep 12
-█·········46m··········█          █     █·················23h··················█
+Sep 10                                     Sep 11                         Sep 12
+▄···················46m····················▄                      ▄            █
 ▲ Thu 23:14:07 mongo-outage#2──────────────────────────────────────────────────╯
 
 enter expand • s source • t tag • / text • @ jump • ? keys • q quit
@@ -179,8 +210,9 @@ enter expand • s source • t tag • / text • @ jump • ? keys • q quit
   the rows do.
 
 Under a filter the strip shows the matching events, and several timelines share its one
-row. A timeline with fewer than two events, or with no time between them, shows no strip.
-`b` hides or shows it.
+row. An event recorded to the day takes the column of the event before it. A timeline
+shows no strip when fewer than two of its events have a time of day, or when no time
+passes between them. `b` hides or shows it.
 
 ## Expand an event
 
@@ -253,9 +285,9 @@ name a later time. `enter` moves the cursor to the first event at or after it, o
 last event when every event is earlier. It moves only the cursor and filters nothing.
 
 When the time falls before the first event, or past the latest time the events cover, the
-status line also says how far outside it falls, as `Sep 20 is 8d00h past the end`,
-measured as a gap row is. A time coroner cannot read shows its error and hint under the
-events. Either message clears at the next key.
+status line also says how far outside it falls, as `Sep 20 is 8d23h past the end`,
+measured as a gap is, so from the last event with a time of day. A time coroner cannot
+read shows its error and hint under the events. Either message clears at the next key.
 
 ## Refresh
 
