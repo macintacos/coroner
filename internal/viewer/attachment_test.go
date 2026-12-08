@@ -169,7 +169,7 @@ var _ = Describe("the viewer's attachments", func() {
 	It("names an image's size in bytes alone while it is being read", func() {
 		m, _ := press(openWith(withAttachments(), b, graphics.None), "enter")
 
-		Expect(screen(m)).To(ContainSubstring("▣ p99.png · 184 KB"))
+		Expect(screen(m)).To(ContainSubstring("📎 p99.png · 184 KB"))
 	})
 
 	It("reads each image once, and never a file that is not an image", func() {
@@ -227,7 +227,7 @@ var _ = Describe("the viewer's attachments", func() {
 
 		m, _ = drainMsgs(m, first)
 		Expect(b.reads()).To(Equal([]string{grafanaSHA, pngSHA, logSHA}))
-		Expect(screen(m)).To(ContainSubstring("▣ pager.png · 8×8 · 3 KB"))
+		Expect(screen(m)).To(ContainSubstring("📎 pager.png · 8×8 · 3 KB"))
 	})
 
 	It("logs why an image cannot be shown", func() {
@@ -326,7 +326,7 @@ var _ = Describe("the viewer's attachments", func() {
 		m, cmd := press(openWith(withAttachments(), b, graphics.None), "enter")
 		m, msgs := drainMsgs(m, cmd)
 
-		Expect(screen(m)).To(ContainSubstring("▣ p99.png · 184 KB"))
+		Expect(screen(m)).To(ContainSubstring("📎 p99.png · 184 KB"))
 		Expect(msgs).NotTo(ContainElement(BeAssignableToTypeOf(tea.QuitMsg{})))
 	})
 
@@ -378,7 +378,7 @@ var _ = Describe("the viewer's attachments", func() {
 			m, msgs := drainMsgs(m, cmd)
 
 			Expect(raws(msgs)).To(BeEmpty())
-			Expect(screen(m)).To(ContainSubstring("▣ p99.png · 184 KB"))
+			Expect(screen(m)).To(ContainSubstring("📎 p99.png · 184 KB"))
 		})
 
 		It("keeps every line of an expanded event within reach of the movement keys", func() {
@@ -425,7 +425,7 @@ var _ = Describe("the viewer's attachments", func() {
 		next, msgs := drainMsgs(next, cmd)
 
 		Expect(raws(msgs)).To(BeEmpty())
-		Expect(screen(next)).To(ContainSubstring("▣ p99.png · 40×30 · 184 KB"))
+		Expect(screen(next)).To(ContainSubstring("📎 p99.png · 40×30 · 184 KB"))
 	})
 
 	DescribeTable("the color profile it pins on a terminal",

@@ -10,11 +10,11 @@
   checkout    19:00:04 Braze: Early Acces…  🔖 cause:contribu…   🧾1 🔀1     #39
 › checkout    19:03    Checkout traffic ramps to 3.1x baseline…  📎1 🔀2     #40
     Checkout traffic ramps to 3.1x baseline (1,840 req/s)                       
-    grafana · added by lena · #40 · 2026-11-19 19:03 EST                        
-    phase:precursor  symptom  traffic                                           
-    1 ⇠ led from    customer-impact#2  Email blast sent: 2.4M recipients        
-    2 ⇢ led to      ledger-db#4  db-ledger-1 CPU crosses 90%                    
-    ▣ traffic-rps.png · 41 KB                                                   
+     📡 grafana   👤 lena  #40  2026-11-19 19:03 EST                            
+     🔖 phase:precursor   🔖 symptom   🔖 traffic                               
+    1  🔀 ⇠ led from customer-impact#2   Email blast sent: 2.4M recipients      
+    2  🔀 ⇢ led to ledger-db#4           db-ledger-1 CPU crosses 90%            
+    📎 traffic-rps.png · 41 KB                                                  
   checkout    19:04:30 Monitor warning: checkout-api 5xx rate …  💬1         #42
 Follow link: its number in the detail                                           
 enter expand • s/t/f filter • / search • @ jump • l link • ? keys • q quit
