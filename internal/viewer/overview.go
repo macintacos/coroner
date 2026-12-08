@@ -41,7 +41,7 @@ func (m Model) timelineBlock(i int) []string {
 	t := m.snapshot.Timelines[i]
 	head := indent + m.shortNames[i] + "  "
 	if len(m.snapshot.Timelines) > 1 {
-		head = indent + m.legendItem(i, m.shortNames[i], strconv.Itoa(m.counts[i])) + "  "
+		head = indent + m.legendItem(i, m.shortNames[i], strconv.Itoa(m.eventCounts[i])) + "  "
 	}
 	title := oneLine(t.Title)
 	first, _, _ := strings.Cut(ansi.Wrap(title, max(m.width-lipgloss.Width(head), 1), ""), "\n")

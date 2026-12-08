@@ -120,9 +120,9 @@ type Model struct {
 	timelineIndex map[string]int
 	// shortNames holds each of the snapshot's timelines' short name, in its Timelines' order.
 	shortNames []string
-	// counts holds how many of the events the filter kept each of its timelines has, in its
+	// eventCounts holds how many of the events the filter kept each of its timelines has, in its
 	// Timelines' order.
-	counts []int
+	eventCounts []int
 	// legendText is header line 3 with several timelines open, fitted to width in render.
 	legendText string
 	// annotations holds the snapshot's annotations by event id.
@@ -625,7 +625,7 @@ func (m Model) show(snapshot Snapshot, match Match) Model {
 		names[i] = oneLine(t.Name)
 	}
 	m.shortNames = shortNames(names)
-	m.counts = eventCounts(snapshot.Events, m.timelineIndex, len(snapshot.Timelines))
+	m.eventCounts = eventCounts(snapshot.Events, m.timelineIndex, len(snapshot.Timelines))
 	m.annotations = map[string][]timeline.Annotation{}
 	m.timelineAnnotations = map[string][]timeline.Annotation{}
 	for _, a := range snapshot.Annotations {

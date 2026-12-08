@@ -33,12 +33,12 @@ const (
 	numberedTimelines = 9
 )
 
-// eventCounts is how many of events each of n timelines holds, by its index in index; a timeline
-// with none counts 0.
-func eventCounts(events []timeline.Event, index map[string]int, n int) []int {
+// eventCounts is how many of events each of n timelines holds, by its index in timelineIndex; a
+// timeline with none counts 0.
+func eventCounts(events []timeline.Event, timelineIndex map[string]int, n int) []int {
 	counts := make([]int, n)
 	for _, e := range events {
-		counts[index[e.TimelineID]]++
+		counts[timelineIndex[e.TimelineID]]++
 	}
 
 	return counts
@@ -77,14 +77,14 @@ func (m Model) legend() string {
 	counts := make([]string, n)
 	widest := 0
 	for i := range n {
-		counts[i] = strconv.Itoa(m.counts[i])
+		counts[i] = strconv.Itoa(m.eventCounts[i])
 		widest = max(widest, lipgloss.Width(m.shortNames[i]))
 	}
 
-	for w := widest; w >= min(widest, minLegendName); w-- {
+	for nameWidth := widest; nameWidth >= min(widest, minLegendName); nameWidth-- {
 		names := make([]string, n)
 		for i, name := range m.shortNames {
-			names[i] = ansi.Truncate(name, w, "…")
+			names[i] = ansi.Truncate(name, nameWidth, "…")
 		}
 		if line := m.legendLine(names, counts); lipgloss.Width(line) <= m.width {
 			return line
