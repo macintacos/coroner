@@ -74,14 +74,12 @@ func NewPicker(opts PickOptions) Picker {
 	}
 
 	l := list.New(items, pickerDelegate{widths: measureColumns(columns), selected: newStyles().selected}, 0, 0)
-	l.Title = "Timelines"
-	l.SetStatusBarItemName("timeline", "timelines")
+	l.SetShowTitle(false)
+	l.SetShowStatusBar(false)
+	l.SetShowPagination(false)
 	l.Styles = listStyles()
 	l.Help.Styles = helpStyles()
 	l.FilterInput.SetStyles(promptStyles())
-	// list.New copied the dots from its default styles.
-	l.Paginator.ActiveDot = l.Styles.ActivePaginationDot.String()
-	l.Paginator.InactiveDot = l.Styles.InactivePaginationDot.String()
 	// bubbles v2.2.1's default Quit is bound to v.
 	l.KeyMap.Quit = key.NewBinding(key.WithKeys("q", "esc"), key.WithHelp("q", "quit"))
 	use := key.NewBinding(key.WithKeys("enter"), key.WithHelp("enter", "use"))
@@ -131,9 +129,9 @@ func (p Picker) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	return p, cmd
 }
 
-// View draws the notice, then the list.
+// View draws the notice, the header, the status line, then the list.
 func (p Picker) View() tea.View {
-	content := p.list.View()
+	content := indent + "Timelines\n" + p.statusView() + "\n" + p.list.View()
 	if notice := p.noticeView(); notice != "" {
 		content = notice + "\n" + content
 	}
@@ -145,11 +143,32 @@ func (p Picker) View() tea.View {
 
 func (p Picker) resize(width, height int) Picker {
 	p.list.SetWidth(width)
+	height -= pickerHeaderHeight
 	if notice := p.noticeView(); notice != "" {
 		height -= lipgloss.Height(notice)
 	}
 	p.list.SetHeight(max(height, 1))
 	return p
+}
+
+// pickerHeaderHeight is the lines View draws above the list: the header and the status line.
+const pickerHeaderHeight = 2
+
+// statusView is the status line: the cursor's position among the rows shown, and the filter they
+// match, cut to the window.
+func (p Picker) statusView() string {
+	shown := len(p.list.VisibleItems())
+	filter := p.list.FilterValue()
+	status := fmt.Sprintf("%d of %d", p.list.Index()+1, shown)
+	switch {
+	case p.list.FilterState() == list.Unfiltered:
+	case shown == 0:
+		status = "nothing matches “" + oneLine(filter) + "”"
+	default:
+		status += " matching “" + oneLine(filter) + "”"
+	}
+
+	return ansi.Truncate(indent+status, p.list.Width(), "…")
 }
 
 // noticeView is the notice, wrapped to the window; "" when there is none.
@@ -184,10 +203,24 @@ func pickerFields(row TimelineRow, loc *time.Location) pickerColumns {
 		c.refs = oneLine(strings.Join(t.Refs, ", "))
 	}
 	if row.Last != nil {
-		c.last = "last " + timetext.Read(*row.Last, loc).Day + " " + strings.TrimSpace(eventTime(*row.Last, loc))
+		c.last = "last " + lastTime(*row.Last, loc)
 	}
 
 	return c
+}
+
+// lastTime reads e as the picker's last event: its date alone at day precision, ~ first when
+// approximate, else its date and time.
+func lastTime(e timeline.Event, loc *time.Location) string {
+	r := timetext.Read(e, loc)
+	if e.Precision != timeline.PrecisionDay {
+		return r.Day + " " + strings.TrimSpace(eventTime(e, loc))
+	}
+	if r.Approximate {
+		return "~" + r.Day
+	}
+
+	return r.Day
 }
 
 // pickerWidths are the picker's column widths.
@@ -238,21 +271,20 @@ func (d pickerDelegate) Render(w io.Writer, m list.Model, index int, item list.I
 	}
 
 	c := it.columns
-	name, title := pad(c.name, d.widths.name), ansi.Truncate(c.title, maxTitleWidth, "…")
+	name := pad(c.name, d.widths.name)
 	details := pad(c.events, d.widths.events) + "  " + pad(c.last, d.widths.last) + "  " + c.refs
 	fit := func(line string) string { return ansi.Truncate(line, m.Width(), "…") }
 	if index == m.Index() {
-		top, bottom := fit("› "+c.marker+"  "+name+"  "+title), fit("›      "+details)
+		top, bottom := fit("› "+c.marker+"  "+name+"  "+c.title), fit(indent+"     "+details)
 		_, _ = io.WriteString(w, d.selected.Render(top)+"\n"+d.selected.Render(bottom))
 		return
 	}
 
-	top, bottom := fit(indent+c.marker+"  "+name+"  "+title), fit(indent+"     "+details)
+	top, bottom := fit(indent+c.marker+"  "+name+"  "+c.title), fit(indent+"     "+details)
 	_, _ = io.WriteString(w, top+"\n"+bottom)
 }
 
-// listStyles are the list's styles: words in the default foreground, the page shown marked • and
-// the others ·.
+// listStyles are the list's styles: words in the default foreground.
 func listStyles() list.Styles {
 	plain := lipgloss.NewStyle()
 	return list.Styles{
@@ -260,16 +292,8 @@ func listStyles() list.Styles {
 		Title:                       plain,
 		Spinner:                     plain,
 		DefaultFilterCharacterMatch: plain.Underline(true),
-		StatusBar:                   plain.Padding(0, 0, 1, len(indent)),
-		StatusEmpty:                 plain,
-		StatusBarActiveFilter:       plain,
-		StatusBarFilterCount:        plain,
 		NoItems:                     plain,
-		PaginationStyle:             plain.PaddingLeft(len(indent)),
 		HelpStyle:                   plain.Padding(1, 0, 0, len(indent)),
-		ActivePaginationDot:         plain.SetString("•"),
-		InactivePaginationDot:       plain.SetString("·"),
-		ArabicPagination:            plain,
 		DividerDot:                  plain.SetString(" • "),
 	}
 }

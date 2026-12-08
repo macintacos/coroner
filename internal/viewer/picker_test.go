@@ -4,6 +4,7 @@ import (
 	"context"
 	"io"
 	"reflect"
+	"regexp"
 	"strings"
 	"time"
 
@@ -39,6 +40,12 @@ func pickerRows() []viewer.TimelineRow {
 			EventCount: 1, Last: &events[1],
 		},
 	}
+}
+
+// approximate returns a copy of e marked approximate.
+func approximate(e timeline.Event) *timeline.Event {
+	e.Approximate = true
+	return &e
 }
 
 func openPicker(notice string) tea.Model {
@@ -84,9 +91,12 @@ var _ = Describe("the timeline picker", func() {
 			viewer.PickerColumns{Marker: "*", Name: "db-2-disk-full", Events: "0 events", Last: "-", Title: "-", Refs: "-"}),
 		Entry("joins refs and counts events", pickerRows()[0],
 			viewer.PickerColumns{
-				Marker: " ", Name: "mongo-outage", Events: "5 events", Last: "last 2026-09-12 --:-- EDT", Title: "Primary election storm",
+				Marker: " ", Name: "mongo-outage", Events: "5 events", Last: "last 2026-09-12", Title: "Primary election storm",
 				Refs: "INC-4821, https://jira.example.com/browse/INC-4821",
 			}),
+		Entry("dates an approximate day-precision last event with ~",
+			viewer.TimelineRow{Timeline: timeline.Timeline{Name: "x"}, EventCount: 1, Last: approximate(fixture().Events[4])},
+			viewer.PickerColumns{Marker: " ", Name: "x", Events: "1 event", Last: "last ~2026-09-12", Title: "-", Refs: "-"}),
 		Entry("counts one event and marks an approximate last event", pickerRows()[2],
 			viewer.PickerColumns{
 				Marker: " ", Name: "checkout-rollback", Events: "1 event", Last: "last 2026-09-11 ~00:01 EDT", Title: "Checkout deploy rolled back",
@@ -127,7 +137,7 @@ var _ = Describe("the timeline picker", func() {
 		s := screen(m)
 		Expect(s).To(ContainSubstring("payments-api-latency-regression-after-connection-pool-resize-eu1  Pool"))
 		for _, field := range []string{
-			"Primary election storm", "5 events", "last 2026-09-12 --:-- EDT", "INC-4821",
+			"Primary election storm", "5 events", "last 2026-09-12", "INC-4821",
 			"Checkout deploy rolled back", "1 event", "last 2026-09-11 ~00:01 EDT", "INC-4830",
 			"2 events", "last 2026-09-11 00:10–00:40 EDT", "INC-4840",
 		} {
@@ -151,11 +161,41 @@ var _ = Describe("the timeline picker", func() {
 		Expect(column("0 events")).To(Equal(column("db-2-disk-full") + 2))
 	})
 
-	It("marks the page shown with • and the others with ·", func() {
+	It("counts the cursor's position in place of page dots", func() {
 		m, _ := viewer.NewPicker(viewer.PickOptions{Rows: pickerRows(), Location: newYork()}).
 			Update(tea.WindowSizeMsg{Width: 80, Height: 10})
 
-		Expect(screen(m)).To(ContainSubstring("•·"))
+		Expect(screen(m)).To(ContainSubstring("2 of 3"))
+	})
+
+	It("says how many rows match a filter", func() {
+		// Typing filters through a command; enter on a filter matching nothing drops it.
+		typeFilter := func(text string) tea.Model {
+			m, cmd := press(openPicker(""), "/")
+			m, _ = drainMsgs(m, cmd)
+			for _, r := range text {
+				m, cmd = m.Update(tea.KeyPressMsg{Code: r, Text: string(r)})
+			}
+			m, _ = drainMsgs(m, cmd)
+			return m
+		}
+
+		applied, _ := press(typeFilter("election"), "enter")
+		Expect(screen(applied)).To(ContainSubstring("1 of 1 matching “election”"))
+		Expect(screen(typeFilter("zzz"))).To(ContainSubstring("nothing matches “zzz”"))
+	})
+
+	It("cuts a title only at the window's edge", func() {
+		title := strings.Repeat("t", 60)
+		row := viewer.TimelineRow{Timeline: timeline.Timeline{Name: "x", Title: title}}
+		m, _ := viewer.NewPicker(viewer.PickOptions{Rows: []viewer.TimelineRow{row}, Location: newYork()}).
+			Update(tea.WindowSizeMsg{Width: 120, Height: 20})
+
+		Expect(screen(m)).To(ContainSubstring(title))
+	})
+
+	It("marks the cursor row with › on its first line only", func() {
+		Expect(regexp.MustCompile(`(?m)^›`).FindAllString(screen(openPicker("")), -1)).To(HaveLen(1))
 	})
 
 	It("opens with the cursor on the current timeline", func() {

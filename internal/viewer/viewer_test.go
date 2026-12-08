@@ -671,6 +671,10 @@ var _ = Describe("the viewer", func() {
 				Expect(err).NotTo(HaveOccurred())
 				Expect(got).To(ContainSubstring("── " + day.Format("Mon 2006-01-02")))
 				Expect(got).To(MatchRegexp(regexp.QuoteMeta(cmp.Or(r.Start.Clock, "all day")) + ` +(↦\S+ )?` + e.Text + ` `))
+				if e.Precision == timeline.PrecisionDay {
+					Expect(last).To(Equal("last " + r.Day))
+					continue
+				}
 				Expect(last).To(HavePrefix("last " + r.Day + " "))
 				Expect(last).To(ContainSubstring(cmp.Or(r.Start.Clock, "--:--") + " " + r.Start.Offset))
 				if r.End != nil {

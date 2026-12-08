@@ -19,9 +19,8 @@ const (
 	quietGap = 10 * time.Minute
 	// loudGap is the shortest silence the viewer calls loud: a rule in the list, labelled with its
 	// length in the strip.
-	loudGap       = 20 * time.Minute
-	maxTitleWidth = 32
-	indent        = "  "
+	loudGap = 20 * time.Minute
+	indent  = "  "
 )
 
 type styles struct {
