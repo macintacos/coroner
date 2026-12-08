@@ -66,6 +66,8 @@ The conventions are in `patterns.md` § [Screen](patterns.md#screen) and §
   row keeps EXC-2546's bracket and `▲` label.
 - **When:** two timelines always get lanes wherever the strip shows: at 24 rows the list
   keeps 15, so `strip-overlay.golden` draws two lanes.
+- **Shown alone:** lanes follow `Match.Timelines` as the rows do, and lane mode stays on
+  while several are open, so `1` keeps the cursor's column and day row on the lane axis.
 - **Day precision:** a day-precision event marks its lane at the axis's column for it.
 - **One axis, no label room:** the lane axis reserves no room for silence labels, since
   lanes draw none; on inc-7314-all at 120 columns the single row's reservation would take

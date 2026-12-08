@@ -357,6 +357,7 @@ are open, the count row gives way to a lane per timeline, starting with its `▍
 name. `•` marks a column holding its events and `━` runs across an interval; `│` marks the
 cursor's column in each lane with nothing there. Lanes draw no silence lengths: a blank
 stretch in a lane is that timeline's quiet. Otherwise the timelines share the single row.
+With one timeline shown alone (`1`–`9`), the strip keeps only its lane.
 
 ```text
                        Nov 10 Nov 13 Nov 18                       Nov 20  Nov 23
@@ -367,7 +368,7 @@ stretch in a lane is that timeline's quiet. Otherwise the timelines share the si
 ▍customer-impact                •            • •━━━━•••     •         •      •
                                                  ╰────▲ Thu 20:18:30 checkout#22
 
-enter expand • = unfold • s/t/f filter • / search • @ jump • ? keys • q quit
+enter expand • 1–5 solo • = unfold • s/t/f filter • / search • ? keys • q quit
 ```
 
 Under a filter the strip shows the matching events. An event recorded to the day takes the

@@ -181,7 +181,8 @@ view were picked.
   lane per timeline takes the count row's place, headed by its `▍` and short name cut to
   that column. `•` marks a column holding its events and `━` runs across an interval, in
   the timeline's colour; `│` marks the cursor's column in a lane with no mark there. With
-  no count row there are no silence labels.
+  no count row there are no silence labels. A timeline shown alone keeps only its own
+  lane.
 - The lanes share one axis, which spaces events by the time between their starts and
   reserves no label room, so time one timeline's interval covers still shows another's
   quiet.

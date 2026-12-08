@@ -693,6 +693,23 @@ var _ = Describe("The time strip", func() {
 			Expect(countLine(narrow)).To(MatchRegexp(`[▁▂▃▄▅▆▇█]`))
 		})
 
+		It("shows only its own lane for a timeline shown alone", func() {
+			m := openAll(120, 30)
+			days := marker(m) - len(shorts) - 1
+
+			all := l.next
+			l.next = alone(all, all.Timelines[0].ID)
+			m, cmd := press(m, "1")
+			m = settle(m, cmd)
+			Expect(laneLines(m)).To(Equal([]string{laneLine(m, "checkout")}))
+			Expect(marker(m) - 2).To(Equal(days + len(shorts) - 1))
+
+			l.next = all
+			m, cmd = press(m, "0")
+			m = settle(m, cmd)
+			Expect(laneLines(m)).To(HaveLen(len(shorts)))
+		})
+
 		It("draws lanes on the INC-7314 overlay at 80×30", func() {
 			matchGolden("strip-lanes", screen(jump(openAll(80, 30), "Nov 19 20:18")))
 		})

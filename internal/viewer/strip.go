@@ -264,28 +264,41 @@ func (m Model) stripShows() bool {
 	return !m.stripHidden && m.height >= stripMinHeight && m.strip != nil && len(m.strip.cols) > 0
 }
 
-// lanesFit says whether the strip gives each timeline a lane: 2 to maxLanes timelines, the list
-// keeping minLaneListRows rows under them, and the axis 2 columns beside the lanes' heads.
-// It measures the footer at rest, so a passing status message never switches the mode.
+// lanesFit says whether the strip gives each shown timeline a lane: several timelines open, at
+// most maxLanes shown, the list keeping minLaneListRows rows under them, and the axis 2 columns
+// beside the lanes' heads. It measures the footer at rest, so a passing status message never
+// switches the mode.
 func (m Model) lanesFit() bool {
-	n := len(m.snapshot.Timelines)
+	n := m.shownCount()
 	rest := m
 	rest.status = statusMessage{}
 
-	return n >= 2 && n <= maxLanes && rest.listRows(n+2) >= minLaneListRows && m.width-m.columns.timelineCells() >= 2
+	return len(m.snapshot.Timelines) >= 2 && n <= maxLanes && rest.listRows(n+2) >= minLaneListRows && m.width-m.columns.timelineCells() >= 2
 }
 
-// stripHeight is the lines the strip takes in the window as it is: a line per lane and two while
-// lanes fit, else stripRows.
+// shownCount is how many of the snapshot's timelines are shown.
+func (m Model) shownCount() int {
+	n := 0
+	for i := range m.snapshot.Timelines {
+		if m.shown(i) {
+			n++
+		}
+	}
+
+	return n
+}
+
+// stripHeight is the lines the strip takes in the window as it is: a line per shown timeline's
+// lane and two while lanes fit, else stripRows.
 func (m Model) stripHeight() int {
 	if m.lanesFit() {
-		return len(m.snapshot.Timelines) + 2
+		return m.shownCount() + 2
 	}
 
 	return stripRows
 }
 
-// stripView is the strip's rows: the days; the counts, or a lane per timeline after a gutter
+// stripView is the strip's rows: the days; the counts, or a lane per shown timeline after a gutter
 // as wide as the lanes' heads; and the bracket under the events on screen with ▲ under the cursor
 // and its label.
 func (m Model) stripView() string {
@@ -296,7 +309,9 @@ func (m Model) stripView() string {
 	gutter := strings.Repeat(" ", m.columns.timelineCells())
 	rows := []string{m.fit(strings.TrimRight(gutter+m.strip.days, " "))}
 	for i := range m.strip.lanes {
-		rows = append(rows, m.laneRow(i))
+		if m.shown(i) {
+			rows = append(rows, m.laneRow(i))
+		}
 	}
 
 	return strings.Join(append(rows, gutter+m.markerRow()), "\n")
