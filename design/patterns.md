@@ -122,7 +122,8 @@ view were picked.
 - The key bar's source, tag and text filter keys share one `s/t/f filter` hint. From a
   submitted search until esc or a blank search clears it, `n/N match` stands in for
   `/ search`. After `@ jump` the bar shows `l link`, or `bksp back` in its place while
-  there is a way back; at 80 columns there is room for only one.
+  there is a way back; at 80 columns there is room for only one. `i overview` shows before
+  `? keys` only where the whole bar fits with it.
 - The time zone shows once, in the header.
 - The screen works down to 60×20, where the list keeps at least 12 rows.
 
@@ -189,13 +190,13 @@ view were picked.
 
 - `i` replaces the list with the overview, under the header: `Overview`, a blank line,
   then a block per timeline: its short name and title, its refs packed at the detail's
-  indent with ` · `, and its timeline-wide annotations drawn as in the detail, attachments
-  as `▣ name · size` lines.
+  indent with ` · `, and its annotations on the whole timeline drawn as in the detail,
+  attachments as `▣ name · size` lines.
 - Then `Tags`, each as `tag n`, `cause:` and `phase:` first, and `Sources`, each as
-  `source n` by name, packed with two spaces and counted over every event.
+  `source n` by name, packed with two spaces and counted over every event. With none,
+  `No tags.` or `No sources.` sits under the heading.
 - No colour or bold beyond what the detail's annotations use.
 - `↑`/`↓`, `pgup`/`pgdn` and `g`/`G` scroll it; `esc` or `i` closes it and `q` quits.
-- The key bar shows `i overview` before `? keys` only where the whole bar fits with it.
 
 ### Gaps
 

@@ -16,8 +16,9 @@ import (
 // expandedIndent is where an expanded event's detail starts.
 const expandedIndent = indent + "  "
 
-// detailCache holds the wrapped lines of expanded events and of their annotations at one window
-// width, by event or annotation id.
+// detailCache holds the wrapped lines of expanded events and of their annotations, and of the
+// annotations on the whole timeline the overview shows, at one window width, by event or annotation
+// id.
 type detailCache struct {
 	width int
 	lines map[string][]string
@@ -43,14 +44,21 @@ func (c *detailCache) of(id string, build func() []string) []string {
 // each annotation with its attachments, then e's own attachments.
 func (m Model) detailLines(e timeline.Event) []string {
 	lines := m.details.of(e.ID, func() []string { return m.eventBlock(e) })
-	for _, a := range m.annotations[e.ID] {
-		lines = append(lines, m.details.of(a.ID, func() []string { return m.annotationBlock(a) })...)
-		lines = append(lines, m.attachmentLines(m.attachments[a.ID], m.annotationPrefix(a))...)
-	}
-
+	lines = append(lines, m.annotationLines(m.annotations[e.ID])...)
 	lines = append(lines, m.attachmentLines(m.attachments[e.ID], expandedIndent)...)
 	if m.search.matched[e.ID] {
 		return m.marked(lines)
+	}
+
+	return lines
+}
+
+// annotationLines are each of annotations' cached block followed by its attachments.
+func (m Model) annotationLines(annotations []timeline.Annotation) []string {
+	var lines []string
+	for _, a := range annotations {
+		lines = append(lines, m.details.of(a.ID, func() []string { return m.annotationBlock(a) })...)
+		lines = append(lines, m.attachmentLines(m.attachments[a.ID], m.annotationPrefix(a))...)
 	}
 
 	return lines

@@ -63,6 +63,11 @@ func statusLine(m tea.Model) string {
 	return shown[len(shown)-2]
 }
 
+func keyBar(m tea.Model) string {
+	shown := lines(m)
+	return strings.TrimRight(shown[len(shown)-1], " ")
+}
+
 // expand22 is m after jumping with @ to checkout #22, at Nov 19 20:18, and expanding it.
 func expand22(m tea.Model) tea.Model {
 	m, _ = press(m, "@")
@@ -241,10 +246,6 @@ var _ = Describe("links between events", func() {
 	})
 
 	It("offers l in the key bar, and backspace in its place while there is a way back", func() {
-		keyBar := func(m tea.Model) string {
-			shown := lines(m)
-			return strings.TrimRight(shown[len(shown)-1], " ")
-		}
 		m := expand22(open(demoOverlay("inc-7314-checkout", "inc-7314-ledger-db"), viewer.Match{}, l))
 		Expect(keyBar(m)).To(Equal("enter expand • s/t/f filter • / search • @ jump • l link • ? keys • q quit"))
 

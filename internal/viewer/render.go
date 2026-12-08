@@ -97,7 +97,7 @@ func (m Model) emptyLines() []string {
 
 	return []string{
 		indent + "No events yet. Add one with:",
-		expandedIndent + "coroner event add -t " + shellQuote(m.snapshot.Timelines[0].Name) + " '<text>'",
+		m.fit(expandedIndent + "coroner event add -t " + shellQuote(m.snapshot.Timelines[0].Name) + " '<text>'"),
 	}
 }
 

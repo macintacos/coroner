@@ -4,12 +4,14 @@ import (
 	"maps"
 	"slices"
 	"strconv"
+	"strings"
 
 	"charm.land/lipgloss/v2"
+	"github.com/charmbracelet/x/ansi"
 )
 
-// overviewLines are what i shows: each timeline with its title, refs and timeline-wide
-// annotations, then the tags and the sources of every event with their counts.
+// overviewLines are what i shows: each timeline with its title, refs and annotations on the whole
+// timeline, then the tags and the sources of every event with their counts.
 func (m Model) overviewLines() []string {
 	lines := []string{"Overview", ""}
 	for i := range m.snapshot.Timelines {
@@ -17,27 +19,31 @@ func (m Model) overviewLines() []string {
 		lines = append(lines, "")
 	}
 
-	var tags, sources []string
-	for _, e := range m.snapshot.measured() {
-		tags = append(tags, e.Tags...)
+	tags, sources := map[string]int{}, map[string]int{}
+	for _, e := range m.snapshot.allEvents() {
+		for _, t := range e.Tags {
+			tags[t]++
+		}
 		if e.Source != nil {
-			sources = append(sources, *e.Source)
+			sources[*e.Source]++
 		}
 	}
-	lines = append(lines, m.countsBlock("Tags", tagItems(slices.Sorted(maps.Keys(counted(tags)))), counted(tags))...)
+	lines = append(lines, m.countsBlock("Tags", "No tags.", tagItems(slices.Sorted(maps.Keys(tags))), tags)...)
 	lines = append(lines, "")
 
-	return append(lines, m.countsBlock("Sources", slices.Sorted(maps.Keys(counted(sources))), counted(sources))...)
+	return append(lines, m.countsBlock("Sources", "No sources.", slices.Sorted(maps.Keys(sources)), sources)...)
 }
 
-// timelineBlock is timeline i's short name and title, its refs, then its timeline-wide annotations
-// as the detail shows annotations.
+// timelineBlock is timeline i's short name and title, its refs, then its annotations on the whole
+// timeline as the detail shows annotations.
 func (m Model) timelineBlock(i int) []string {
 	t := m.snapshot.Timelines[i]
-	name := indent + m.shortNames[i] + "  "
-	lines := m.wrapped(name, oneLine(t.Title), lipgloss.NewStyle())
-	for j := 1; j < len(lines); j++ {
-		lines[j] = expandedIndent + lines[j][len(name):]
+	head := indent + m.shortNames[i] + "  "
+	title := oneLine(t.Title)
+	first, _, _ := strings.Cut(ansi.Wrap(title, max(m.width-lipgloss.Width(head), 1), ""), "\n")
+	lines := []string{head + first}
+	if rest := strings.TrimSpace(strings.TrimPrefix(title, first)); rest != "" {
+		lines = append(lines, m.wrapped(expandedIndent, rest, lipgloss.NewStyle())...)
 	}
 
 	refs := make([]string, len(t.Refs))
@@ -46,29 +52,19 @@ func (m Model) timelineBlock(i int) []string {
 	}
 	lines = append(lines, m.packed(refs, " · ")...)
 
-	for _, a := range m.timelineAnnotations[t.ID] {
-		lines = append(lines, m.details.of(a.ID, func() []string { return m.annotationBlock(a) })...)
-		lines = append(lines, m.attachmentLines(m.attachments[a.ID], m.annotationPrefix(a))...)
-	}
-
-	return lines
+	return append(lines, m.annotationLines(m.timelineAnnotations[t.ID])...)
 }
 
-// countsBlock is heading, then each of names with its count, packed two spaces apart.
-func (m Model) countsBlock(heading string, names []string, counts map[string]int) []string {
+// countsBlock is heading, then each of names with its count, packed two spaces apart, or empty
+// when there are no names.
+func (m Model) countsBlock(heading, empty string, names []string, counts map[string]int) []string {
+	if len(names) == 0 {
+		return []string{indent + heading, expandedIndent + empty}
+	}
 	items := make([]string, len(names))
 	for i, n := range names {
 		items[i] = n + " " + strconv.Itoa(counts[n])
 	}
 
 	return append([]string{indent + heading}, m.packed(items, "  ")...)
-}
-
-func counted(names []string) map[string]int {
-	counts := map[string]int{}
-	for _, n := range names {
-		counts[n]++
-	}
-
-	return counts
 }

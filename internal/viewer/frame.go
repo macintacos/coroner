@@ -14,56 +14,66 @@ import (
 	"github.com/macintacos/coroner/internal/timetext"
 )
 
-// header names the timeline, by its name and title cut to keep the zone, or an overlay, by its name
-// or its timelines' count, and the zone times show in; then counts the events the filter keeps,
-// and gives the span, the refs and the timeline-wide annotations.
+// header is the name line over the facts line.
 func (m Model) header() string {
+	return m.fit(m.nameLine()) + "\n" + m.fit(strings.Join(m.facts(), " · "))
+}
+
+// nameLine is the timeline's name and title, cut to keep the zone, or the overlay's name or
+// timeline count, then the zone.
+func (m Model) nameLine() string {
+	const gap = "  "
 	timelines := m.snapshot.Timelines
 	right := "times in " + m.opts.ZoneLabel
 	left := cmp.Or(m.opts.Overlay, count(len(timelines), "timeline"))
 	if len(timelines) == 1 {
 		left = timelines[0].Name
-		if room := m.width - lipgloss.Width(left) - lipgloss.Width(right) - 4; timelines[0].Title != "" && room > 0 {
-			left += "  " + ansi.Truncate(oneLine(timelines[0].Title), room, "…")
+		room := m.width - lipgloss.Width(left+gap+gap+right)
+		if timelines[0].Title != "" && room > 0 {
+			left += gap + ansi.Truncate(oneLine(timelines[0].Title), room, "…")
 		}
 	}
-	space := max(m.width-lipgloss.Width(left)-lipgloss.Width(right), 1)
 
-	segments := []string{m.summary()}
-	if span := m.span(); span != "" {
-		segments = append(segments, span)
-	}
-	segments = append(segments, m.refs()...)
+	return left + strings.Repeat(" ", max(m.width-lipgloss.Width(left)-lipgloss.Width(right), 1)) + right
+}
+
+// facts are the event count and filter, the span, the refs and the annotations on the whole
+// timeline.
+func (m Model) facts() []string {
+	facts := append([]string{m.summary()}, m.span()...)
+	facts = append(facts, m.refItems()...)
+
 	n := 0
 	for _, as := range m.timelineAnnotations {
 		n += len(as)
 	}
 	if n > 0 {
-		segments = append(segments, count(n, "timeline annotation")+" (i)")
+		facts = append(facts, count(n, "timeline annotation")+" (i)")
 	}
 
-	return m.fit(left+strings.Repeat(" ", space)+right) + "\n" + m.fit(strings.Join(segments, " · "))
+	return facts
 }
 
-// span is the first and last day the event list files events under, whatever the filter keeps.
-func (m Model) span() string {
-	events := m.snapshot.measured()
+// span is the first and last day the event list files events under, whatever the filter keeps;
+// empty with no events.
+func (m Model) span() []string {
+	events := m.snapshot.allEvents()
 	if len(events) == 0 {
-		return ""
+		return nil
 	}
 	day := func(e timeline.Event) string {
 		return date(timetext.Read(e, m.opts.Location).Day).Format("Mon Jan 2")
 	}
 	first, last := day(events[0]), day(events[len(events)-1])
 	if first == last {
-		return first
+		return []string{first}
 	}
 
-	return first + " → " + last
+	return []string{first + " → " + last}
 }
 
-// refs are the timelines' first two distinct refs, then how many more there are.
-func (m Model) refs() []string {
+// refItems are the timelines' first two distinct refs, then how many more there are.
+func (m Model) refItems() []string {
 	var refs []string
 	for _, t := range m.snapshot.Timelines {
 		for _, r := range t.Refs {
@@ -72,6 +82,7 @@ func (m Model) refs() []string {
 			}
 		}
 	}
+
 	shown := make([]string, 0, 3)
 	for _, r := range refs[:min(2, len(refs))] {
 		shown = append(shown, oneLine(r))
@@ -89,11 +100,6 @@ func count(n int, noun string) string {
 
 // summary counts the events and says what the filter keeps.
 func (m Model) summary() string {
-	count := strconv.Itoa(len(m.snapshot.Events)) + " events"
-	if len(m.snapshot.Events) == 1 {
-		count = "1 event"
-	}
-
 	var kept []string
 	if len(m.match.Sources) > 0 {
 		kept = append(kept, "from "+strings.Join(m.match.Sources, " or "))
@@ -105,7 +111,7 @@ func (m Model) summary() string {
 		kept = append(kept, fmt.Sprintf("containing %q", m.match.Contains))
 	}
 
-	return strings.TrimSpace(count + " " + strings.Join(kept, ", "))
+	return strings.TrimSpace(count(len(m.snapshot.Events), "event") + " " + strings.Join(kept, ", "))
 }
 
 // footer is the open prompt or the newest message, wrapped so a hint is never cut, then the short
@@ -124,12 +130,13 @@ func (m Model) footer() string {
 	keys.link.SetEnabled(len(m.back) == 0)
 	keys.back.SetEnabled(len(m.back) > 0)
 
-	// i shows only where it pushes no other key off the bar.
 	bar := keyMap.ShortHelp
 	if m.search.query != "" {
 		bar = keyMap.SearchHelp
 	}
 	h := m.help
+	h.SetWidth(0)
+	// i shows only where it pushes no other key off the bar.
 	keys.overview.SetEnabled(lipgloss.Width(h.ShortHelpView(bar(keys))) <= m.width)
 	h.SetWidth(m.width)
 

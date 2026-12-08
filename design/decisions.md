@@ -80,8 +80,8 @@ Open items first, then the log, newest first.
 
 Settled while building the viewer's overview and header
 ([EXC-2556](https://linear.app/macintacos/issue/EXC-2556/show-a-timelines-overview-and-refs)).
-The conventions are in [`patterns.md`](patterns.md#screen) and
-[`patterns.md`](patterns.md#overview).
+The conventions are in `patterns.md` § [Screen](patterns.md#screen) and §
+[Overview](patterns.md#overview).
 
 - **Header line 1:** one timeline reads its name, its title cut with `…`, and
   `times in <zone>`; several read the overlay's name, or `<n> timelines`, and the zone.
@@ -98,8 +98,8 @@ The conventions are in [`patterns.md`](patterns.md#screen) and
   the mockup does. Chosen over leaving the key to the bar, which has no room for it at 80
   columns. The line is cut from the right, so at 80 columns a long line can lose it.
 - **Overview content and order:** `Overview`, then each timeline's short name and title,
-  its refs and its timeline-wide annotations drawn as in the detail, then `Tags`, then
-  `Sources`. Chosen to read top-down from what the incident is to what it touched. It
+  its refs and its annotations on the whole timeline drawn as in the detail, then `Tags`,
+  then `Sources`. Chosen to read top-down from what the incident is to what it touched. It
   scrolls in its own viewport, chosen over swapping the list's lines, which the cursor
   reads.
 - **Counts:** tags and sources counted over every event, tags `cause:` and `phase:` first,

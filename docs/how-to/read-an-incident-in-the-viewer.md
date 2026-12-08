@@ -120,7 +120,7 @@ title is cut with `…` so the zone always shows. The second line holds, joined 
 - the days the timeline spans, as `Thu Sep 10 → Sat Sep 12`, counted over every event
   whatever the filter keeps;
 - the first two refs of the timelines on screen, then how many more, as `+2 refs`;
-- how many annotations sit on the timeline itself rather than an event, as
+- how many annotations sit on the whole timeline rather than an event, as
   `1 timeline annotation (i)`, where `(i)` names the key that shows them
   ([Read the overview](#read-the-overview)).
 
@@ -284,14 +284,14 @@ file, and [`coroner attachment export`](../reference/cli/coroner_attachment_expo
 copies it out.
 
 When an expanded event is taller than the screen, `↑` and `↓` scroll it a line at a time
-before moving to the next event. Annotations on the timeline itself show in the overview
+before moving to the next event. Annotations on the whole timeline show in the overview
 ([Read the overview](#read-the-overview)).
 
 ## Read the overview
 
 `i` opens the overview of the timelines on screen: each timeline's short name and title,
-its refs, and its timeline-wide annotations, shown as an expanded event's are; then
-`Tags`, each tag with how many events carry it, `cause:` and `phase:` first; then
+its refs, and its annotations on the whole timeline, shown as an expanded event's are;
+then `Tags`, each tag with how many events carry it, `cause:` and `phase:` first; then
 `Sources`, each source with its event count, by name. The counts cover every event,
 whatever the filter keeps. The header's `(i)` points here. The top of
 `inc-7314-checkout`'s overview:
@@ -310,8 +310,7 @@ Overview
 
 `↑`/`↓`, `pgup`/`pgdn` and `g`/`G` scroll it, `esc` or `i` closes it, and `q` quits from
 it. The key bar shows `i overview` only where the window is wide enough for it beside
-every other hint: from 87 columns, or 88 while a search is open, and 3 more while
-`bksp back` shows.
+every other hint; `?` always lists it.
 
 ## Follow a link
 
@@ -488,7 +487,7 @@ lists it.
 | `@`            | Jump to a time.                                                      |
 | `l`            | Follow the cursor event's link; asks which when there are several.   |
 | `backspace`    | Go back to where `l` left.                                           |
-| `i`            | Show the overview; `i` or `esc` closes it.                           |
+| `i`            | Show the overview; `i` or `esc` closes it, and `q` quits from it.    |
 | `b`            | Show or hide the time strip.                                         |
 | `r`            | Refresh.                                                             |
 | `?`            | Show every key; `?` or `esc` closes the list, and `q` quits from it. |

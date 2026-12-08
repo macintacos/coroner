@@ -24,6 +24,15 @@ import (
 // reportCellSize is the XTWINOPS operation asking the terminal for its cell size in pixels.
 const reportCellSize = 16
 
+// screen is what shows between the header and the footer.
+type screen int
+
+const (
+	listScreen screen = iota
+	keysScreen
+	overviewScreen
+)
+
 type prompt int
 
 const (
@@ -130,16 +139,16 @@ type Model struct {
 	// strip is the time strip for the snapshot at the window's width, rebuilt only when either changes.
 	strip *strip
 	// details holds expanded events' and their annotations' wrapped lines at the window's width;
-	// Model copies share it and bodyLines fills it, so render replaces it on a new width and show
+	// Model copies share it, and bodyLines and overviewLines fill it, so render replaces it on a new width and show
 	// drops it with the snapshot.
-	details       *detailCache
-	stripHidden   bool
-	search        search
-	cursor        int
-	prompt        prompt
-	input         textinput.Model
-	showHelp      bool
-	showOverview  bool
+	details     *detailCache
+	stripHidden bool
+	search      search
+	cursor      int
+	prompt      prompt
+	input       textinput.Model
+	screen      screen
+	// overview holds the overview's lines, rebuilt by render only while it shows.
 	overview      viewport.Model
 	status        statusMessage
 	keys          keyMap
@@ -222,10 +231,14 @@ func (m Model) keyPressed(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
 		return m, tea.Interrupt
 	case m.prompt != noPrompt:
 		return m.promptKey(msg)
-	case m.showHelp:
+	}
+
+	switch m.screen {
+	case keysScreen:
 		return m.helpKey(msg)
-	case m.showOverview:
+	case overviewScreen:
 		return m.overviewKey(msg)
+	case listScreen:
 	}
 
 	return m.listKey(msg)
@@ -236,7 +249,7 @@ func (m Model) helpKey(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
 	case key.Matches(msg, m.keys.quit):
 		return m, tea.Quit
 	case key.Matches(msg, m.keys.help, m.keys.cancel):
-		m.showHelp = false
+		m.screen = listScreen
 	}
 
 	return m, nil
@@ -247,7 +260,7 @@ func (m Model) overviewKey(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
 	case key.Matches(msg, m.keys.quit):
 		return m, tea.Quit
 	case key.Matches(msg, m.keys.overview, m.keys.cancel):
-		m.showOverview = false
+		m.screen = listScreen
 		return m, nil
 	case key.Matches(msg, m.keys.top):
 		m.overview.GotoTop()
@@ -294,10 +307,10 @@ func (m Model) listKey(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
 	case key.Matches(msg, m.keys.back):
 		return m.goBack(), nil
 	case key.Matches(msg, m.keys.help):
-		m.showHelp = true
+		m.screen = keysScreen
 		return m, nil
 	case key.Matches(msg, m.keys.overview):
-		m.showOverview = true
+		m.screen = overviewScreen
 		m.overview.GotoTop()
 		return m.render(), nil
 	case key.Matches(msg, m.keys.strip):
@@ -611,17 +624,18 @@ func (m Model) show(snapshot Snapshot, match Match) Model {
 }
 
 // render keeps the cursor on an event, rebuilds the event list's columns and lines, and rebuilds
-// the strip and the detail cache only when the snapshot or the width changed since they were built.
+// the strip and the detail cache only when the snapshot or the width changed since they were built,
+// and the overview's lines while it is open.
 func (m Model) render() Model {
 	m.cursor = max(min(m.cursor, len(m.snapshot.Events)-1), 0)
-	m.widths = m.measure(m.snapshot.measured())
+	m.widths = m.measure(m.snapshot.allEvents())
 	m.widths.timeline = timelineWidth(m.shortNames, m.width)
 	m.columns = m.widths.fit(m.width)
 	if m.details == nil || m.details.width != m.width {
 		m.details = newDetailCache(m.width)
 	}
 	m.lines, m.blocks = m.bodyLines()
-	if m.showOverview {
+	if m.screen == overviewScreen {
 		m.overview.SetContentLines(m.overviewLines())
 	}
 	if m.strip == nil || m.strip.width != m.width {
@@ -650,7 +664,7 @@ func (m Model) moveTo(i int) Model {
 
 // scroll sizes the event list to the window and scrolls it so the cursor event, the lines above
 // it and its detail show, or, for an event taller than the list, so the list shows nothing but its
-// lines.
+// lines; and sizes the overview to the same height.
 func (m Model) scroll() Model {
 	m.body.SetWidth(m.width)
 	m.body.SetHeight(m.bodyHeight())
@@ -778,14 +792,16 @@ func (m Model) gridFor(a timeline.Attachment, img graphics.Image) graphics.Grid 
 	return graphics.Fit(img, bounds, m.images.cell)
 }
 
-// View draws the header, the event list or the key help, the time strip when it shows, the message
-// line and the short help.
+// View draws the header, the event list, the key help or the overview, the time strip when it
+// shows, the message line and the short help.
 func (m Model) View() tea.View {
-	body := m.body.View()
-	switch {
-	case m.showHelp:
+	var body string
+	switch m.screen {
+	case listScreen:
+		body = m.body.View()
+	case keysScreen:
 		body = m.keyHelp()
-	case m.showOverview:
+	case overviewScreen:
 		body = m.overview.View()
 	}
 
