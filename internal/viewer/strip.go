@@ -266,7 +266,8 @@ func (m Model) stripShows() bool {
 
 // lanesFit says whether the strip gives each shown timeline a lane: several timelines open, at
 // most maxLanes shown, the list keeping minLaneListRows rows under them, and the axis 2 columns
-// beside the lanes' heads. It measures the footer at rest, so a passing status message never
+// beside the lanes' heads. Counting only the timelines shown means a timeline shown alone always
+// gets its lane. It measures the footer at rest, so a passing status message never
 // switches the mode.
 func (m Model) lanesFit() bool {
 	n := m.shownCount()

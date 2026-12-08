@@ -695,19 +695,39 @@ var _ = Describe("The time strip", func() {
 
 		It("shows only its own lane for a timeline shown alone", func() {
 			m := openAll(120, 30)
-			days := marker(m) - len(shorts) - 1
+			at := marker(m)
 
 			all := l.next
 			l.next = alone(all, all.Timelines[0].ID)
 			m, cmd := press(m, "1")
 			m = settle(m, cmd)
 			Expect(laneLines(m)).To(Equal([]string{laneLine(m, "checkout")}))
-			Expect(marker(m) - 2).To(Equal(days + len(shorts) - 1))
+			Expect(marker(m)).To(Equal(at))
+			Expect(lines(m)).To(HaveLen(30))
+			Expect(lines(m)[marker(m)-2]).To(ContainSubstring("Nov"))
 
 			l.next = all
 			m, cmd = press(m, "0")
 			m = settle(m, cmd)
 			Expect(laneLines(m)).To(HaveLen(len(shorts)))
+			Expect(marker(m)).To(Equal(at))
+		})
+
+		It("gives a timeline shown alone its lane where five do not fit", func() {
+			m := openAll(120, 26)
+			Expect(laneLines(m)).To(BeEmpty())
+
+			all := l.next
+			l.next = alone(all, all.Timelines[0].ID)
+			m, cmd := press(m, "1")
+			m = settle(m, cmd)
+			Expect(laneLines(m)).To(Equal([]string{laneLine(m, "checkout")}))
+
+			l.next = all
+			m, cmd = press(m, "0")
+			m = settle(m, cmd)
+			Expect(laneLines(m)).To(BeEmpty())
+			Expect(countLine(m)).To(MatchRegexp(`[▁▂▃▄▅▆▇█]`))
 		})
 
 		It("draws lanes on the INC-7314 overlay at 80×30", func() {

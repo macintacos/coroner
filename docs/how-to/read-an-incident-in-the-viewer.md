@@ -353,11 +353,12 @@ enter expand • s/t/f filter • / search • @ jump • l link • ? keys • 
   the rows do.
 
 With several timelines open, while the list keeps at least 15 rows and at most 8 timelines
-are open, the count row gives way to a lane per timeline, starting with its `▍` and short
-name. `•` marks a column holding its events and `━` runs across an interval; `│` marks the
-cursor's column in each lane with nothing there. Lanes draw no silence lengths: a blank
-stretch in a lane is that timeline's quiet. Otherwise the timelines share the single row.
-With one timeline shown alone (`1`–`9`), the strip keeps only its lane.
+are shown, the count row gives way to a lane per timeline shown, starting with its `▍` and
+short name. `•` marks a column holding its events and `━` runs across an interval; `│`
+marks the cursor's column in each lane with nothing there. Lanes draw no silence lengths:
+a blank stretch in a lane is that timeline's quiet. Otherwise the timelines share the
+single row. A timeline shown alone (`1`–`9`) always gets its own lane, since one lane
+takes no more lines than the single row.
 
 ```text
                        Nov 10 Nov 13 Nov 18                       Nov 20  Nov 23
