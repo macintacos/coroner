@@ -54,7 +54,9 @@ var _ = Describe("timelineLoader", func() {
 		load := timelinecmd.Loader(ctx, app.OpenStoreReadOnly, db, []string{timelineID})
 		snapshot, err := load(viewer.Match{})
 		Expect(err).NotTo(HaveOccurred())
-		return viewer.New(viewer.Options{Snapshot: snapshot, Load: load, Location: time.UTC, ZoneLabel: "UTC", Now: app.Now})
+		m, _ := viewer.New(viewer.Options{Snapshot: snapshot, Load: load, Location: time.UTC, ZoneLabel: "UTC", Now: app.Now}).
+			Update(tea.WindowSizeMsg{Width: 80, Height: 20})
+		return m
 	}
 
 	// submit opens the prompt key names, types text into it and applies what it loads.
@@ -175,7 +177,8 @@ var _ = Describe("timelineLoader", func() {
 		load := timelinecmd.Loader(ctx, app.OpenStoreReadOnly, db, []string{timelineID, created.ID})
 		snapshot, err := load(viewer.Match{})
 		Expect(err).NotTo(HaveOccurred())
-		m := tea.Model(viewer.New(viewer.Options{Snapshot: snapshot, Load: load, Location: time.UTC, ZoneLabel: "UTC", Now: app.Now}))
+		m, _ := viewer.New(viewer.Options{Snapshot: snapshot, Load: load, Location: time.UTC, ZoneLabel: "UTC", Now: app.Now}).
+			Update(tea.WindowSizeMsg{Width: 80, Height: 20})
 		overlayFlags := []string{"-t", "mongo-outage", "-t", "checkout-latency"}
 
 		Expect(snapshot.Timelines).To(HaveExactElements(HaveField("Name", "mongo-outage"), HaveField("Name", "checkout-latency")))
@@ -184,7 +187,7 @@ var _ = Describe("timelineLoader", func() {
 	})
 
 	It("shows a tag's grammar error with its suggestion, keeping the events it showed", func(ctx SpecContext) {
-		m, _ := open(ctx).Update(tea.WindowSizeMsg{Width: 400, Height: 24})
+		m, _ := open(ctx).Update(tea.WindowSizeMsg{Width: 400, Height: 20})
 		shown := shownSeqs(m)
 
 		m = submit(m, "t", "Election")

@@ -4,8 +4,8 @@ Keys
 
 ↑/k    up/scroll    enter expand          s filter by source    ?      keys     
 ↓/j    dn/scroll    @     jump to time    t filter by tag       esc    close    
-pgup   page up      r     refresh         / filter by text      q      quit     
-pgdn   page down                                                ctrl+c interrupt
+pgup   page up      b     strip           / filter by text      q      quit     
+pgdn   page down    r     refresh                               ctrl+c interrupt
 g/home first                                                                    
 G/end  last                                                                     
 

@@ -5,6 +5,7 @@ import "charm.land/bubbles/v2/key"
 type keyMap struct {
 	up, down, pageUp, pageDown, top, bottom key.Binding
 	expand, source, tag, contains, jump     key.Binding
+	strip                                   key.Binding
 	refresh, help, submit, cancel, quit     key.Binding
 	interrupt                               key.Binding
 }
@@ -22,6 +23,7 @@ func newKeyMap() keyMap {
 		tag:       key.NewBinding(key.WithKeys("t"), key.WithHelp("t", "tag")),
 		contains:  key.NewBinding(key.WithKeys("/"), key.WithHelp("/", "text")),
 		jump:      key.NewBinding(key.WithKeys("@"), key.WithHelp("@", "jump")),
+		strip:     key.NewBinding(key.WithKeys("b"), key.WithHelp("b", "strip")),
 		refresh:   key.NewBinding(key.WithKeys("r"), key.WithHelp("r", "refresh")),
 		help:      key.NewBinding(key.WithKeys("?"), key.WithHelp("?", "keys")),
 		submit:    key.NewBinding(key.WithKeys("enter")),
@@ -49,7 +51,7 @@ func (k keyMap) FullHelp() [][]key.Binding {
 
 	return [][]key.Binding{
 		{up, down, k.pageUp, k.pageDown, k.top, k.bottom},
-		{k.expand, jump, k.refresh},
+		{k.expand, jump, k.strip, k.refresh},
 		{source, tag, contains},
 		{k.help, k.cancel, k.quit, k.interrupt},
 	}

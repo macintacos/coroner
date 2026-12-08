@@ -61,5 +61,8 @@ func ColorProfile(term Terminal) colorprofile.Profile {
 	return colorProfile(term)
 }
 
+// StripOf is the strip m holds, for specs to tell a rebuilt one from a kept one.
+func StripOf(m Model) any { return m.strip }
+
 // ImageMsg is the message a read of an image attachment gives.
 type ImageMsg = imageMsg

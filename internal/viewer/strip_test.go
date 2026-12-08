@@ -1,0 +1,265 @@
+package viewer_test
+
+import (
+	"bytes"
+	"os"
+	"regexp"
+	"slices"
+	"strconv"
+	"strings"
+	"time"
+
+	tea "charm.land/bubbletea/v2"
+	"charm.land/lipgloss/v2"
+	. "github.com/onsi/ginkgo/v2"
+	. "github.com/onsi/gomega"
+
+	"github.com/macintacos/coroner/internal/export"
+	"github.com/macintacos/coroner/internal/timeline"
+	"github.com/macintacos/coroner/internal/viewer"
+)
+
+// demo is the inc-7314-checkout timeline of the INC-7314 demo dataset.
+func demo() viewer.Snapshot {
+	GinkgoHelper()
+	content, err := os.ReadFile("../../testdata/demo/inc-7314/inc-7314.jsonl")
+	Expect(err).NotTo(HaveOccurred())
+	records, _, err := export.Decode(bytes.NewReader(content))
+	Expect(err).NotTo(HaveOccurred())
+
+	var snapshot viewer.Snapshot
+	for _, r := range records {
+		if t, ok := r.(export.Timeline); ok && t.Name == "inc-7314-checkout" {
+			snapshot.Timelines = []timeline.Timeline{t.Domain()}
+		}
+	}
+	Expect(snapshot.Timelines).To(HaveLen(1))
+	for _, r := range records {
+		if e, ok := r.(export.Event); ok && e.TimelineID == snapshot.Timelines[0].ID {
+			snapshot.Events = append(snapshot.Events, e.Domain())
+		}
+	}
+	slices.SortFunc(snapshot.Events, timeline.CompareEvents)
+
+	return snapshot
+}
+
+func resize(m tea.Model, width, height int) tea.Model {
+	m, _ = m.Update(tea.WindowSizeMsg{Width: width, Height: height})
+	return m
+}
+
+func lines(m tea.Model) []string {
+	return strings.Split(screen(m), "\n")
+}
+
+// marker is the index of the strip's ▲ row in m's screen, or -1 when the strip is hidden.
+func marker(m tea.Model) int {
+	return slices.IndexFunc(lines(m), func(l string) bool { return strings.Contains(l, "▲") })
+}
+
+func markerColumn(m tea.Model) int {
+	before, _, _ := strings.Cut(lines(m)[marker(m)], "▲")
+	return lipgloss.Width(before)
+}
+
+// stripOf is the strip m holds.
+func stripOf(m tea.Model) any {
+	GinkgoHelper()
+	model, ok := m.(viewer.Model)
+	Expect(ok).To(BeTrue())
+	return viewer.StripOf(model)
+}
+
+// countRow is the strip's middle row: how many events fall in each column.
+func countRow(m tea.Model) string {
+	return lines(m)[marker(m)-1]
+}
+
+// bracketStart is the column the strip's ╰ sits in.
+func bracketStart(m tea.Model) int {
+	if before, _, found := strings.Cut(lines(m)[marker(m)], "╰"); found {
+		return lipgloss.Width(before)
+	}
+	return markerColumn(m)
+}
+
+func listRows(m tea.Model) int {
+	rows := len(lines(m)) - 2 - 2
+	if marker(m) >= 0 {
+		rows -= 3
+	}
+	return rows
+}
+
+// days is a timeline of three day-precision events on consecutive days.
+func days() viewer.Snapshot {
+	snapshot := fixture()
+	snapshot.Events = nil
+	for i := range 3 {
+		snapshot.Events = append(snapshot.Events, timeline.Event{
+			ID: "day-" + string(rune('a'+i)), Seq: int64(i + 1), OccurredAt: utc(14+i, 4, 0, 0), Precision: timeline.PrecisionDay, Text: "Day",
+		})
+	}
+	return snapshot
+}
+
+var _ = Describe("The time strip", func() {
+	var l *loader
+
+	BeforeEach(func() {
+		l = &loader{next: fixture()}
+	})
+
+	openDemo := func() tea.Model {
+		l.next = demo()
+		return resize(open(l.next, viewer.Match{}, l), 120, 36)
+	}
+
+	It("sits between the list and the status line at 80×24", func() {
+		m := resize(open(fixture(), viewer.Match{}, l), 80, 24)
+
+		Expect(lines(m)).To(HaveLen(24))
+		Expect(marker(m)).To(Equal(21))
+		Expect(listRows(m)).To(Equal(17))
+		matchGolden("strip", screen(m))
+	})
+
+	It("hides below 24 rows", func() {
+		for _, height := range []int{20, 23} {
+			Expect(screen(resize(open(fixture(), viewer.Match{}, l), 80, height))).NotTo(ContainSubstring("▲"), height)
+		}
+	})
+
+	It("hides and shows again on b, giving the list its rows", func() {
+		m := resize(open(fixture(), viewer.Match{}, l), 80, 24)
+
+		hidden, _ := press(m, "b")
+		Expect(screen(hidden)).NotTo(ContainSubstring("▲"))
+		Expect(listRows(hidden)).To(Equal(listRows(m) + 3))
+
+		shown, _ := press(hidden, "b")
+		Expect(marker(shown)).To(Equal(21))
+	})
+
+	It("moves ▲ and its label with j and k", func() {
+		m := openDemo()
+		events := l.next.Events
+		before, beforeRow := markerColumn(m), lines(m)[marker(m)]
+		Expect(beforeRow).To(ContainSubstring("inc-7314-checkout#" + itoa(events[0].Seq)))
+
+		down, _ := press(m, "j")
+		Expect(markerColumn(down)).To(BeNumerically(">=", before))
+		Expect(lines(down)[marker(down)]).To(ContainSubstring("inc-7314-checkout#" + itoa(events[1].Seq)))
+
+		up, _ := press(down, "k")
+		Expect(lines(up)[marker(up)]).To(Equal(beforeRow))
+	})
+
+	It("moves the bracket with the page", func() {
+		m := openDemo()
+		paged, _ := press(m, "pgdown", "pgdown")
+		Expect(bracketStart(paged)).To(BeNumerically(">", bracketStart(m)))
+	})
+
+	It("labels the 19:50 → 20:18 silence 28m", func() {
+		Expect(countRow(openDemo())).To(ContainSubstring("28m"))
+	})
+
+	It("draws nothing for fewer than two events, leaving the list those rows", func() {
+		for _, events := range [][]timeline.Event{nil, fixture().Events[:1]} {
+			snapshot := fixture()
+			snapshot.Events = events
+			m := resize(open(snapshot, viewer.Match{}, l), 80, 24)
+			Expect(screen(m)).NotTo(ContainSubstring("▲"))
+			Expect(listRows(m)).To(Equal(20))
+		}
+	})
+
+	It("labels the days of a day-precision timeline", func() {
+		m := resize(open(days(), viewer.Match{}, l), 80, 24)
+		Expect(lines(m)[marker(m)-2]).To(MatchRegexp(`Sep 14.*Sep 15.*Sep 16`))
+		Expect(lines(m)[marker(m)]).To(ContainSubstring("all day"))
+	})
+
+	It("marks an approximate time with ~", func() {
+		m, _ := press(resize(open(fixture(), viewer.Match{}, l), 80, 24), "j")
+		Expect(lines(m)[marker(m)]).To(ContainSubstring("▲ ~"))
+	})
+
+	It("keeps the cursor on screen as a resize crosses 24 rows", func() {
+		m, _ := press(resize(open(demo(), viewer.Match{}, l), 80, 24), "G")
+		Expect(cursorLine(m)).NotTo(BeEmpty())
+
+		m = resize(m, 80, 23)
+		Expect(cursorLine(m)).NotTo(BeEmpty())
+		Expect(marker(m)).To(Equal(-1))
+
+		m = resize(m, 80, 24)
+		Expect(cursorLine(m)).NotTo(BeEmpty())
+		Expect(marker(m)).To(Equal(21))
+	})
+
+	It("draws only the matches under a filter", func() {
+		m := openDemo()
+		marks := func(m tea.Model) int {
+			return len([]rune(regexp.MustCompile(`[^▁▂▃▄▅▆▇█]`).ReplaceAllString(countRow(m), "")))
+		}
+		all := marks(m)
+
+		matches := demo()
+		matches.Events = slices.DeleteFunc(matches.Events, func(e timeline.Event) bool { return !strings.Contains(e.Text, "checkout") })
+		Expect(len(matches.Events)).To(BeNumerically(">=", 2))
+		l.next = matches
+		m, _ = press(m, "/")
+		m, cmd := press(typeText(m, "checkout"), "enter")
+		m = settle(m, cmd)
+
+		Expect(marks(m)).To(BeNumerically("<", all))
+		Expect(marks(m)).To(BeNumerically("<=", len(matches.Events)))
+	})
+
+	It("draws nothing in a window one column wide", func() {
+		m := viewer.New(viewer.Options{Snapshot: fixture(), Load: l.load, Location: newYork(), Now: time.Now})
+		Expect(func() { resize(m, 1, 24).View() }).NotTo(Panic())
+		Expect(screen(resize(m, 1, 24))).NotTo(ContainSubstring("▲"))
+	})
+
+	It("draws every timeline of an overlay in one row", func() {
+		matchGolden("strip-overlay", screen(resize(open(overlay(), viewer.Match{}, l), 80, 24)))
+	})
+
+	It("fits 60 columns", func() {
+		m := resize(open(demo(), viewer.Match{}, l), 60, 24)
+		for _, row := range lines(m)[marker(m)-2 : marker(m)+1] {
+			Expect(lipgloss.Width(row)).To(BeNumerically("<=", 60), row)
+		}
+	})
+
+	It("fits the window when the timeline's name is wide", func() {
+		snapshot := fixture()
+		snapshot.Timelines[0].Name = "障害対応障害対応障害対応障害対応障害対応障害対応"
+		m := resize(open(snapshot, viewer.Match{}, l), 80, 24)
+		for _, row := range lines(m)[marker(m)-2 : marker(m)+1] {
+			Expect(lipgloss.Width(row)).To(BeNumerically("<=", 80), row)
+		}
+	})
+
+	It("is built once per snapshot and width", func() {
+		m := resize(open(fixture(), viewer.Match{}, l), 80, 24)
+		built := stripOf(m)
+
+		for _, k := range []string{"j", "k", "enter"} {
+			m, _ = press(m, k)
+			Expect(stripOf(m)).To(BeIdenticalTo(built), k)
+		}
+
+		Expect(stripOf(resize(m, 100, 36))).NotTo(BeIdenticalTo(built))
+		reloaded, cmd := press(m, "r")
+		Expect(stripOf(settle(reloaded, cmd))).NotTo(BeIdenticalTo(built))
+	})
+})
+
+func itoa(n int64) string {
+	return strconv.FormatInt(n, 10)
+}
