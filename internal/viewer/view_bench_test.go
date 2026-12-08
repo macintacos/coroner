@@ -68,7 +68,8 @@ func BenchmarkView(b *testing.B) {
 }
 
 // BenchmarkExpandAll expands every one of 46 events, inc-7314-checkout's count, from an empty
-// detail cache and draws the list. Run it alone with
+// detail cache and draws the list, from a new viewer, so it bounds what E costs from above. Run
+// it alone with
 // `go test -run '^$' -bench ExpandAll ./internal/viewer`.
 func BenchmarkExpandAll(b *testing.B) {
 	snapshot := benchSnapshot()

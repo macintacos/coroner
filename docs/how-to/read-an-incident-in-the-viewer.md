@@ -403,8 +403,9 @@ enter expand • s/t/f filter • / search • @ jump • bksp back • ? keys �
 ```
 
 When the event has several links, the detail numbers them and `l` asks `Follow link:` for
-a number. Backspace goes back, as many steps as you followed, and the key bar shows
-`bksp back` in place of `l link` while it can.
+a number. While the prompt is open, the key bar reads `enter follow • esc close`.
+Backspace goes back, as many steps as you followed, and the key bar shows `bksp back` in
+place of `l link` while it can.
 
 A link into a timeline that is not open moves nothing: the status line names the other
 event and the command that opens both timelines, such as:
@@ -422,7 +423,8 @@ A link to an event the filter hides says so on the status line, as
 viewer searches the listed events' text and their annotations' bodies, not their sources,
 tags, authors or attachments, and, under a filter, only the filtered events. Matching
 ignores case for ASCII letters, as the text filter does. The cursor lands on the first
-matching event at or after it, and every event stays listed in its place.
+matching event at or after it, and every event stays listed in its place. While the prompt
+is open, the key bar reads `enter search • esc close`.
 
 A matching event's row carries `◆` in its gutter, and in its expanded detail every line
 the text shows on carries `◆` in the same lane. The text is underlined wherever it shows,
@@ -436,8 +438,6 @@ The status line says which match the cursor is on, as `match 2 of 5`, adding
 `no match for "<text>"` when nothing matches. While a search is open the footer shows
 `n/N match` in place of `/ search`. `esc` clears the search and its marks, as does an
 empty search. A refresh or a new filter keeps the search and finds its matches again.
-
-While the prompt is open, the key bar reads `enter search • esc close`.
 
 Search filters nothing; `f` filters the list by text instead.
 
@@ -600,9 +600,9 @@ enter expand • s/t/f filter • / search • @ jump • l link • ? keys • 
 ```
 
 While something else has the keyboard, the bar shows its keys instead: the jump, link and
-search prompts `enter <action> • esc close`, the key list `esc close • q quit`, and the
-overview `↑/↓ scroll • esc close • q quit`. The source, tag and text filter prompts show
-their matches in its place.
+search prompts `enter jump`, `enter follow` or `enter search`, then `esc close`, the key
+list `esc close • q quit`, and the overview `↑/↓ scroll • esc close • q quit`. The source,
+tag and text filter prompts show their matches in its place.
 
 A window too narrow for every hint drops the hint just before `? keys`, one at a time, so
 the bar always ends `? keys • q quit`. At 60 columns it reads:

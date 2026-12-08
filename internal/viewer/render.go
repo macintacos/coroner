@@ -116,6 +116,8 @@ func (m Model) bar(i int) string {
 // detail.
 type block struct {
 	top, row, bottom int
+	// newDay marks an event the list files first under its day, under the day's rule.
+	newDay bool
 }
 
 // bodyLines returns the event list's lines, and each event's block in them.
@@ -140,17 +142,10 @@ func (m Model) bodyLines() ([]string, []block) {
 		if m.expanded[e.ID] {
 			lines = append(lines, m.detailLines(e)...)
 		}
-		blocks[i] = block{top: top, row: row, bottom: len(lines) - 1}
+		blocks[i] = block{top: top, row: row, bottom: len(lines) - 1, newDay: newDay != ""}
 	}
 
 	return lines, blocks
-}
-
-// dayStartsAt reports whether event i is the first the list files under its day, as bodyLines
-// draws a day's rule.
-func (m Model) dayStartsAt(i int) bool {
-	events := m.snapshot.Events
-	return i == 0 || timetext.Read(events[i], m.opts.Location).Day != timetext.Read(events[i-1], m.opts.Location).Day
 }
 
 // emptyLines says why the list is empty and, for an empty timeline, the command that adds to it.

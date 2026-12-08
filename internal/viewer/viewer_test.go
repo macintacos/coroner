@@ -1407,6 +1407,15 @@ var _ = Describe("the viewer", func() {
 				Expect(cursorIndex(m)).To(Equal(place))
 			})
 
+			It("keeps the cursor's place on screen on ctrl+d across gap lines until the list ends", func() {
+				m, _ := press(open(demo(), viewer.Match{}, l), "j", "j", "j", "j", "j")
+				place := cursorIndex(m)
+				for range 5 {
+					m, _ = press(m, "ctrl+d")
+					Expect(cursorIndex(m)).To(Equal(place), cursorLine(m))
+				}
+			})
+
 			It("stops at the last event on ctrl+d and the first on ctrl+u", func() {
 				m, _ := press(open(long, viewer.Match{}, l), "G", "ctrl+d")
 				Expect(cursorText(m)).To(Equal("evt-39"))
@@ -1489,6 +1498,7 @@ var _ = Describe("the viewer", func() {
 		It("moves to the first event of the next day on }, and back to the top of a day on {", func() {
 			m, _ := press(at1950(viewer.Match{}), "}")
 			Expect(cursorLine(m)).To(HaveSuffix("#45"))
+			Expect(lines(m)[cursorIndex(m)-1]).To(ContainSubstring("── Fri 2026-11-20"))
 			m, _ = press(m, "{")
 			Expect(cursorLine(m)).To(HaveSuffix("#44"))
 
@@ -1513,6 +1523,31 @@ var _ = Describe("the viewer", func() {
 			}
 
 			m, _ = press(m, "E")
+			Expect(screen(m)).To(Equal(before))
+		})
+
+		It("keeps an event a filter hides open across E", func() {
+			hidden := fixture().Events[0].ID
+			m, _ := press(open(fixture(), viewer.Match{}, l), "enter", "s")
+			l.next = fixture()
+			l.next.Unfiltered, l.next.Events = l.next.Events, l.next.Events[1:2]
+			m, cmd := press(typeText(m, "slack"), "enter")
+			m = settle(m, cmd)
+
+			m, _ = press(m, "E", "E")
+			l.next = fixture()
+			m, cmd = press(m, "x")
+			m = settle(m, cmd)
+
+			Expect(detailOf(m, hidden)).NotTo(BeEmpty())
+		})
+
+		It("does nothing on an empty list", func() {
+			empty := fixture()
+			empty.Events = []timeline.Event{}
+			m := open(empty, viewer.Match{Contains: "zebra"}, l)
+			before := screen(m)
+			m, _ = press(m, "E", "]", "}", "ctrl+d", "ctrl+u")
 			Expect(screen(m)).To(Equal(before))
 		})
 

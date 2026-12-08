@@ -217,7 +217,8 @@ func (m Model) footer() string {
 	return line + "\n" + m.keyBar(m.modeKeys())
 }
 
-// modeKeys are the keys of what has the keyboard: an open prompt, the key list, the overview or
+// modeKeys are the keys of what has the keyboard: an open jump, link or search prompt (footer
+// draws a filter prompt's matches row instead), the key list, the overview or
 // the event list.
 func (m Model) modeKeys() []key.Binding {
 	switch {

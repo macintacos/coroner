@@ -80,7 +80,7 @@ func (k keyMap) OverviewHelp() []key.Binding {
 	return []key.Binding{scroll, k.cancel, k.quit}
 }
 
-// bar is the key bar, with searchHint as its search hint; footer enables one of l and backspace,
+// bar is the key bar, with searchHint as its search hint; modeKeys enables one of l and backspace,
 // and keyBar drops i first where the bar does not fit.
 func (k keyMap) bar(searchHint key.Binding) []key.Binding {
 	filters := key.NewBinding(key.WithKeys("s", "t", "f"), key.WithHelp("s/t/f", "filter"))
@@ -88,6 +88,8 @@ func (k keyMap) bar(searchHint key.Binding) []key.Binding {
 }
 
 // FullHelp spells out the descriptions ShortHelp keeps to one word so the line fits 80 columns.
+// Its three columns, moving, acting, then filters and global keys, each stay at most 14 rows so
+// the key list fits 80×20.
 func (k keyMap) FullHelp() [][]key.Binding {
 	source, tag, contains, jump := k.source, k.tag, k.contains, k.jump
 	source.SetHelp(source.Help().Key, "filter by source")

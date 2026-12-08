@@ -245,6 +245,9 @@ view were picked.
 - A day-precision event neither starts nor ends a gap. A gap's line stays right above the
   event that ends it, even when an all-day row falls inside the silence.
 - Under a filter the list shows no gaps; the strip keeps the matches' silences.
+- `]`, `[`, `}` and `{` never wrap: at an end the status line says `no later loud gap`,
+  `no earlier loud gap`, `no later day` or `no earlier day`, and under a filter `]` and
+  `[` say `no gaps under a filter`.
 
 ### Search
 
@@ -320,8 +323,8 @@ picker's bubbles list keys that `Pick()` sets in `internal/viewer/picker.go`; th
 `/` searches and the picker's `/` filters. `x` clears every filter, and tab takes a
 prompt's current match or the status line's did-you-mean. On the list, ctrl+d and ctrl+u
 move half a page, `]` and `[` go to the next and previous loud gap, `}` and `{` to the
-next and previous day, and `E` expands or collapses every event. `?` lists every key in
-whole words and lists esc once, described as `clear`. Later children of
+next and previous day, and `E` expands or collapses every event. `?` describes every key
+in whole words and lists esc once, described as `clear`. Later children of
 [EXC-2050](https://linear.app/macintacos/issue/EXC-2050) add these:
 
 | Key | Where | Does | Lands in |
