@@ -67,8 +67,9 @@ the code behind each surface live in [`docs/rules/export.md`](../docs/rules/expo
 - The 16 ANSI slots only, so the user's theme picks every shade.
 - Colour never carries meaning alone: evidence and comments, gaps, day breaks, the current
   timeline, an overlay's timelines and the cursor each have a glyph or word as well.
-- The viewer spends bold on one element: the gaps, the silences between events that a
-  plain log can't show.
+- The viewer spends bold on one element: the loud gaps, silences of 20 minutes or more,
+  which a plain log can't show.
+- No text in the viewer that carries information is faint.
 - The cursor row is reverse video.
 - Without colour (`--no-color`, `NO_COLOR`, `TERM=dumb`, or output that is not a terminal)
   output is plain text.
@@ -80,7 +81,7 @@ the code behind each surface live in [`docs/rules/export.md`](../docs/rules/expo
 - A Nerd Font glyph sits beside each field's title, the frame's timeline and the
   suggestions. Where coroner can't tell that the terminal draws Nerd Font glyphs, they
   fall back to the emoji, which every terminal draws two cells wide.
-- Box-drawing rules divide the viewer's days and gaps.
+- Full-width box-drawing rules divide the viewer's days and its loud gaps.
 - Each key hint names its key beside a one-word action, as `enter expand`.
 
 ### Command output
@@ -90,6 +91,116 @@ the code behind each surface live in [`docs/rules/export.md`](../docs/rules/expo
   in a rounded red frame, headed `✗ Error`, with its hint inside on a → line.
 - Piped output, `NO_COLOR` and the JSON error envelope stay plain: no symbols and no
   frame.
+
+## Terminal viewer
+
+`timeline view` and its picker, `timeline list`. The terminal rules above hold here too,
+and [the 2026-12-07 decision](decisions.md#2026-12-07-viewer-redesign) says why each part
+was picked.
+
+### Screen
+
+- Top to bottom: the header, the list, the strip, the status line and the key bar.
+- The header takes 2 lines, or 3 when several timelines are open: the third holds the
+  legend.
+- The strip takes 3 lines, shown when the terminal has at least 24 rows. With several
+  timelines it gives each timeline a lane while the list keeps 15 rows
+  ([EXC-2566](https://linear.app/macintacos/issue/EXC-2566/give-each-timeline-a-lane-in-the-time-strip)).
+- The status line holds the open prompt. Otherwise it holds the newest message, which the
+  next key clears.
+- The time zone shows once, in the header.
+
+### Rows
+
+- Each event takes one line: the gutter, the time, the text, then the source and
+  fixed-width badges: `▌n` evidence, `│n` comment, `▣n` file, `⇄n` link, then the event's
+  `#seq`.
+- [EXC-2561](https://linear.app/macintacos/issue/EXC-2561/give-the-viewer-icons-and-pills)
+  turns each badge into an icon and a count, and the source and the `cause:` tag into
+  pills.
+- The time takes at most 9 cells. `~` marks an approximate time, and a day-precision event
+  reads `all day`.
+- An interval's length reads `↦1h36m`, before its text.
+- An event's `cause:` tag shows on its row. Its other tags show in the detail.
+
+### Detail
+
+- Enter opens the event under its row: the full text wrapped, a meta line, the tags with
+  `cause:` and `phase:` first, the links, then each annotation under its own head,
+  `kind · source · author`.
+
+### Gaps
+
+- 20 minutes or more is a loud gap: a rule reading `28m · nothing recorded`. A loud gap
+  and a day break before the same event merge into one rule.
+- 10 to 20 minutes is a quiet `┆ 13m` line.
+- 5 to 10 minutes is a mark in the next row's gutter, distinct from the comment badge's
+  `│`.
+
+### Glyphs and icons
+
+- Rules, bars and marks each measure one cell in `lipgloss.Width`, and come from four
+  Unicode blocks: box drawing, block elements, geometric shapes and arrows.
+- Icons follow the forms: a Nerd Font glyph where coroner can tell the terminal draws it,
+  otherwise the emoji
+  ([EXC-2561](https://linear.app/macintacos/issue/EXC-2561/give-the-viewer-icons-and-pills),
+  [EXC-2562](https://linear.app/macintacos/issue/EXC-2562/show-nerd-font-glyphs-where-the-terminal-has-them)).
+- A column of icons takes its width from the set in use.
+
+### Pills
+
+- On a row, the source and the `cause:` tag are pills; in the detail, every tag and link
+  is.
+- Tags, sources and links sit in chips drawn in reverse video of the default colours, with
+  a cell of padding on each side, and rounded caps where glyphs draw.
+- On the cursor row, a pill turns back to normal video.
+
+### Several timelines
+
+- Each row starts with a `▍` in its timeline's colour, then the timeline's short name.
+- A numbered legend with each timeline's count sits under the header
+  ([EXC-2563](https://linear.app/macintacos/issue/EXC-2563/tell-timelines-apart-when-viewing-several)).
+- Colours go to timelines in legend order: blue, magenta, cyan, green, yellow, then round
+  again. Never red, and never a bright slot.
+- Copies at the same instant fold into one row
+  ([EXC-2564](https://linear.app/macintacos/issue/EXC-2564/fold-copies-across-timelines-into-one-row)).
+
+### Untrusted text
+
+- Event text, evidence, URLs, refs and names never reach the terminal raw: control
+  characters and escape sequences show as visible text.
+
+### Keys
+
+Today's keys, in `newKeyMap()` in `internal/viewer/keys.go`, keep their meaning, except
+`/`, which moves from the text filter to search. Later children of
+[EXC-2050](https://linear.app/macintacos/issue/EXC-2050) add these:
+
+| Key | Where | Does | Lands in |
+| -- | -- | -- | -- |
+| ctrl+d, ctrl+u | list | half page down, up | [EXC-2554](https://linear.app/macintacos/issue/EXC-2554/add-keys-for-gaps-days-and-half-pages) |
+| `]`, `[` | list | next, previous loud gap | [EXC-2554](https://linear.app/macintacos/issue/EXC-2554/add-keys-for-gaps-days-and-half-pages) |
+| `}`, `{` | list | next, previous day | [EXC-2554](https://linear.app/macintacos/issue/EXC-2554/add-keys-for-gaps-days-and-half-pages) |
+| `E` | list | expand or collapse every event | [EXC-2554](https://linear.app/macintacos/issue/EXC-2554/add-keys-for-gaps-days-and-half-pages) |
+| `/` | list | search | [EXC-2551](https://linear.app/macintacos/issue/EXC-2551/search-events-and-annotations-with-nn) |
+| `n`, `N` | list | next, previous match | [EXC-2551](https://linear.app/macintacos/issue/EXC-2551/search-events-and-annotations-with-nn) |
+| `f` | list | filter by text, which `/` does today | [EXC-2551](https://linear.app/macintacos/issue/EXC-2551/search-events-and-annotations-with-nn) |
+| `x` | list | clear every filter | [EXC-2552](https://linear.app/macintacos/issue/EXC-2552/make-filters-visible-and-easy-to-clear) |
+| tab | prompt | accept the suggestion or did-you-mean | [EXC-2552](https://linear.app/macintacos/issue/EXC-2552/make-filters-visible-and-easy-to-clear) |
+| `l` | list | follow the cursor event's link; a choice when several | [EXC-2549](https://linear.app/macintacos/issue/EXC-2549/show-and-follow-links-between-events) |
+| backspace | list | back to where `l` left | [EXC-2549](https://linear.app/macintacos/issue/EXC-2549/show-and-follow-links-between-events) |
+| `b` | list | show or hide the strip | [EXC-2546](https://linear.app/macintacos/issue/EXC-2546/add-a-time-strip-along-the-bottom-edge) |
+| `i` | list | the timeline overview | [EXC-2556](https://linear.app/macintacos/issue/EXC-2556/show-a-timelines-overview-and-refs) |
+| `o` | list | open the cursor event's attachment | [EXC-2557](https://linear.app/macintacos/issue/EXC-2557/open-attachments-from-the-viewer) |
+| `v`, space | picker | view; mark several to view together | [EXC-2558](https://linear.app/macintacos/issue/EXC-2558/view-timelines-from-the-picker) |
+
+With several timelines open, the list also takes these:
+
+| Key | Where | Does | Lands in |
+| -- | -- | -- | -- |
+| `1`–`9` | list | show that timeline alone | [EXC-2565](https://linear.app/macintacos/issue/EXC-2565/show-one-timeline-alone-in-a-combined-view) |
+| `0` | list | show every timeline | [EXC-2565](https://linear.app/macintacos/issue/EXC-2565/show-one-timeline-alone-in-a-combined-view) |
+| `=` | list | fold or unfold copies | [EXC-2564](https://linear.app/macintacos/issue/EXC-2564/fold-copies-across-timelines-into-one-row) |
 
 ## Docs site
 

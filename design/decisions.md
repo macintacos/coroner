@@ -35,8 +35,68 @@ Open items first, then the log, newest first.
   under reduced motion.
 - **Keys on the export page.** `viewer.js` gains `j`/`k`, `/`, `?` and `esc`, shows each
   control's key on the control, hides the hints behind a setting and on touch screens.
-- **Viewer bold.** `newStyles()` in `internal/viewer/render.go` drops bold from the
-  timeline name, the day breaks and the times, and keeps it on the gaps.
+- **Contrast floors ([EXC-2545](https://linear.app/macintacos/issue/EXC-2545)).**
+  `newStyles()` in `internal/viewer/render.go` takes faint off every text that carries
+  information, and bold off the timeline name, the day breaks and the times, keeping it on
+  the loud gaps.
+- **Time strip ([EXC-2546](https://linear.app/macintacos/issue/EXC-2546)).** The viewer
+  draws strip 1 in 3 lines between the list and the status line, and `b` shows or hides
+  it.
+- **Rows ([EXC-2547](https://linear.app/macintacos/issue/EXC-2547)).** `row()` in
+  `internal/viewer/render.go` lays each event out as layout A: the gutter, a time of at
+  most 9 cells, the text, then the source and the badges. The zone moves out of each row's
+  time, `eventTime()`, into the header.
+- **Detail ([EXC-2548](https://linear.app/macintacos/issue/EXC-2548)).** The expanded
+  event shows its full text wrapped, the meta line, the tags and the links, and
+  `annotationLines()` wraps each annotation under its own head instead of cutting it.
+- **Links ([EXC-2549](https://linear.app/macintacos/issue/EXC-2549)).** The viewer loads
+  links, lists them in the detail and counts them in the `⇄n` badge; `l` follows one and
+  backspace comes back.
+- **Gap tiers ([EXC-2550](https://linear.app/macintacos/issue/EXC-2550)).** `bodyLines()`
+  in `internal/viewer/render.go` draws the three gap tiers, where today every gap of 5
+  minutes or more is the same bold rule.
+- **Search ([EXC-2551](https://linear.app/macintacos/issue/EXC-2551)).** `/` searches
+  events and annotations, `n` and `N` step through the matches, and the text filter moves
+  to `f`.
+- **Filters ([EXC-2552](https://linear.app/macintacos/issue/EXC-2552)).** The filter
+  prompts suggest values and take tab to accept one, the header shows each filter, and `x`
+  clears them all.
+- **Jump times ([EXC-2553](https://linear.app/macintacos/issue/EXC-2553)).** `jump()` in
+  `internal/viewer/model.go` reads a time against the cursor, and the status line says
+  when it falls outside the timeline.
+- **Movement keys ([EXC-2554](https://linear.app/macintacos/issue/EXC-2554)).**
+  `newKeyMap()` in `internal/viewer/keys.go` gains ctrl+d, ctrl+u, `]`, `[`, `}`, `{` and
+  `E`, and the key bar shows the keys of the mode you're in.
+- **Overlays ([EXC-2555](https://linear.app/macintacos/issue/EXC-2555)).** `timeline view`
+  takes `--overlay`, and each row names its timeline by a short name.
+- **Overview ([EXC-2556](https://linear.app/macintacos/issue/EXC-2556)).** `header()` in
+  `internal/viewer/render.go` fits an overlay's timelines, and `i` opens the timeline's
+  overview with its refs and timeline-wide annotations.
+- **Attachments ([EXC-2557](https://linear.app/macintacos/issue/EXC-2557)).** `o` opens
+  the cursor event's attachment.
+- **Picker ([EXC-2558](https://linear.app/macintacos/issue/EXC-2558)).** The picker in
+  `internal/viewer/picker.go` takes `v` to view a timeline, and space to mark several to
+  view together.
+- **Live refresh ([EXC-2559](https://linear.app/macintacos/issue/EXC-2559)).** The viewer
+  reloads when the database changes, and the status line says when new events arrived.
+- **Icons and pills ([EXC-2561](https://linear.app/macintacos/issue/EXC-2561)).** Each
+  badge becomes an icon and a count, and tags, sources and links become solid pills, with
+  icons from the table the forms share.
+- **Nerd Font glyphs ([EXC-2562](https://linear.app/macintacos/issue/EXC-2562)).** The
+  viewer's icons switch to Nerd Font glyphs together with the forms', as the Form icons
+  item below says.
+- **Timeline colours ([EXC-2563](https://linear.app/macintacos/issue/EXC-2563)).** Each
+  row starts with its timeline's `▍`, a numbered legend with counts sits under the header,
+  and `newStyles()` gives timelines blue, magenta, cyan, green and yellow, where today it
+  uses red and the bright slots.
+- **Folded copies ([EXC-2564](https://linear.app/macintacos/issue/EXC-2564)).** Copies at
+  the same instant fold into one row, and `=` unfolds them.
+- **One timeline alone ([EXC-2565](https://linear.app/macintacos/issue/EXC-2565)).** `1`
+  to `9` show one timeline with its own gaps, and `0` shows them all again.
+- **Strip lanes ([EXC-2566](https://linear.app/macintacos/issue/EXC-2566)).** With several
+  timelines open, the strip gives each a lane while the list keeps 15 rows.
+- **Untrusted text.** `printable()` in `internal/viewer/render.go` drops escape sequences
+  and control characters today. The redesign shows them as visible text instead.
 - **Form icons.** `FieldIcon()`, `FormFrame.edges()` and `SuggestionsLabel` switch to Nerd
   Font glyphs where coroner can tell the terminal draws them. How it tells is still to
   decide: the terminals that bundle the symbols themselves, such as Ghostty and WezTerm,
@@ -47,6 +107,47 @@ Open items first, then the log, newest first.
   through [the command checklist](../docs/contributing/command-checklist.md), and docs
   pages that show this output under a `console` prompt change with it.
 - **Docs site.** `zensical.toml` takes its palette from the export's tokens.
+
+## 2026-12-07: viewer redesign
+
+Chosen through mockups of the terminal viewer on the INC-7314 demo data, beside today's
+viewer captured live ([the canvas](https://claude.ai/artifact/CJRAK3r5eW3AyyXCh48AC8)).
+The conventions these picks set are in [`patterns.md`](patterns.md#terminal-viewer).
+
+- **Rows:**
+  [layout A](https://claude.ai/artifact/CJRAK3r5eW3AyyXCh48AC8#artboard-layout-a),
+  text-first rows with the detail inline: one line per event, the text taking every column
+  the time, source and badges leave. Chosen over two-line rows (B), which cut nothing at
+  80 columns but show half the events per screen, and over a list with a detail pane (C),
+  which needs 110 columns and falls back to A's inline detail below that.
+- **Time strip:**
+  [strip 1](https://claude.ai/artifact/CJRAK3r5eW3AyyXCh48AC8#artboard-strip-a), a
+  log-time overview of the whole investigation in three rows near the bottom edge, just
+  above the status line. Each burst of activity gets width in proportion to its length and
+  every silence over 2 hours is cut to a labelled break, so the incident night fills the
+  strip; `╰──╯` brackets what is on screen and `▲` marks the cursor. Chosen over a linear
+  strip, where days of silence take most of the width and squeeze the incident night into
+  a few cells; over a strip of event positions, one mark per event in order, which shows
+  no silences at all; over lanes, one per phase tag, which took seven rows on INC-7314 and
+  which [EXC-2566](https://linear.app/macintacos/issue/EXC-2566) keeps only for several
+  timelines, a lane each; and over a local ruler at a minute a column around the cursor,
+  which shows the cursor's neighbourhood but not where it sits in the whole investigation.
+- **Pills:**
+  [solid](https://claude.ai/artifact/CJRAK3r5eW3AyyXCh48AC8#artboard-pills-solid) chips in
+  the terminal's own foreground and background, reversed, which cleared 4.5:1 in every
+  theme measured, at 6.6:1 to 14.7:1. Chosen over tinted chips on ANSI slot 0 or 15, which
+  measured 6.2:1 in Catppuccin Mocha and 4.7:1 in GitHub Light but 4.4:1 in Catppuccin
+  Latte, under the 4.5:1 floor, and vanish in One Dark, whose slot 0 is its background;
+  and over coloured caps, whose text keeps the terminal's own contrast but which draw no
+  chip at all without Nerd Font glyphs.
+- **Several timelines:**
+  [combined view A](https://claude.ai/artifact/CJRAK3r5eW3AyyXCh48AC8#artboard-overlay-a),
+  one chronology in which each row carries its timeline's colour bar and short name, under
+  a numbered legend with counts, with copies folded into one row and a lane per timeline
+  in the strip. Chosen over side-by-side columns, where three timelines fill 120 columns
+  at about 38 cells each and the rest scroll off, and over one timeline in focus with the
+  others as meanwhile lines, which shows the other timelines only as counts until you move
+  the focus.
 
 ## 2026-10-24: direction set
 
