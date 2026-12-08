@@ -129,7 +129,7 @@ func (m Model) openCursor() (tea.Model, tea.Cmd) {
 }
 
 // openNumber opens the cursor event's attachment numbered value in its detail.
-func (m Model) openNumber(value string) (tea.Model, tea.Cmd) {
+func (m Model) openNumber(value string) (Model, tea.Cmd) {
 	if value == "" || len(m.snapshot.Events) == 0 {
 		return m, nil
 	}

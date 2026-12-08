@@ -666,6 +666,16 @@ var _ = Describe("opening an attachment", func() {
 		expectFloors(m.View().Content)
 	})
 
+	It("keeps saying it could not open a file when the timeline is read again", func() {
+		o.err = errors.New("xdg-open exited 4")
+		s := onlyAttachment("explain-analyze.txt", "text/plain")
+		m, cmd := press(sized(viewOf(s), 80), "o")
+		m, _ = drainMsgs(m, cmd)
+
+		m = viewer.Watched(m, s, nil)
+		Expect(said(m)).To(ContainSubstring("Couldn't open explain-analyze.txt"))
+	})
+
 	DescribeTable("logs an opened attachment by its id, never its filename",
 		func(err error, msg string) {
 			s := onlyAttachment("SENTINEL-name.txt", "text/plain")
