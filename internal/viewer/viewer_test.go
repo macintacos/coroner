@@ -221,7 +221,51 @@ var _ = Describe("the viewer", func() {
 		l = &loader{next: fixture()}
 	})
 
+	Describe("its styles", func() {
+		It("keeps faint off every style, and bold off every style but the gap's", func() {
+			all, fields := viewer.Styles()
+
+			Expect(fields).To(Equal(5), "styles has a field Styles misses: add it to Styles in export_test.go")
+			for name, s := range all {
+				Expect(s.GetFaint()).To(BeFalse(), name)
+				Expect(s.GetBold()).To(Equal(name == "gap"), name)
+			}
+		})
+	})
+
 	Describe("its screen", func() {
+		foreground := `(^|;)(3[0-7]|9[0-7])(;|$)`
+
+		It("draws a gap's length and a day's date in the default foreground, and the gap's line in yellow", func() {
+			shown := profiled(open(fixture(), viewer.Match{}, l), colorprofile.ANSI)
+
+			Expect(sgrBefore(shown, "46m")).NotTo(MatchRegexp(foreground), shown)
+			Expect(sgrBefore(shown, "Thu 2026-09-10")).NotTo(MatchRegexp(foreground), shown)
+			gapLine := regexp.MustCompile(`.*23h17m.*`).FindString(shown)
+			Expect(sgrBefore(gapLine, "───")).To(MatchRegexp(`(^|;)33(;|$)`), shown)
+		})
+
+		It("draws a row's source and tags in the default foreground", func() {
+			shown := profiled(open(fixture(), viewer.Match{}, l), colorprofile.ANSI)
+
+			Expect(sgrBefore(shown, "mongod")).NotTo(MatchRegexp(foreground), shown)
+			Expect(sgrBefore(shown, "election,phase:detect")).NotTo(MatchRegexp(foreground), shown)
+		})
+
+		It("marks evidence with a green ▌ and reads a comment in italic", func() {
+			m, _ := press(open(fixture(), viewer.Match{}, l), "enter")
+			shown := profiled(m, colorprofile.ANSI)
+
+			Expect(sgrBefore(shown, "▌")).To(MatchRegexp(`(^|;)32(;|$)`), shown)
+			Expect(sgrBefore(shown, "evidence")).NotTo(MatchRegexp(foreground), shown)
+			comment := sgrBefore(shown, "The heartbeat timeout looks too tight")
+			Expect(comment).To(MatchRegexp(`(^|;)3(;|$)`), shown)
+			Expect(comment).NotTo(MatchRegexp(foreground), shown)
+			evidence := sgrBefore(shown, "replSetStepDown called")
+			Expect(evidence).NotTo(MatchRegexp(`(^|;)3(;|$)`), shown)
+			Expect(evidence).NotTo(MatchRegexp(foreground), shown)
+		})
+
 		It("lists events with gaps, day breaks and zone-labelled times", func() {
 			matchGolden("list", screen(open(fixture(), viewer.Match{}, l)))
 		})

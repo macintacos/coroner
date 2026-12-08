@@ -57,7 +57,6 @@ func Pick(ctx context.Context, term Terminal, opts PickOptions) (timeline.Timeli
 type Picker struct {
 	list           list.Model
 	notice         string
-	styles         styles
 	picked         *timeline.Timeline
 	interrupt, use key.Binding
 }
@@ -77,8 +76,8 @@ func NewPicker(opts PickOptions) Picker {
 	l := list.New(items, pickerDelegate{widths: measureColumns(columns), styles: s}, 0, 0)
 	l.Title = "Timelines"
 	l.SetStatusBarItemName("timeline", "timelines")
-	l.Styles = listStyles(s)
-	l.Help.Styles = helpStyles(s)
+	l.Styles = listStyles()
+	l.Help.Styles = helpStyles()
 	l.FilterInput.SetStyles(filterStyles())
 	// list.New copied the dots from its default styles.
 	l.Paginator.ActiveDot = l.Styles.ActivePaginationDot.String()
@@ -92,7 +91,7 @@ func NewPicker(opts PickOptions) Picker {
 		l.Select(i)
 	}
 
-	return Picker{list: l, notice: opts.Notice, styles: s, interrupt: newKeyMap().interrupt, use: use}.resize(80, 24)
+	return Picker{list: l, notice: opts.Notice, interrupt: newKeyMap().interrupt, use: use}.resize(80, 24)
 }
 
 // Picked returns the timeline enter picked, and false when none was.
@@ -159,7 +158,7 @@ func (p Picker) noticeView() string {
 		return ""
 	}
 
-	return p.styles.notice.PaddingLeft(len(indent)).Width(p.list.Width()).Render(oneLine(p.notice))
+	return lipgloss.NewStyle().PaddingLeft(len(indent)).Width(p.list.Width()).Render(oneLine(p.notice))
 }
 
 // pickerColumns are the fields of a timeline's row.
@@ -248,52 +247,54 @@ func (d pickerDelegate) Render(w io.Writer, m list.Model, index int, item list.I
 		return
 	}
 
-	top, bottom := fit(indent+c.marker+"  "+s.name.Render(name)+"  "+title), fit(indent+"   "+s.faint.Render(details))
+	top, bottom := fit(indent+c.marker+"  "+name+"  "+title), fit(indent+"   "+details)
 	_, _ = io.WriteString(w, top+"\n"+bottom)
 }
 
-// listStyles are the list's styles in the 16 ANSI colors, with bold and faint in place of shades.
-func listStyles(s styles) list.Styles {
+// listStyles are the list's styles: words in the default foreground, the page shown marked • and
+// the others ·.
+func listStyles() list.Styles {
 	plain := lipgloss.NewStyle()
 	return list.Styles{
 		TitleBar:                    plain.PaddingLeft(len(indent)),
-		Title:                       s.name,
-		Spinner:                     s.faint,
+		Title:                       plain,
+		Spinner:                     plain,
 		DefaultFilterCharacterMatch: plain.Underline(true),
-		StatusBar:                   s.faint.Padding(0, 0, 1, len(indent)),
-		StatusEmpty:                 s.faint,
+		StatusBar:                   plain.Padding(0, 0, 1, len(indent)),
+		StatusEmpty:                 plain,
 		StatusBarActiveFilter:       plain,
-		StatusBarFilterCount:        s.faint,
-		NoItems:                     s.faint,
+		StatusBarFilterCount:        plain,
+		NoItems:                     plain,
 		PaginationStyle:             plain.PaddingLeft(len(indent)),
 		HelpStyle:                   plain.Padding(1, 0, 0, len(indent)),
-		ActivePaginationDot:         plain.Bold(true).SetString("•"),
-		InactivePaginationDot:       s.faint.SetString("•"),
-		ArabicPagination:            s.faint,
-		DividerDot:                  s.faint.SetString(" • "),
+		ActivePaginationDot:         plain.SetString("•"),
+		InactivePaginationDot:       plain.SetString("·"),
+		ArabicPagination:            plain,
+		DividerDot:                  plain.SetString(" • "),
 	}
 }
 
-// helpStyles are the help line's styles in the 16 ANSI colors.
-func helpStyles(s styles) help.Styles {
+// helpStyles are the help line's styles, all in the default foreground.
+func helpStyles() help.Styles {
 	plain := lipgloss.NewStyle()
 	return help.Styles{
-		Ellipsis:       s.faint,
+		Ellipsis:       plain,
 		ShortKey:       plain,
-		ShortDesc:      s.faint,
-		ShortSeparator: s.faint,
+		ShortDesc:      plain,
+		ShortSeparator: plain,
 		FullKey:        plain,
-		FullDesc:       s.faint,
-		FullSeparator:  s.faint,
+		FullDesc:       plain,
+		FullSeparator:  plain,
 	}
 }
 
-// filterStyles styles the filter prompt in ANSI colors.
+// filterStyles styles the picker's filter and the viewer's prompts: the prompt in the default
+// foreground, a placeholder or suggestion in italic.
 func filterStyles() textinput.Styles {
 	f := textinput.DefaultStyles(true)
-	f.Focused.Prompt = lipgloss.NewStyle().Foreground(lipgloss.Cyan)
+	f.Focused.Prompt = lipgloss.NewStyle()
 	f.Blurred.Prompt = f.Focused.Prompt
-	f.Focused.Placeholder = lipgloss.NewStyle().Faint(true)
+	f.Focused.Placeholder = lipgloss.NewStyle().Italic(true)
 	f.Blurred.Placeholder = f.Focused.Placeholder
 	f.Focused.Suggestion = f.Focused.Placeholder
 	f.Blurred.Suggestion = f.Focused.Placeholder

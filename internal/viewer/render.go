@@ -31,16 +31,16 @@ const (
 )
 
 type styles struct {
-	name, faint, time, source, tags, gap, day, evidence, comment, selected, failure, notice lipgloss.Style
+	gap, evidence, comment, selected lipgloss.Style
 	// timelineStyles are an overlay's timeline colors, taken in the order the timelines were selected
 	// and wrapping after the last.
 	timelineStyles []lipgloss.Style
 }
 
-// newStyles uses only the 16 ANSI colors, so the terminal's theme picks the shades.
+// newStyles colors only glyphs, rules and an overlay's timeline names, in the 16 ANSI colors so the
+// terminal's theme picks the shades; words stay in the default foreground, and only a gap is bold.
 func newStyles() styles {
 	s := lipgloss.NewStyle()
-	// Neither cyan nor magenta, which a row's source and tags already use.
 	timelineColors := []color.Color{
 		lipgloss.Blue, lipgloss.Yellow, lipgloss.Green, lipgloss.Red,
 		lipgloss.BrightBlue, lipgloss.BrightYellow, lipgloss.BrightGreen, lipgloss.BrightRed,
@@ -51,18 +51,10 @@ func newStyles() styles {
 	}
 	return styles{
 		timelineStyles: timelineStyles,
-		name:           s.Bold(true),
-		faint:          s.Faint(true),
-		time:           s.Bold(true),
-		source:         s.Foreground(lipgloss.Cyan),
-		tags:           s.Foreground(lipgloss.Magenta),
 		gap:            s.Bold(true).Foreground(lipgloss.Yellow),
-		day:            s.Bold(true),
 		evidence:       s.Foreground(lipgloss.Green),
-		comment:        s.Faint(true).Italic(true),
+		comment:        s.Italic(true),
 		selected:       s.Reverse(true),
-		failure:        s.Foreground(lipgloss.Red),
-		notice:         s.Bold(true).Foreground(lipgloss.Yellow),
 	}
 }
 
@@ -74,14 +66,14 @@ func (m Model) header() string {
 	for _, t := range timelines {
 		names = append(names, t.Name)
 	}
-	left := m.styles.name.Render(strings.Join(names, " + "))
+	left := strings.Join(names, " + ")
 	if len(timelines) == 1 && timelines[0].Title != "" {
 		left += "  " + oneLine(timelines[0].Title)
 	}
-	right := m.styles.faint.Render("times in " + m.opts.ZoneLabel)
+	right := "times in " + m.opts.ZoneLabel
 	space := max(m.width-lipgloss.Width(left)-lipgloss.Width(right), 1)
 
-	return m.fit(left+strings.Repeat(" ", space)+right) + "\n" + m.fit(m.styles.faint.Render(m.summary()))
+	return m.fit(left+strings.Repeat(" ", space)+right) + "\n" + m.fit(m.summary())
 }
 
 // summary counts the events and says what the filter keeps.
@@ -112,8 +104,6 @@ func (m Model) footer() string {
 	switch {
 	case m.prompt != noPrompt:
 		line = m.fit(m.input.View())
-	case m.status.failed:
-		line = m.styles.failure.Width(m.width).Render(m.status.text)
 	case m.status.text != "":
 		line = lipgloss.NewStyle().Width(m.width).Render(m.status.text)
 	}
@@ -127,7 +117,7 @@ func (m Model) footer() string {
 func (m Model) keyHelp() string {
 	h := m.help
 	h.SetWidth(m.width)
-	lines := strings.Split(m.styles.name.Render("Keys")+"\n\n"+h.FullHelpView(m.keys.FullHelp()), "\n")
+	lines := strings.Split("Keys\n\n"+h.FullHelpView(m.keys.FullHelp()), "\n")
 	height := m.body.Height()
 	for len(lines) < height {
 		lines = append(lines, "")
@@ -163,7 +153,7 @@ func (m Model) bodyLines() ([]string, []block) {
 			lines = append(lines, m.rule(formatGap(d), m.styles.gap))
 		}
 		if eventDay := timetext.Read(e, m.opts.Location).Day; eventDay != day {
-			lines = append(lines, m.rule(date(eventDay).Format("Mon 2006-01-02"), m.styles.day))
+			lines = append(lines, m.rule(date(eventDay).Format("Mon 2006-01-02"), lipgloss.NewStyle()))
 			day = eventDay
 		}
 		row := len(lines)
@@ -188,8 +178,9 @@ func (m Model) emptyMessage() string {
 
 // rule is a full-width line carrying label, such as a gap or a date.
 func (m Model) rule(label string, style lipgloss.Style) string {
-	text := indent + "── " + label + " "
-	return m.fit(style.Render(text + strings.Repeat("─", max(m.width-lipgloss.Width(text), 2))))
+	width := lipgloss.Width(indent + "── " + label + " ")
+	line := strings.Repeat("─", max(m.width-width, 2))
+	return m.fit(indent + style.Render("──") + " " + style.UnsetForeground().Render(label) + " " + style.Render(line))
 }
 
 // widths are the event list's column widths.
@@ -267,19 +258,16 @@ func (m Model) row(e timeline.Event, selected bool) string {
 		count = "  (" + strings.Join(counts, ", ") + ")"
 	}
 
-	styled := []string{
-		m.styles.faint.Render(fields[0]), m.styles.time.Render(fields[1]), m.styles.source.Render(fields[2]),
-		m.styles.tags.Render(fields[3]), fields[4] + m.styles.faint.Render(count),
-	}
+	cells := fields
 	if name, tint := m.timelineCell(e); name != "" {
-		fields, styled = append([]string{name}, fields...), append([]string{tint.Render(name)}, styled...)
+		fields, cells = append([]string{name}, fields...), append([]string{tint.Render(name)}, fields...)
 	}
 
 	if selected {
 		return m.styles.selected.Render(m.fit("› " + strings.Join(fields, "  ") + count))
 	}
 
-	return m.fit(indent + strings.Join(styled, "  "))
+	return m.fit(indent + strings.Join(cells, "  ") + count)
 }
 
 // timelineCell is e's timeline name padded to the timeline column, or "" when there is no timeline
@@ -300,21 +288,22 @@ func (m Model) timelineCell(e timeline.Event) (string, lipgloss.Style) {
 func (m Model) annotationLines(eventID string) []string {
 	annotations := m.annotations[eventID]
 	if len(annotations) == 0 {
-		return []string{m.fit(expandedIndent + m.styles.faint.Render("No annotations."))}
+		return []string{m.fit(expandedIndent + "No annotations.")}
 	}
 
 	var lines []string
 	for _, a := range annotations {
-		mark, label, style := "▌", "evidence", m.styles.evidence
+		mark, label, markStyle, textStyle := "▌", "evidence", m.styles.evidence, lipgloss.NewStyle()
 		if a.Kind == timeline.AnnotationComment {
-			mark, label, style = "│", "comment", m.styles.comment
+			mark, label, markStyle, textStyle = "│", "comment", m.styles.comment, m.styles.comment
 		}
 
-		head, under := annotationHead(mark, label), expandedIndent+annotationIndent(style.Render(mark))
+		head := markStyle.Render(mark) + textStyle.Render(annotationHead("", label))
+		under := expandedIndent + annotationIndent(markStyle.Render(mark))
 		body := strings.Split(printable(a.Body), "\n")
-		lines = append(lines, m.fit(expandedIndent+style.Render(head)+body[0]+m.styles.faint.Render(attribution(a))))
+		lines = append(lines, m.fit(expandedIndent+head+textStyle.Render(body[0])+attribution(a)))
 		for _, line := range body[1:] {
-			lines = append(lines, m.fit(under+line))
+			lines = append(lines, m.fit(under+textStyle.Render(line)))
 		}
 		lines = append(lines, m.attachmentLines(m.attachments[a.ID], under)...)
 	}
@@ -343,14 +332,14 @@ func (m Model) attachmentLines(attachments []timeline.Attachment, prefix string)
 			Filename: a.Filename, Size: a.Size, Width: shown.img.Width, Height: shown.img.Height, Image: graphics.IsImage(a.MIME),
 		}
 		if shown.state != imageSent {
-			lines = append(lines, m.fit(prefix+m.styles.faint.Render(caption.Placeholder())))
+			lines = append(lines, m.fit(prefix+caption.Placeholder()))
 			continue
 		}
 
 		for _, cells := range graphics.Cells(shown.id, shown.grid) {
 			lines = append(lines, m.fit(prefix+cells))
 		}
-		lines = append(lines, m.fit(prefix+m.styles.faint.Render(caption.String())))
+		lines = append(lines, m.fit(prefix+caption.String()))
 	}
 
 	return lines

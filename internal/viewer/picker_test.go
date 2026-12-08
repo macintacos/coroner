@@ -133,6 +133,13 @@ var _ = Describe("the timeline picker", func() {
 		}
 	})
 
+	It("marks the page shown with • and the others with ·", func() {
+		m, _ := viewer.NewPicker(viewer.PickOptions{Rows: pickerRows(), Location: newYork()}).
+			Update(tea.WindowSizeMsg{Width: 80, Height: 10})
+
+		Expect(screen(m)).To(ContainSubstring("•·"))
+	})
+
 	It("opens with the cursor on the current timeline", func() {
 		Expect(cursorLine(openPicker(""))).To(MatchRegexp(`\*\s+db-2-disk-full`))
 	})
