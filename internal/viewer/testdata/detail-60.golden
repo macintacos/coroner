@@ -6,7 +6,8 @@ inc-7314-checkout  Checkout failures times in America/New_Y…
     lookup by order_id, a seq scan over 11M rows            
     slack · added by deshawn                                
     https://example.slack.com/archives/C07INC7314/p173206551
-    0112 · until 21:54:30.112 EST (1h36m) · #22             
+    0112                                                    
+    until 21:54:30.112 EST (1h36m) · #22                    
     2026-11-19 20:18:30.112 EST                             
     cause:root  phase:triage  db  query                     
     ▌ evidence · db-ledger-2/postgres · priya               
@@ -15,6 +16,5 @@ inc-7314-checkout  Checkout failures times in America/New_Y…
     │ comment · claude                                      
     │ Seq-scan cost tracks the table's growth, about 1.1M   
     │ rows an hour since the 10:05 promotion, which matches 
-    │ the p99 slope in checkout-p99.png from 19:03.         
 
 enter expand • s source • t tag • / text • @ jump • ? keys • q quit

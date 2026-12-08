@@ -169,16 +169,19 @@ func (m Model) wrapped(prefix, text string, style lipgloss.Style) []string {
 }
 
 // packed puts items on lines no wider than limit, sep between them, splitting only an item wider than
-// limit on its own.
+// limit on its own. A split item ends its line, so its tail never reads as part of the next item.
 func packed(items []string, sep string, limit int) []string {
 	var lines []string
+	split := false
 	for _, item := range items {
 		last := len(lines) - 1
-		if last >= 0 && lipgloss.Width(lines[last]+sep+item) <= limit {
+		if last >= 0 && !split && lipgloss.Width(lines[last]+sep+item) <= limit {
 			lines[last] += sep + item
 			continue
 		}
-		lines = append(lines, strings.Split(ansi.Hardwrap(item, max(limit, 1), true), "\n")...)
+		parts := strings.Split(ansi.Hardwrap(item, max(limit, 1), true), "\n")
+		split = len(parts) > 1
+		lines = append(lines, parts...)
 	}
 
 	return lines

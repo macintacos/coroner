@@ -831,6 +831,10 @@ var _ = Describe("the viewer", func() {
 				"slack · added by deshawn · " + detailedURL + " · until 21:54:30.112 EST (1h36m) · #22 · 2026-11-19 20:18:30.112 EST"))
 		})
 
+		It("starts the next meta item on a new line after an item split across lines", func() {
+			Expect(screen(opened(detailed(), 60, 20))).To(MatchRegexp(`(?m)^    0112 *$`))
+		})
+
 		It("shows a time recorded in another offset in that offset, and milliseconds where the event has them", func() {
 			Expect(screen(opened(detailed(), 80, 20))).To(ContainSubstring("20:18:30.112"))
 
