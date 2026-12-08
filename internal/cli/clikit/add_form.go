@@ -24,6 +24,7 @@ import (
 
 	"github.com/macintacos/coroner/internal/config"
 	"github.com/macintacos/coroner/internal/graphics"
+	"github.com/macintacos/coroner/internal/icons"
 	"github.com/macintacos/coroner/internal/store"
 	"github.com/macintacos/coroner/internal/timeline"
 )
@@ -85,7 +86,7 @@ type FormFrame struct {
 func (f FormFrame) Edges(title string) FrameEdges {
 	edges := FrameEdges{Title: cmp.Or(f.Title, title)}
 	if f.Timeline != "" {
-		edges.Top = []string{"📒 " + f.Timeline}
+		edges.Top = []string{icons.Emoji.Icon(icons.Timeline) + " " + f.Timeline}
 		if f.Entry {
 			edges.Top = append(edges.Top, keyHint(switchTimelineKey()))
 		}

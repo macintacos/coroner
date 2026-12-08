@@ -10,6 +10,8 @@ import (
 	"charm.land/bubbles/v2/key"
 	tea "charm.land/bubbletea/v2"
 	"charm.land/huh/v2"
+
+	"github.com/macintacos/coroner/internal/icons"
 )
 
 // FormChoices are what a form's text fields pick from or suggest, and what a list field shows
@@ -251,13 +253,20 @@ func (f Field) formHeading() string {
 }
 
 // FieldIcon returns the icon a form shows before the title of the field called name, or "" for
-// none. Each has emoji presentation, so terminals draw it two cells wide and the titles line up.
+// none. Each is an emoji, two cells wide, so the titles line up.
 func FieldIcon(name string) string {
-	return map[string]string{
-		"timeline": "📒", "text": "📝", "body": "📝", "at": "🕒", "ended": "⌛", "approximate": "🤔",
-		"tz": "🌐", "source": "📡", "tag": "🔖", "url": "🔗", "author": "👤", "attach": "📎",
-		"dry-run": "🧪", "event": "📍", "kind": "🔎", "name": "📛", "title": "📄", "ref": "🎫",
+	kind, ok := map[string]icons.Kind{
+		"timeline": icons.Timeline, "text": icons.Text, "body": icons.Text, "at": icons.Time,
+		"ended": icons.End, "approximate": icons.Approximate, "tz": icons.Zone, "source": icons.Source,
+		"tag": icons.Tag, "url": icons.URL, "author": icons.Author, "attach": icons.Attachment,
+		"dry-run": icons.DryRun, "event": icons.Event, "kind": icons.AnnotationKind, "name": icons.Name,
+		"title": icons.Title, "ref": icons.Ref,
 	}[name]
+	if !ok {
+		return ""
+	}
+
+	return icons.Emoji.Icon(kind)
 }
 
 // suggestingInput is an Input that ctrl+e sets to the valid value suggest offers for what it holds.

@@ -157,12 +157,13 @@ readme!: Load design/README.md
   `timeline list` opens: `internal/viewer`. Which terminals show images inline, the Kitty
   graphics sequences and the placeholder text shown where none can, and how stored text
   shows as visible escapes (`Visible`), which `clikit.WriteEscaped` and the viewer share:
-  `internal/graphics`, pure. `main.go` builds `clikit.App` from the process; code below it
-  takes everything from `clikit.App`, never from `os`. Dev tools run with `go run`:
-  `internal/tools/` (`docgen` writes the CLI reference, and with `--man <dir>` the man
-  pages a release packs; `schemagen` the export schema; `compatfixture` a release's
-  fixture database; `release` the deterministic steps of `/release-coroner`, plus the
-  release workflow's `tag-notes` step).
+  `internal/graphics`, pure. The icons the forms and the viewer draw, each kind's Nerd
+  Font glyph and emoji in one table: `internal/icons`, pure. `main.go` builds `clikit.App`
+  from the process; code below it takes everything from `clikit.App`, never from `os`. Dev
+  tools run with `go run`: `internal/tools/` (`docgen` writes the CLI reference, and with
+  `--man <dir>` the man pages a release packs; `schemagen` the export schema;
+  `compatfixture` a release's fixture database; `release` the deterministic steps of
+  `/release-coroner`, plus the release workflow's `tag-notes` step).
   [`.claude/skills/release-coroner/`](.claude/skills/release-coroner/SKILL.md) is the
   maintainer-only project skill that cuts a release; it ships neither with `skills/` nor
   in the marketplace.
@@ -220,7 +221,7 @@ readme!: Load design/README.md
   it changes the record, which an edit needs at least one of, with `PerEntry`, whether
   another form entry opens without it, with `Title`, what the form calls it, and with
   `More`, that the form asks it behind More options. `FieldIcon` gives each field name the
-  icon its title shows; a spec in
+  icon its title shows, read from `internal/icons`; a spec in
   [`form_internal_test.go`](internal/cli/form_internal_test.go), which lists each form
   command's form definition, fails when one of its fields has none, and a new form command
   joins that list.

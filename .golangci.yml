@@ -100,12 +100,23 @@ linters:
           deny:
             - pkg: os
               desc: take I/O as parameters
+        icons-pure:
+          list-mode: strict
+          files:
+            - "${base-path}/internal/icons/**"
+            - "!$test"
+          allow:
+            - $gostd
+          deny:
+            - pkg: os
+              desc: take I/O as parameters
         pure-no-log:
           files:
             - "${base-path}/internal/timeline/**"
             - "${base-path}/internal/timeparse/**"
             - "${base-path}/internal/timetext/**"
             - "${base-path}/internal/graphics/**"
+            - "${base-path}/internal/icons/**"
             - "!$test"
           deny:
             - pkg: log
