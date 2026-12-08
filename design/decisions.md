@@ -125,7 +125,12 @@ The conventions are in [`patterns.md`](patterns.md#terminal-viewer).
   over keeping the prompt open, which would check the name against events loaded before
   the filter changed. It offers only a name the timeline carries, so a grammar repair no
   event carries, such as `election` on a timeline without it, is not offered. Chosen over
-  offering every grammar repair, whose tab loads an empty list.
+  offering every grammar repair, whose tab loads an empty list. With no name to offer, a
+  rejected name states the grammar, as
+  `"!!" isn't a valid tag · use a-z, 0-9 and . _ : / -`, leaving out that a source may not
+  be `none`. Chosen over the bare rejection, which named no fix, and over the CLI's full
+  sentence, which does not fit 60 columns. Starting another load drops an offer still
+  showing, since its tab would undo the filter just applied.
 - **Header:** `3 events · source: a or b · tag: x and y · text: "…"`. Chosen over the
   prose `3 events from … tagged …`.
 - **Matches row:** on the key bar's line while a filter prompt is open,
@@ -140,7 +145,8 @@ The conventions are in [`patterns.md`](patterns.md#terminal-viewer).
   over matching every name ourselves around textinput. The current match is marked `›`
   with no colour. Chosen over an extra footer line, which moves the list as you type; over
   the event form's `💡 Suggestions:` label, which costs 16 cells at 60 columns; and over
-  colour or reverse video, which `NO_COLOR` would lose.
+  colour or reverse video, which `NO_COLOR` would lose. A match never repeats the name
+  typed, so the one marked is the one tab takes. The row is cut with `…` to the window.
 - **No `x` hint in the key bar:** the 80-column bar has no room; `?` and the empty state,
   `No events match. x clears the filter; s, t or f change it.`, name it. The empty state
   is chosen over `Press s, t or f to change the filter.`, which hid `x`.
@@ -150,7 +156,10 @@ The conventions are in [`patterns.md`](patterns.md#terminal-viewer).
   the other prompt key. Chosen over leaving it to the matches row and the status line,
   since the column had empty rows and the full help fits 80 columns with it.
 - **Suggestions:** the timeline's own names only, the latest first, and `f` suggests both
-  sources and tags. Chosen over names from every timeline in the database.
+  sources and tags. Chosen over names from every timeline in the database. The names come
+  from the events the load already read, the latest first across an overlay's timelines.
+  Chosen over reading each timeline's sources and the tag counts again, which ordered an
+  overlay's sources timeline by timeline.
 - **Errors:** a filter error fits one line; other failures still wrap.
 
 ## 2026-12-08: picker

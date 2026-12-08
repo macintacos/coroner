@@ -99,7 +99,7 @@ func count(n int, noun string) string {
 }
 
 // summary counts the events, then names each filter applied, as in
-// `3 events · source: mongod or slack · tag: election · text: "primary"`.
+// 3 events · source: mongod or slack · tag: election · text: "primary".
 func (m Model) summary() string {
 	parts := []string{count(len(m.snapshot.Events), "event")}
 	if len(m.match.Sources) > 0 {
@@ -115,8 +115,8 @@ func (m Model) summary() string {
 	return strings.Join(parts, " · ")
 }
 
-// footer is the open prompt or the newest message, wrapped so a hint is never cut, then the short
-// help.
+// footer is the open prompt or the newest message, wrapped so a hint is never cut, then the
+// matches row under a filter prompt, else the short help.
 func (m Model) footer() string {
 	line := ""
 	switch {
@@ -126,6 +126,9 @@ func (m Model) footer() string {
 		line = ansi.Truncate(m.input.View(), m.width, "")
 	case m.status.text != "":
 		line = lipgloss.NewStyle().Width(m.width).Render(m.status.text)
+	}
+	if m.prompt.filters() {
+		return line + "\n" + m.matchesRow()
 	}
 
 	// The bar has room at 80 columns for only one of l and backspace.
@@ -142,10 +145,6 @@ func (m Model) footer() string {
 	// i shows only where it pushes no other key off the bar.
 	keys.overview.SetEnabled(lipgloss.Width(h.ShortHelpView(bar(keys))) <= m.width)
 	h.SetWidth(m.width)
-
-	if m.prompt.filters() {
-		return line + "\n" + m.matchesRow()
-	}
 
 	return line + "\n" + h.ShortHelpView(bar(keys))
 }

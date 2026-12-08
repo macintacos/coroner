@@ -17,7 +17,8 @@ const shownMatches = 5
 
 // suggestions are the values the prompt p offers for value: at s and t, value through its last
 // comma and the spaces after it, then each of the timeline's sources or tags not listed before
-// that comma; at f, the sources then the tags, whole; nil at any other prompt.
+// that comma; at f, the sources then the tags, whole; nil at any other prompt. Each leaves out
+// the name typed, so the row's matches are textinput's.
 func suggestions(p prompt, value string, s Snapshot) []string {
 	var names []string
 	switch p {
@@ -28,7 +29,7 @@ func suggestions(p prompt, value string, s Snapshot) []string {
 	case containsPrompt:
 		var both []string
 		for _, name := range slices.Concat(s.Sources, s.Tags) {
-			if !slices.Contains(both, name) {
+			if name != value && !slices.Contains(both, name) {
 				both = append(both, name)
 			}
 		}
@@ -41,7 +42,7 @@ func suggestions(p prompt, value string, s Snapshot) []string {
 	listed := splitNames(head)
 	var offered []string
 	for _, name := range names {
-		if !slices.Contains(listed, name) {
+		if head+name != value && !slices.Contains(listed, name) {
 			offered = append(offered, head+name)
 		}
 	}
@@ -56,15 +57,12 @@ func listHead(value string) string {
 		return ""
 	}
 
-	return value[:comma+1] + strings.Repeat(" ", len(value[comma+1:])-len(strings.TrimLeft(value[comma+1:], " ")))
+	return value[:len(value)-len(strings.TrimLeft(value[comma+1:], " "))]
 }
 
-// matchesRow is the line under an open filter prompt: tab, then up to shownMatches matches in a
-// window as wide as fits around the one tab takes, marked ›, ending in … while more lie past it,
-// then the prompt's keys, or esc close alone where they don't fit; only the keys when nothing
-// but what is typed matches. With nothing typed, textinput matches nothing, so the row lists as
-// many names as fit before the keys, without tab. Each match shows only the name after the
-// value's last comma.
+// matchesRow is the line under an open filter prompt, shaped as design/patterns.md § Screen
+// sets out. With nothing typed textinput matches nothing, so the row lists names, without tab.
+// Each match shows only the name after the value's last comma.
 func (m Model) matchesRow() string {
 	const keys = "enter apply • esc close"
 	value := m.input.Value()
@@ -72,12 +70,11 @@ func (m Model) matchesRow() string {
 		return m.namesRow(m.input.AvailableSuggestions(), keys)
 	}
 
-	shown, current := withoutTyped(m.input.MatchedSuggestions(), m.input.CurrentSuggestionIndex(), value)
+	shown, current := m.input.MatchedSuggestions(), m.input.CurrentSuggestionIndex()
 	if len(shown) == 0 {
 		return keys
 	}
 
-	current = min(max(current, 0), len(shown)-1)
 	head := len(listHead(value))
 	labels := make([]string, len(shown))
 	for i, s := range shown {
@@ -107,7 +104,7 @@ func (m Model) matchesRow() string {
 		}
 	}
 
-	return matches
+	return m.fit(matches)
 }
 
 // namesRow is as many of names, joined by ·, as fit before keys, then keys.
@@ -154,25 +151,40 @@ func meant(names []string, typed string) string {
 	return found
 }
 
-// filter loads match, unless a source or tag in it can't be one: then it says so, offering the
-// timeline's name for it or for the grammar's repair of it, and loads nothing.
-func (m Model) filter(match Match) (Model, tea.Cmd) {
-	checks := []struct {
-		p        prompt
-		typed    []string
-		names    []string
-		noun     string
-		validate func(string) error
-		suggest  func(string) string
-	}{
-		{sourcePrompt, match.Sources, m.snapshot.Sources, "source", timeline.ValidateSourceName, timeline.SuggestSourceName},
-		{tagPrompt, match.Tags, m.snapshot.Tags, "tag", timeline.ValidateTag, timeline.SuggestTag},
+// grammarHint is what a source or tag may hold, said when no name is offered for one that can't
+// be one.
+const grammarHint = " · use a-z, 0-9 and . _ : / -"
+
+// nameCheck is how one kind of name in a match is checked: its sources or its tags.
+type nameCheck struct {
+	p                prompt
+	typed, carried   []string
+	invalid, missing string
+	validate         func(string) error
+	suggest          func(string) string
+}
+
+func (m Model) nameChecks(match Match) [2]nameCheck {
+	return [2]nameCheck{
+		{sourcePrompt, match.Sources, m.snapshot.Sources, "%q isn't a valid source", "no event is from %q", timeline.ValidateSourceName, timeline.SuggestSourceName},
+		{tagPrompt, match.Tags, m.snapshot.Tags, "%q isn't a valid tag", "no event is tagged %q", timeline.ValidateTag, timeline.SuggestTag},
 	}
-	for _, c := range checks {
+}
+
+// filter loads match, unless a source or tag in it can't be one: then it says so, offering the
+// timeline's name for it or for the grammar's repair of it, else stating the grammar, and loads
+// nothing.
+func (m Model) filter(match Match) (Model, tea.Cmd) {
+	for _, c := range m.nameChecks(match) {
 		for _, typed := range c.typed {
 			if c.validate(typed) != nil {
-				name := cmp.Or(meant(c.names, typed), meant(c.names, c.suggest(typed)))
-				return m.say(offering(fmt.Sprintf("%q isn't a valid %s", typed, c.noun), match, c.p, typed, name, true)), nil
+				msg := statusMessage{text: fmt.Sprintf(c.invalid, typed), failed: true}
+				if name := cmp.Or(meant(c.carried, typed), meant(c.carried, c.suggest(typed))); name != "" {
+					msg = msg.offering(match.replacing(c.p, typed, name), name)
+				} else {
+					msg.text += grammarHint
+				}
+				return m.say(msg), nil
 			}
 		}
 	}
@@ -180,67 +192,49 @@ func (m Model) filter(match Match) (Model, tea.Cmd) {
 	return m.load(match)
 }
 
-// offerMeant offers, as a notice, match with its first source or tag the snapshot's events don't
-// carry replaced by the name meant finds for it, when it finds one.
+// offerMeant says, as a notice, that no event carries the first of match's sources or tags that
+// none does and meant finds a name for, offering match with that name in its place.
 func (m Model) offerMeant(match Match) Model {
-	for _, typed := range match.Sources {
-		if name := meant(m.snapshot.Sources, typed); !slices.Contains(m.snapshot.Sources, typed) && name != "" {
-			return m.say(offering(fmt.Sprintf("no event is from %q", typed), match, sourcePrompt, typed, name, false))
-		}
-	}
-	for _, typed := range match.Tags {
-		if name := meant(m.snapshot.Tags, typed); !slices.Contains(m.snapshot.Tags, typed) && name != "" {
-			return m.say(offering(fmt.Sprintf("no event is tagged %q", typed), match, tagPrompt, typed, name, false))
+	for _, c := range m.nameChecks(match) {
+		for _, typed := range c.typed {
+			if name := meant(c.carried, typed); !slices.Contains(c.carried, typed) && name != "" {
+				msg := statusMessage{text: fmt.Sprintf(c.missing, typed)}
+				return m.say(msg.offering(match.replacing(c.p, typed, name), name))
+			}
 		}
 	}
 
 	return m
 }
 
-// offering is the message saying why, offering match with typed replaced by name at p, or
-// offering nothing when name is "".
-func offering(why string, match Match, p prompt, typed, name string, failed bool) statusMessage {
-	if name == "" {
-		return statusMessage{text: why, failed: failed}
-	}
-
-	offer := match.replacing(p, typed, name)
-	return statusMessage{text: why + " · tab → " + name, failed: failed, offer: &offer}
+// offering is s offering offer, which tab loads in place of what s turned down; its text names
+// name.
+func (s statusMessage) offering(offer Match, name string) statusMessage {
+	s.text += " · tab → " + name
+	s.offer = &offer
+	return s
 }
 
 // replacing is a copy of m with the source (sourcePrompt) or tag (tagPrompt) typed replaced by
-// name, the rest of the filter as it was.
+// name, or with typed dropped when name is already listed, so no name shows twice; the rest of
+// the filter as it was.
 func (m Match) replacing(p prompt, typed, name string) Match {
 	swap := func(names []string) []string {
 		i := slices.Index(names, typed)
-		switch {
-		case i < 0:
-			return names
-		case slices.Contains(names, name):
+		if slices.Contains(names, name) {
 			return slices.Delete(slices.Clone(names), i, i+1)
 		}
 		names = slices.Clone(names)
 		names[i] = name
 		return names
 	}
-	if p == sourcePrompt {
+	switch p {
+	case sourcePrompt:
 		m.Sources = swap(m.Sources)
-	} else {
+	case tagPrompt:
 		m.Tags = swap(m.Tags)
+	case noPrompt, containsPrompt, jumpPrompt, linkPrompt, searchPrompt:
 	}
 
 	return m
-}
-
-// withoutTyped leaves out of matches the one equal to value, keeping current on its match.
-func withoutTyped(matches []string, current int, value string) ([]string, int) {
-	i := slices.Index(matches, value)
-	if i < 0 {
-		return matches, current
-	}
-	if i < current {
-		current--
-	}
-
-	return slices.Delete(slices.Clone(matches), i, i+1), current
 }

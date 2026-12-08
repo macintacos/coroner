@@ -229,8 +229,9 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 }
 
 func (m Model) keyPressed(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
-	// A message behind an open prompt has not been seen yet.
+	// Tab takes the offer of the message this key dismisses.
 	offer := m.status.offer
+	// A message behind an open prompt has not been seen yet.
 	if m.prompt == noPrompt && m.status != (statusMessage{}) {
 		m = m.say(statusMessage{})
 	}
@@ -312,7 +313,7 @@ func (m Model) listKey(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
 		return m.previousMatch()
 	case key.Matches(msg, m.keys.clear) && m.search.open():
 		return m.endSearch(), nil
-	case (key.Matches(msg, m.keys.clearFilters) || key.Matches(msg, m.keys.clear)) && m.pending.narrows():
+	case key.Matches(msg, m.keys.clearFilters, m.keys.clear) && m.pending.narrows():
 		return m.load(Match{})
 	case key.Matches(msg, m.keys.jump):
 		return m.openPrompt(jumpPrompt, "")
@@ -449,10 +450,8 @@ func (m Model) submit(p prompt, value string) (tea.Model, tea.Cmd) {
 	switch p {
 	case sourcePrompt:
 		match.Sources = splitNames(value)
-		return m.filter(match)
 	case tagPrompt:
 		match.Tags = splitNames(value)
-		return m.filter(match)
 	case containsPrompt:
 		match.Contains = value
 		if strings.TrimSpace(value) == "" {
@@ -467,7 +466,7 @@ func (m Model) submit(p prompt, value string) (tea.Model, tea.Cmd) {
 	case noPrompt:
 	}
 
-	return m.load(match)
+	return m.filter(match)
 }
 
 // splitNames returns the comma-separated names in value, trimmed and each once, leaving out
@@ -556,8 +555,12 @@ func failure(err error) string {
 	return text
 }
 
-// load starts reading the timeline again under match. A load still running is superseded.
+// load starts reading the timeline again under match. A load still running is superseded, and so
+// is a message's offer, which it names.
 func (m Model) load(match Match) (Model, tea.Cmd) {
+	if m.status.offer != nil {
+		m = m.say(statusMessage{})
+	}
 	m.pending = match
 	m.seq++
 	load, seq, now, log := m.opts.Load, m.seq, m.opts.Now, m.opts.Log

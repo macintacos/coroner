@@ -179,7 +179,7 @@ var _ = Describe("timelineLoader", func() {
 		Expect(json.Unmarshal(out.Bytes(), &created)).To(Succeed())
 		for _, args := range [][]string{
 			{"event", "add", "Checkout p99 at 4 s", "--at", "2026-09-11T03:14:07Z", "-t", "checkout-latency", "--source", "grafana"},
-			{"event", "add", "Slow query on checkout.orders", "--at", "2026-09-11T03:20:00Z", "-t", "checkout-latency", "--source", "mongod"},
+			{"event", "add", "Slow query on checkout.orders", "--at", "2026-09-11T03:20:00Z", "-t", "checkout-latency", "--source", "mongod", "--tag", "latency"},
 		} {
 			Expect(run(ctx, args...)).To(Equal(0), errOut.String())
 		}
@@ -190,6 +190,8 @@ var _ = Describe("timelineLoader", func() {
 		overlayFlags := []string{"-t", "mongo-outage", "-t", "checkout-latency"}
 
 		Expect(snapshot.Timelines).To(HaveExactElements(HaveField("Name", "mongo-outage"), HaveField("Name", "checkout-latency")))
+		Expect(snapshot.Sources).To(Equal([]string{"slack", "mongod", "grafana", "pagerduty"}))
+		Expect(snapshot.Tags).To(Equal([]string{"latency", "election", "phase:detect"}))
 		Expect(shownSeqs(m)).To(Equal(listedSeqs(ctx, overlayFlags...)))
 		Expect(shownSeqs(submit(m, "s", "mongod"))).To(Equal(listedSeqs(ctx, append(overlayFlags, "--source", "mongod")...)))
 	})

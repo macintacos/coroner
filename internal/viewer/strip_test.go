@@ -93,8 +93,8 @@ func demoOverlay(names ...string) viewer.Snapshot {
 	return snapshot
 }
 
-// demoNames are the sources and tags events carry, latest event first and each once, as a loaded
-// snapshot carries them.
+// demoNames are the sources and tags events carry, latest event first across the timelines and
+// each once, as timeline view's loader reads them.
 func demoNames(events []timeline.Event) ([]string, []string) {
 	var sources, tags []string
 	for _, e := range slices.Backward(events) {

@@ -278,27 +278,37 @@ func readSnapshot(ctx context.Context, s *store.Store, timelines []timeline.Time
 			return err
 		}
 
-		sources, err := clikit.ReadEach(timelines, func(id string) ([]timeline.Source, error) { return tx.TimelineSources(ctx, id) })
-		if err != nil {
-			return err
-		}
-		for _, source := range sources {
-			snapshot.Sources = clikit.AppendUnique(snapshot.Sources, source.Name)
-		}
-		tags, err := tx.TagUsages(ctx, filter.TimelineIDs...)
-		if err != nil {
-			return err
-		}
-		for _, tag := range tags {
-			snapshot.Tags = append(snapshot.Tags, tag.Name)
-		}
-
 		links, err := clikit.ReadEach(timelines, func(id string) ([]timeline.LinkEnds, error) { return tx.TimelineLinkEnds(ctx, id) })
 		snapshot.Links = distinctLinks(links)
 		return err
 	})
+	if err != nil {
+		return snapshot, err
+	}
 
-	return snapshot, err
+	every := snapshot.Unfiltered
+	if every == nil {
+		every = snapshot.Events
+	}
+	snapshot.Sources, snapshot.Tags = names(every)
+
+	return snapshot, nil
+}
+
+// names are the sources and tags events carry, each once, the latest event's first; events are
+// in timeline.CompareEvents order.
+func names(events []timeline.Event) ([]string, []string) {
+	var sources, tags []string
+	for _, e := range slices.Backward(events) {
+		if e.Source != nil {
+			sources = clikit.AppendUnique(sources, *e.Source)
+		}
+		for _, tag := range e.Tags {
+			tags = clikit.AppendUnique(tags, tag)
+		}
+	}
+
+	return sources, tags
 }
 
 // distinctLinks is links each once, oldest first: reading several timelines lists a link
