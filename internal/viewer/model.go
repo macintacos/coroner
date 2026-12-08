@@ -96,6 +96,8 @@ func (p prompt) action() string {
 		return "follow"
 	case searchPrompt:
 		return "search"
+	case attachmentPrompt:
+		return "open"
 	case noPrompt, sourcePrompt, tagPrompt, containsPrompt:
 	}
 
@@ -219,8 +221,6 @@ func New(opts Options) Model {
 	s := newStyles()
 	h := help.New()
 	h.Styles = helpStyles()
-	// Two spaces, not help's four, keep the key list's four columns within 80.
-	h.FullSeparator = "  "
 	input := textinput.New()
 	input.SetStyles(promptStyles())
 	input.ShowSuggestions = true

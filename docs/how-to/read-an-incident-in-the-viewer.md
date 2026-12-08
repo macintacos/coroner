@@ -345,6 +345,7 @@ has several, `o` expands the event and asks for the number its line shows:
   ~00:01    Pager fires for db-2                          slack               #1
 ┆  00:10    ↦30m Replica lag above 30s                    mongod              #4
 Open attachment: its number in the detail
+enter open • esc close
 ```
 
 `o` opens only images, plain text, JSON, PDFs and logs, whose name and recorded file type
@@ -619,18 +620,19 @@ the search and its matches, and the way back from `l` stay as they were.
 ```text
 Keys
 
-↑/k    up                   enter expand            s      filter by source
-↓/j    down                 E     expand all        t      filter by tag
-pgup   page up              i     overview          f      filter by text
-pgdn   page down            @     jump to time      x      clear filters
-ctrl+u half page up         /     search            tab    accept
-ctrl+d half page down       n     next match        ?      keys
-g/home first                N     previous match    q      quit
-G/end  last                 esc   clear             ctrl+c interrupt
+↑/k    up                   enter expand             s      filter by source
+↓/j    down                 E     expand all         t      filter by tag
+pgup   page up              i     overview           f      filter by text
+pgdn   page down            @     jump to time       x      clear filters
+ctrl+u half page up         /     search             tab    accept
+ctrl+d half page down       n     next match         ?      keys
+g/home first                N     previous match     q      quit
+G/end  last                 esc   clear              ctrl+c interrupt
 [      previous loud gap    l     follow link
 ]      next loud gap        bksp  go back
-{      previous day         b     strip
-}      next day             r     refresh
+{      previous day         o     open attachment
+}      next day             b     strip
+                            r     refresh
 ```
 
 The footer lists the most used:
@@ -639,10 +641,11 @@ The footer lists the most used:
 enter expand • s/t/f filter • / search • @ jump • l link • ? keys • q quit
 ```
 
-While something else has the keyboard, the bar shows its keys instead: the jump, link and
-search prompts `enter jump`, `enter follow` or `enter search`, then `esc close`, the key
-list `esc close • q quit`, and the overview `↑/↓ scroll • esc close • q quit`. The source,
-tag and text filter prompts show their matches in its place.
+While something else has the keyboard, the bar shows its keys instead: the jump, link,
+attachment and search prompts `enter jump`, `enter follow`, `enter open` or
+`enter search`, then `esc close`, the key list `esc close • q quit`, and the overview
+`↑/↓ scroll • esc close • q quit`. The source, tag and text filter prompts show their
+matches in its place.
 
 A window too narrow for every hint drops the hint just before `? keys`, one at a time, so
 the bar always ends `? keys • q quit`. At 60 columns it reads:

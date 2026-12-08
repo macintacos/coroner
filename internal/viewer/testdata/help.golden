@@ -2,19 +2,19 @@ mongo-outage  Primary election storm                   times in America/New_York
 5 events · Thu Sep 10 → Sat Sep 12 · 1 timeline annotation (i)
 Keys
 
-↑/k    up                   enter expand            s      filter by source
-↓/j    down                 E     expand all        t      filter by tag   
-pgup   page up              i     overview          f      filter by text  
-pgdn   page down            @     jump to time      x      clear filters   
-ctrl+u half page up         /     search            tab    accept          
-ctrl+d half page down       n     next match        ?      keys            
-g/home first                N     previous match    q      quit            
-G/end  last                 esc   clear             ctrl+c interrupt       
-[      previous loud gap    l     follow link                              
-]      next loud gap        bksp  go back                                  
-{      previous day         b     strip                                    
-}      next day             r     refresh                                  
-
+↑/k    up                   enter expand             s      filter by source
+↓/j    down                 E     expand all         t      filter by tag   
+pgup   page up              i     overview           f      filter by text  
+pgdn   page down            @     jump to time       x      clear filters   
+ctrl+u half page up         /     search             tab    accept          
+ctrl+d half page down       n     next match         ?      keys            
+g/home first                N     previous match     q      quit            
+G/end  last                 esc   clear              ctrl+c interrupt       
+[      previous loud gap    l     follow link                               
+]      next loud gap        bksp  go back                                   
+{      previous day         o     open attachment                           
+}      next day             b     strip                                     
+                            r     refresh                                   
 
 
 esc close • q quit

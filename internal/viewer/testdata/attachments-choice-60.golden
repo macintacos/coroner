@@ -17,4 +17,4 @@ mongo-outage  Primary election s…  times in America/New_York
   ~00:01    Pager fires for db-2                          #1
 ┆  00:10    ↦30m Replica lag above 30s                    #4
 Open attachment: its number in the detail                   
-enter expand • s/t/f filter • / search • @ jump • l link …
+enter open • esc close

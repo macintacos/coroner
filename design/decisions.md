@@ -79,10 +79,8 @@ Settled while adding `o`, which opens the cursor event's attachment
 - **Private directory:** the opened copy goes into a directory only the user can read,
   removed when the viewer closes. Chosen over keeping files until each app exits; an app
   that reads the file after quit finds it gone.
-- **Full help gap:** the full help's columns sit two spaces apart, not four, so
-  `o  open attachment` fits and the four columns stay within 80. Chosen over a shorter
-  label such as `open file`, which hid that it is the attachment, and matching the
-  detail's two-space separators.
+- **Prompt bar:** the number prompt reads `enter open • esc close`, as the link prompt's
+  does.
 
 ## 2026-12-08: movement keys and key bars
 
