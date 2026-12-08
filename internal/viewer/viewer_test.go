@@ -2433,8 +2433,8 @@ var _ = Describe("the viewer", func() {
 		It("shows the key list's keys on ? and the overview's on i", func() {
 			m := open(fixture(), viewer.Match{}, l)
 
-			keys, _ := press(m, "?")
-			Expect(keyBar(keys)).To(Equal("esc close • q quit"))
+			keyList, _ := press(m, "?")
+			Expect(keyBar(keyList)).To(Equal("esc close • q quit"))
 			overview, _ := press(m, "i")
 			Expect(keyBar(overview)).To(Equal("↑/↓ scroll • esc close • q quit"))
 		})
