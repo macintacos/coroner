@@ -68,12 +68,12 @@ Open items first, then the log, newest first.
 ## 2026-12-08: live refresh
 
 Settled while building the viewer's live refresh
-([EXC-2559](https://linear.app/macintacos/issue/EXC-2559/refresh-the-viewer-when-the-timeline-changes)).
-The conventions are in `patterns.md` § [Screen](patterns.md#screen).
+([EXC-2559](https://linear.app/macintacos/issue/EXC-2559)). The conventions are in
+[`patterns.md`](patterns.md#screen).
 
 - **Cadence:** a check of the database's files every 2 s, then up to 4 quick checks 0.5 s
   apart until the files stop changing, then one reread. Chosen over two equal 2 s checks,
-  which put a new event 4 s away and still reread mid-burst.
+  which put a new event 4 s away and never reread while a burst kept writing.
 - **Arrivals:** `1 new event`, `3 new events`, and `· 2 hidden by the filter` when the
   filter hides some, adding up until the next key and never replacing another message.
   Chosen over a fresh count per reread, which an agent's burst would flash past, and over
@@ -84,9 +84,10 @@ The conventions are in `patterns.md` § [Screen](patterns.md#screen).
   the event nearest it in time. Chosen over keeping the same index, which lands on an
   unrelated event once rows above it change.
 - **Screen line:** the cursor row keeps its line on the screen across a load. Chosen over
-  re-scrolling to the top of the viewport, which makes a watched list jump.
+  keeping the scroll offset, which pushes the cursor's row down as events arrive above it.
 - **`r` in flight:** `r` does nothing while a load runs. Chosen over a second load, which
-  could land out of order.
+  reads the database again while the first is already reading it, and could run beside an
+  automatic reload.
 
 ## 2026-12-08: timeline colours and legend
 

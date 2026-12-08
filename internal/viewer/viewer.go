@@ -116,9 +116,11 @@ type Options struct {
 	// Stat every WatchEvery, opening nothing; once a change settles it reads the timelines again
 	// through Load. Empty watches nothing.
 	Watch []string
-	// Stat describes a file as os.Stat does. The viewer calls it in a command, never while rendering.
+	// Stat describes a file as os.Stat does. The viewer calls it in a command, never while rendering;
+	// nil watches nothing.
 	Stat func(name string) (fs.FileInfo, error)
-	// WatchEvery is how often the viewer checks Watch; zero checks every 2 seconds.
+	// WatchEvery is how often the viewer checks Watch; zero checks every 2 seconds. A change settles
+	// through quick checks a quarter of this apart.
 	WatchEvery time.Duration
 }
 

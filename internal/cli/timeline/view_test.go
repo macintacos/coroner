@@ -3,6 +3,7 @@ package timeline_test
 import (
 	"bytes"
 	"encoding/json"
+	"errors"
 	"image"
 	"image/png"
 	"io/fs"
@@ -128,6 +129,26 @@ var _ = Describe("timelineLoader", func() {
 			seededIDs = ids
 		})
 		ids = seededIDs
+	})
+
+	It("leaves the files the viewer watches as a check sees them, so its own load starts no reload", func(ctx SpecContext) {
+		Expect(run(ctx, "event", "add", "Replica caught up", "--at", "2026-09-11T03:30:00Z")).To(Equal(0), errOut.String())
+		before, err := os.Stat(db)
+		Expect(err).NotTo(HaveOccurred())
+		walMissingOrEmpty := func() bool {
+			info, err := os.Stat(store.WALPath(db))
+			return errors.Is(err, fs.ErrNotExist) || (err == nil && info.Size() == 0)
+		}
+		Expect(walMissingOrEmpty()).To(BeTrue(), "a writer that closes last checkpoints the -wal away")
+
+		_, err = timelinecmd.Loader(ctx, app.OpenStoreReadOnly, db, []string{timelineID})(viewer.Match{})
+		Expect(err).NotTo(HaveOccurred())
+
+		after, err := os.Stat(db)
+		Expect(err).NotTo(HaveOccurred())
+		Expect(after.Size()).To(Equal(before.Size()))
+		Expect(after.ModTime()).To(Equal(before.ModTime()))
+		Expect(walMissingOrEmpty()).To(BeTrue(), "a read-only load may leave an empty -wal, which counts as missing")
 	})
 
 	It("reads every event of the timelines beside the ones a match keeps, so the viewer's columns hold still", func(ctx SpecContext) {

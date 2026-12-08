@@ -61,12 +61,30 @@ func (f *fakeFiles) stat(name string) (fs.FileInfo, error) {
 	return fs.Stat(f.fsys, name)
 }
 
-// write grows name and stamps it with the bubble's clock.
+// write grows name, creating it when missing, and stamps it with the bubble's clock.
 func (f *fakeFiles) write(name string) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
-	file := f.fsys[name]
-	f.fsys[name] = &fstest.MapFile{Data: append(slices.Clone(file.Data), 'x'), ModTime: time.Now()}
+	var data []byte
+	if file, ok := f.fsys[name]; ok {
+		data = slices.Clone(file.Data)
+	}
+	f.fsys[name] = &fstest.MapFile{Data: append(data, 'x'), ModTime: time.Now()}
+}
+
+// create makes name empty, stamped with the bubble's clock, unless it exists.
+func (f *fakeFiles) create(name string) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	if _, ok := f.fsys[name]; !ok {
+		f.fsys[name] = &fstest.MapFile{ModTime: time.Now()}
+	}
+}
+
+func (f *fakeFiles) remove(name string) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	delete(f.fsys, name)
 }
 
 func (f *fakeFiles) statCount() int {
@@ -277,6 +295,31 @@ func TestViewerWatch(t *testing.T) {
 	t.Run("prompt-lands", inBubble(testWatchPromptLands))
 	t.Run("one-load", inBubble(testWatchOneLoad))
 	t.Run("quit", inBubble(testWatchQuit))
+	t.Run("empty-wal", inBubble(testWatchEmptyWAL))
+}
+
+// testWatchEmptyWAL writes as SQLite does: the writer's close checkpoints and deletes the -wal,
+// and the viewer's read-only open leaves an empty one behind.
+func testWatchEmptyWAL(t *testing.T) {
+	files, loader := newFakeFiles(watchedDB), &gatedLoader{next: fixture()}
+	opts := watchOptions(t, files, loader)
+	opts.Load = func(m viewer.Match) (viewer.Snapshot, error) {
+		files.create(watchedWAL)
+		return loader.load(m)
+	}
+	d := watching(opts)
+	defer d.quit()
+
+	files.write(watchedWAL)
+	loader.arrive("Watching from the viewer")
+	files.remove(watchedWAL)
+	files.write(watchedDB)
+	d.advance(10 * time.Second)
+
+	if calls := loader.counts().calls; calls != 1 {
+		t.Errorf("loads = %d; want 1", calls)
+	}
+	expectShows(t, d.screen(), "1 new event", "Watching from the viewer")
 }
 
 func testWatchIdle(t *testing.T) {

@@ -1762,7 +1762,7 @@ var _ = Describe("the viewer", func() {
 		It("moves the cursor to the new last event when the last event is deleted", func() {
 			l.next.Events = l.next.Events[:len(l.next.Events)-1]
 
-			m, _ := press(open(fixture(), viewer.Match{}, l), "end")
+			m, _ := press(open(fixture(), viewer.Match{}, l), "G")
 			m, cmd := press(m, "r")
 			m = settle(m, cmd)
 
@@ -1903,6 +1903,109 @@ var _ = Describe("the viewer", func() {
 			m = viewer.Watched(m, arrived, nil)
 
 			Expect(statusLine(m)).To(ContainSubstring("tab → phase:detect"))
+		})
+
+		DescribeTable("what a check finds the watched files did",
+			func(sizes []int64, want []string) {
+				Expect(viewer.Observe(sizes...)).To(Equal(want))
+			},
+			Entry("files that stay as first seen", []int64{1, 1, 1}, []string{"unchanged", "unchanged", "unchanged"}),
+			Entry("a change that stops", []int64{1, 2, 2}, []string{"unchanged", "settling", "settled"}),
+			Entry("a change undone before it settles", []int64{1, 2, 1}, []string{"unchanged", "settling", "unchanged"}),
+			Entry("a burst that runs out of quick checks", []int64{1, 2, 3, 4, 5, 6},
+				[]string{"unchanged", "settling", "settling", "settling", "settling", "settled"}),
+		)
+
+		It("keeps a jump's parse error across a reload that brings events", func() {
+			m, _ := press(open(fixture(), viewer.Match{}, l), "@")
+			m, _ = press(typeText(m, "zzz"), "enter")
+			before := statusLine(m)
+			Expect(strings.TrimSpace(before)).NotTo(BeEmpty())
+
+			m = viewer.Watched(m, withArrival("Watching from the viewer"), nil)
+
+			Expect(statusLine(m)).To(Equal(before))
+		})
+
+		It("keeps a rejected tag's offer across a reload, and tab still takes it", func() {
+			tagged := fixture()
+			tagged.Tags = []string{"election", "phase:detect", "phase:review"}
+			l.next = tagged
+			m, _ := press(open(tagged, viewer.Match{}, l), "t")
+			m, _ = press(typeText(m, "Phase:Detect"), "enter")
+			before := statusLine(m)
+			Expect(before).To(ContainSubstring("tab → phase:detect"))
+
+			m = viewer.Watched(m, tagged, nil)
+			Expect(statusLine(m)).To(Equal(before))
+
+			m, cmd := press(m, "tab")
+			settle(m, cmd)
+			Expect(l.matches).To(Equal([]viewer.Match{{Tags: []string{"phase:detect"}}}))
+		})
+
+		It("replaces a failed r's message with what a later reload brought", func() {
+			l.err = errors.New("the database is busy")
+			m, cmd := press(open(fixture(), viewer.Match{}, l), "r")
+			m = settle(m, cmd)
+
+			m = viewer.Watched(m, withArrival("Watching from the viewer"), nil)
+
+			Expect(statusLine(m)).NotTo(ContainSubstring("the database is busy"))
+			Expect(statusLine(m)).To(ContainSubstring("1 new event"))
+		})
+
+		It("keeps the cursor row on its line when an arrival takes the gap above it", func() {
+			s := fixture()
+			template := s.Events[0]
+			s.Events = nil
+			for i := range 60 {
+				at := utc(11, 12, i, 0)
+				if i >= 30 {
+					at = at.Add(3 * time.Hour)
+				}
+				e := template
+				e.ID, e.Seq, e.OccurredAt, e.Text = fmt.Sprintf("0199a1b2-0000-7000-8000-0000000003%02d", i), int64(i+1), at, fmt.Sprintf("Event %d", i+1)
+				e.Tags, e.Source = nil, nil
+				s.Events = append(s.Events, e)
+			}
+			arrival := s.Events[30]
+			arrival.ID, arrival.Seq, arrival.OccurredAt, arrival.Text = "0199a1b2-0000-7000-8000-0000000003ff", 99, arrival.OccurredAt.Add(-time.Minute), "Arrived in the gap"
+			l.next = s
+			l.next.Events = slices.Insert(slices.Clone(s.Events), 30, arrival)
+			cursorAt := func(m tea.Model) (int, string) {
+				lines := strings.Split(screen(m), "\n")
+				i := slices.IndexFunc(lines, func(s string) bool { return strings.Contains(s, "›") })
+				Expect(i).To(BeNumerically(">=", 0))
+				return i, regexp.MustCompile(`#\d+`).FindString(lines[i])
+			}
+
+			m := open(s, viewer.Match{}, l)
+			for range 30 {
+				m, _ = press(m, "down")
+			}
+			line, seq := cursorAt(m)
+			Expect(seq).To(Equal("#31"))
+			m, cmd := press(m, "r")
+			m = settle(m, cmd)
+
+			lineAfter, seqAfter := cursorAt(m)
+			Expect(seqAfter).To(Equal(seq))
+			Expect(lineAfter).To(Equal(line))
+		})
+
+		It("counts an arrival in its timeline's legend item", func() {
+			before := overlay()
+			after := overlay()
+			added := after.Events[3]
+			added.ID, added.Seq, added.OccurredAt, added.Text = "0199a1b2-0000-7000-8000-0000000000a3", 3, added.OccurredAt.Add(time.Minute), "Arrived"
+			after.Events = append(after.Events, added)
+			m := resize(open(before, viewer.Match{}, l), 120, 20)
+			Expect(lines(m)[2]).To(ContainSubstring("mongo-failover 2"))
+
+			m = viewer.Watched(m, after, nil)
+
+			Expect(lines(m)[2]).To(ContainSubstring("mongo-failover 3"))
 		})
 
 		It("adds up the events every reload brought until a key", func() {

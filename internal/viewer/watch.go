@@ -11,8 +11,10 @@ import (
 )
 
 const (
-	watchEvery   = 2 * time.Second // used when Options.WatchEvery is zero
-	settleChecks = 4               // quick checks, every/settleChecks apart, a change gets to settle
+	// watchEvery is used when Options.WatchEvery is zero.
+	watchEvery = 2 * time.Second
+	// settleChecks is how many quick checks, every/settleChecks apart, a change gets to settle.
+	settleChecks = 4
 )
 
 // fileState is one watched file at one check; the zero value is a file Stat could not describe.
@@ -24,15 +26,16 @@ type fileState struct {
 
 // watch is what the viewer knows of the watched files.
 type watch struct {
-	shown    []fileState // the files just before the snapshot shown was read; nil until the first check
+	shown    []fileState // the files when the snapshot shown was read, or at the first check; empty until then
 	seen     []fileState // the files at the last check
 	settling int         // quick checks since the files were first seen to differ from shown
 }
 
-type (
-	tickMsg    struct{}                    // from tea.Tick: time to check
-	checkedMsg struct{ files []fileState } // what a check found
-)
+// tickMsg is from tea.Tick: time to check.
+type tickMsg struct{}
+
+// checkedMsg is what a check found.
+type checkedMsg struct{ files []fileState }
 
 // check is the command describing the watched files, nil when the viewer watches nothing.
 func (m Model) check() tea.Cmd {
@@ -53,7 +56,9 @@ func statFiles(stat func(string) (fs.FileInfo, error), paths []string) []fileSta
 	files := make([]fileState, len(paths))
 	for i, path := range paths {
 		info, err := stat(path)
-		if err == nil {
+		// A read-only open leaves an empty -wal where a writer's close deleted it, and an empty
+		// -wal holds no commit, so it counts as missing.
+		if err == nil && info.Size() > 0 {
 			files[i] = fileState{size: info.Size(), modTime: info.ModTime(), exists: true}
 		}
 	}
@@ -71,37 +76,79 @@ func tick(d time.Duration) tea.Cmd {
 	return tea.Tick(d, func(time.Time) tea.Msg { return tickMsg{} })
 }
 
+// change is what a check found the watched files did since the snapshot shown was read.
+type change int
+
+const (
+	// unchanged is files as they were when the snapshot shown was read, or the first check.
+	unchanged change = iota
+	// settling is a change still given quick checks to stop changing.
+	settling
+	// settled is a change ready to reload.
+	settled
+)
+
+// observe records files, found by a check, and says what they did: a change settles once a quick
+// check finds the files as the one before did, or once settleChecks quick checks have passed.
+func (w watch) observe(files []fileState) (watch, change) {
+	previous := w.seen
+	w.seen = files
+
+	switch {
+	case len(w.shown) == 0:
+		w.shown = files
+		return w, unchanged
+	case sameFiles(files, w.shown):
+		w.settling = 0
+		return w, unchanged
+	case w.settling == 0 || (!sameFiles(files, previous) && w.settling < settleChecks):
+		w.settling++
+		return w, settling
+	}
+
+	return w, settled
+}
+
+// behind is whether the last check found files the snapshot shown was not read from.
+func (w watch) behind() bool {
+	return len(w.shown) > 0 && !sameFiles(w.seen, w.shown)
+}
+
+// reading starts a reload, ending any settling.
+func (w watch) reading() watch {
+	w.settling = 0
+	return w
+}
+
+// showing records files as those the snapshot shown was read from.
+func (w watch) showing(files []fileState) watch {
+	w.shown = files
+	return w
+}
+
 // checked decides what a check's files call for: a reload once a change has settled, and when to
 // check next.
 func (m Model) checked(msg checkedMsg) (Model, tea.Cmd) {
-	previous := m.watch.seen
-	m.watch.seen = msg.files
+	var c change
+	m.watch, c = m.watch.observe(msg.files)
 	every := cmp.Or(m.opts.WatchEvery, watchEvery)
-	later, quick := tick(every), tick(every/settleChecks)
 
 	switch {
-	case m.watch.shown == nil:
-		m.watch.shown = msg.files
-		return m, later
-	case sameFiles(msg.files, m.watch.shown):
-		m.watch.settling = 0
-		return m, later
-	case m.watch.settling == 0 || (!sameFiles(msg.files, previous) && m.watch.settling < settleChecks):
-		m.watch.settling++
-		return m, quick
-	case m.loading:
-		return m, quick
+	case c == unchanged:
+		return m, tick(every)
+	case c == settling || m.loading:
+		return m, tick(every / settleChecks)
 	case m.prompt != noPrompt:
-		return m, later
+		return m, tick(every)
 	}
 
 	m, load := m.reload()
-	return m, tea.Batch(load, later)
+	return m, tea.Batch(load, tick(every))
 }
 
 // catchUp reloads, once a prompt closes, a change the prompt held back.
 func (m Model) catchUp() (Model, tea.Cmd) {
-	if m.watch.shown == nil || m.loading || sameFiles(m.watch.seen, m.watch.shown) {
+	if !m.watch.behind() || m.loading {
 		return m, nil
 	}
 

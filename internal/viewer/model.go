@@ -86,12 +86,14 @@ func (p prompt) placeholder() string {
 // statusMessage is the status line's newest message, which the next key clears.
 type statusMessage struct {
 	text string
-	// failed marks a failure, which the next successful load clears.
+	// failed marks a failure, which the next successful load a key started clears.
 	failed bool
 	// offer is the filter tab loads in place of the one the message turned down, nil for none.
 	offer *Match
 	// arrived counts the events reloads brought while this message shows; zero for any other message.
 	arrived arrivals
+	// fromLoad marks a load's own message, a failure or arrivals, which a reload may replace.
+	fromLoad bool
 }
 
 // loadCause is what started a load.
@@ -133,7 +135,8 @@ type Model struct {
 	seq int
 	// loading is true while the newest load is in flight.
 	loading bool
-	watch   watch
+	// watch is what the viewer knows of the database's files, to reload once they change.
+	watch watch
 	// timelineIndex holds where each of the snapshot's timelines is in its Timelines, by id.
 	timelineIndex map[string]int
 	// shortNames holds each of the snapshot's timelines' short name, in its Timelines' order.
@@ -214,7 +217,7 @@ func New(opts Options) Model {
 	return m.show(opts.Snapshot, opts.Match).offerMeant(opts.Match)
 }
 
-// Init first checks the watched files, and asks a terminal that shows images for its cell size and
+// Init checks the watched files and asks a terminal that shows images for its cell size and
 // then its attributes, which every terminal answers; the first snapshot arrives through Options.
 func (m Model) Init() tea.Cmd {
 	if m.images.protocol != graphics.Kitty {
@@ -601,7 +604,7 @@ func (m Model) load(match Match) (Model, tea.Cmd) {
 // reload starts reading the timeline again under the pending match because the watched files
 // changed, leaving the status line alone.
 func (m Model) reload() (Model, tea.Cmd) {
-	m.watch.settling = 0
+	m.watch = m.watch.reading()
 	return m.read(m.pending, watchedLoad)
 }
 
@@ -648,8 +651,8 @@ func (m Model) loaded(msg loadedMsg) (Model, tea.Cmd) {
 	if msg.cause == watchedLoad && m.prompt != noPrompt {
 		return m, nil
 	}
-	if msg.files != nil {
-		m.watch.shown = msg.files
+	if len(msg.files) > 0 {
+		m.watch = m.watch.showing(msg.files)
 	}
 
 	if msg.cause == watchedLoad {
@@ -662,25 +665,24 @@ func (m Model) loaded(msg loadedMsg) (Model, tea.Cmd) {
 // watchedLoaded shows what a reload of the watched files read, offering no did-you-mean, and says
 // on a free status line how many events arrived, or why it failed.
 func (m Model) watchedLoaded(msg loadedMsg) (Model, tea.Cmd) {
-	free := m.status.text == "" || m.status.arrived != (arrivals{})
+	free := m.status == (statusMessage{}) || m.status.fromLoad
 	if msg.err != nil {
-		m.pending = m.match
 		if free {
-			m = m.say(statusMessage{text: failure(msg.err), failed: true})
+			m = m.say(statusMessage{text: failure(msg.err), failed: true, fromLoad: true})
 		}
 		return m, nil
 	}
 
-	if m.status.failed {
-		m.status = statusMessage{}
-		free = true
-	}
 	arrived := countArrivals(m.snapshot, msg.snapshot)
+	arrived.total += m.status.arrived.total
+	arrived.shown += m.status.arrived.shown
 	m = m.show(msg.snapshot, msg.match)
-	if free && arrived.total > 0 {
-		arrived.total += m.status.arrived.total
-		arrived.shown += m.status.arrived.shown
-		m = m.say(statusMessage{text: arrived.String(), arrived: arrived})
+	switch {
+	case !free:
+	case arrived.total > 0:
+		m = m.say(statusMessage{text: arrived.String(), arrived: arrived, fromLoad: true})
+	default:
+		m = m.say(statusMessage{})
 	}
 
 	return m.readImages()
@@ -690,7 +692,7 @@ func (m Model) watchedLoaded(msg loadedMsg) (Model, tea.Cmd) {
 func (m Model) askedLoaded(msg loadedMsg) (Model, tea.Cmd) {
 	if msg.err != nil {
 		m.pending = m.match
-		return m.say(statusMessage{text: failure(msg.err), failed: true}), nil
+		return m.say(statusMessage{text: failure(msg.err), failed: true, fromLoad: true}), nil
 	}
 
 	if m.status.failed {
@@ -701,13 +703,14 @@ func (m Model) askedLoaded(msg loadedMsg) (Model, tea.Cmd) {
 }
 
 // show replaces what the viewer shows, keeping the cursor on its event when the snapshot still
-// has it, and keeping the search, its matches found again.
+// has it, else on the event nearest it in time, and on the same line of the screen; and keeping
+// the search, its matches found again.
 func (m Model) show(snapshot Snapshot, match Match) Model {
 	var cursorEvent *timeline.Event
 	line := 0
 	if len(m.snapshot.Events) > 0 {
 		cursorEvent = &m.snapshot.Events[m.cursor]
-		line = m.blocks[m.cursor].top - m.body.YOffset()
+		line = m.blocks[m.cursor].row - m.body.YOffset()
 	}
 
 	m.snapshot, m.match, m.pending = snapshot, match, match
@@ -761,7 +764,7 @@ func (m Model) show(snapshot Snapshot, match Match) Model {
 	}
 
 	// Events arriving above the cursor leave the reader's place where it was on screen.
-	m.body.SetYOffset(m.blocks[m.cursor].top - line)
+	m.body.SetYOffset(m.blocks[m.cursor].row - line)
 
 	return m.scroll()
 }

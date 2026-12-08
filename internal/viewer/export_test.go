@@ -91,8 +91,22 @@ func Meant(names []string, typed string) string {
 	return meant(names, typed)
 }
 
-// Watched is m once a reload a change to the watched files started lands, having read
-// snapshot or failed with err.
+// Observe is what each check finds, from the first, when the watched file has each of sizes in
+// turn: "unchanged", "settling" or "settled".
+func Observe(sizes ...int64) []string {
+	names := map[change]string{unchanged: "unchanged", settling: "settling", settled: "settled"}
+	var w watch
+	var found []string
+	for _, size := range sizes {
+		var c change
+		w, c = w.observe([]fileState{{size: size, exists: true}})
+		found = append(found, names[c])
+	}
+
+	return found
+}
+
+// Watched is m after a reload of the watched files lands, having read snapshot or failed with err.
 func Watched(m tea.Model, snapshot Snapshot, err error) tea.Model {
 	v, ok := m.(Model)
 	if !ok {
