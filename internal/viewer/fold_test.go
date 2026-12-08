@@ -284,6 +284,67 @@ var _ = Describe("folding copies", func() {
 			Expect(profiled(m, colorprofile.ASCII)).To(SatisfyAll(ContainSubstring("⇠"), ContainSubstring("⇢")))
 		})
 
+		Describe("opening attachments", func() {
+			var (
+				b *blobs
+				o *opener
+			)
+
+			BeforeEach(func() {
+				b = &blobs{content: map[string][]byte{pngSHA: []byte("timeout"), logSHA: []byte("failover"), onlySHA: []byte("recovery")}}
+				o = &opener{}
+			})
+
+			// open is twins() with a log on each of A, its copy B and C, opened at 80×40.
+			open := func() tea.Model {
+				s := twins()
+				attach := func(event, id, name, sha string) timeline.Attachment {
+					return timeline.Attachment{ID: id, Owner: timeline.AttachmentOwner{EventID: &event}, Filename: name, MIME: "text/plain", SHA256: sha, Size: 10}
+				}
+				s.Attachments = []timeline.Attachment{
+					attach(s.Events[0].ID, "0199a1b2-0000-7000-8000-0000000000c1", "timeout.log", pngSHA),
+					attach(s.Events[1].ID, "0199a1b2-0000-7000-8000-0000000000c2", "failover.log", logSHA),
+					attach(s.Events[2].ID, "0199a1b2-0000-7000-8000-0000000000c3", "recovery.log", onlySHA),
+				}
+				m := openOptions(viewer.Options{Snapshot: s, Read: b.image, Open: o.open}, l)
+				return resize(m, 80, 40)
+			}
+			// lineOf is the line of m's screen naming filename.
+			lineOf := func(m tea.Model, filename string) string {
+				GinkgoHelper()
+				for _, line := range lines(m) {
+					if strings.Contains(line, filename) {
+						return strings.TrimRight(line, " ")
+					}
+				}
+				Fail("no line names " + filename)
+				return ""
+			}
+
+			It("opens the row event's own attachment on a folded list", func() {
+				m, cmd := press(open(), "j", "o")
+				drainMsgs(m, cmd)
+
+				Expect(o.files()).To(Equal([]openedFile{{name: "recovery.log", content: "recovery"}}))
+			})
+
+			It("draws a folded copy's attachment without o's hint, and the row event's with it", func() {
+				m, _ := press(open(), "enter")
+
+				Expect(lineOf(m, "timeout.log")).To(HaveSuffix("o open"))
+				Expect(lineOf(m, "failover.log")).NotTo(ContainSubstring("o open"))
+			})
+
+			It("opens a copy's attachment from its own row once unfolded", func() {
+				m, _ := press(open(), "=", "j", "enter")
+				Expect(lineOf(m, "failover.log")).To(HaveSuffix("o open"))
+
+				m, cmd := press(m, "o")
+				drainMsgs(m, cmd)
+				Expect(o.files()).To(Equal([]openedFile{{name: "failover.log", content: "failover"}}))
+			})
+		})
+
 		It("fits the folded overlay at 60×20", func() {
 			shown := lines(resize(openOverlay(demoOverlay(incAll()...), l), 60, 20))
 

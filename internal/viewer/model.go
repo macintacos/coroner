@@ -176,7 +176,7 @@ type Model struct {
 	links map[string][]linkView
 	// attachments holds the snapshot's attachments by the id of their event or annotation.
 	attachments map[string][]timeline.Attachment
-	// attachmentNumbers holds the number each listed event's attachment shows by attachment id, ""
+	// attachmentNumbers holds the number each row's event's attachment shows by attachment id, ""
 	// for an event's only one; an overview line's attachment is absent.
 	attachmentNumbers map[string]string
 	// expanded holds the ids of the events whose detail shows.
@@ -568,6 +568,8 @@ func (m Model) relist() Model {
 	} else {
 		m.list = m.copies.fold(m.snapshot.Events)
 	}
+	m.attachmentNumbers = m.eventAttachmentNumbers()
+	m.details = nil
 	m.gaps = listGaps(m.list.rows, m.match)
 	if m.search.open() {
 		m.search = find(m.search.query, m.list, m.annotations)
@@ -901,8 +903,6 @@ func (m Model) show(snapshot Snapshot, match Match) Model {
 		}
 		m.attachments[*owner] = append(m.attachments[*owner], a)
 	}
-	m.attachmentNumbers = m.eventAttachmentNumbers()
-
 	m = m.relist()
 	if cursorEvent != nil && len(m.list.rows) > 0 {
 		i, ok := m.list.row[cursorEvent.ID]
@@ -912,7 +912,6 @@ func (m Model) show(snapshot Snapshot, match Match) Model {
 		m.cursor = i
 	}
 
-	m.details = nil
 	m = m.render()
 	if cursorEvent == nil || len(m.blocks) == 0 {
 		return m

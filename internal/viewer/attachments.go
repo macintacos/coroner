@@ -34,11 +34,11 @@ func (m Model) eventAttachments(id string) []timeline.Attachment {
 	return append(owned, m.attachments[id]...)
 }
 
-// eventAttachmentNumbers are the numbers each listed event's attachments show, padded to the
+// eventAttachmentNumbers are the numbers each row's event's attachments show, padded to the
 // widest of that event's, or "" for an event's only attachment, keyed by attachment id.
 func (m Model) eventAttachmentNumbers() map[string]string {
 	numbers := map[string]string{}
-	for _, e := range m.snapshot.Events {
+	for _, e := range m.list.rows {
 		attachments := m.eventAttachments(e.ID)
 		width := len(strconv.Itoa(len(attachments)))
 		for i, a := range attachments {
@@ -130,11 +130,11 @@ func exportCommand(a timeline.Attachment, name string) string {
 // openCursor opens the cursor event's attachment, or, when it has several, expands it and asks
 // which.
 func (m Model) openCursor() (tea.Model, tea.Cmd) {
-	if len(m.snapshot.Events) == 0 {
+	if len(m.list.rows) == 0 {
 		return m, nil
 	}
 
-	id := m.snapshot.Events[m.cursor].ID
+	id := m.list.rows[m.cursor].ID
 	attachments := m.eventAttachments(id)
 	switch len(attachments) {
 	case 0:
@@ -152,11 +152,11 @@ func (m Model) openCursor() (tea.Model, tea.Cmd) {
 
 // openNumber opens the cursor event's attachment numbered value in its detail.
 func (m Model) openNumber(value string) (Model, tea.Cmd) {
-	if value == "" || len(m.snapshot.Events) == 0 {
+	if value == "" || len(m.list.rows) == 0 {
 		return m, nil
 	}
 
-	attachments := m.eventAttachments(m.snapshot.Events[m.cursor].ID)
+	attachments := m.eventAttachments(m.list.rows[m.cursor].ID)
 	n, err := strconv.Atoi(value)
 	if err != nil || n < 1 || n > len(attachments) {
 		return m.say(statusMessage{text: "Type an attachment's number, 1 to " + strconv.Itoa(len(attachments)) + ".", failed: true}), nil

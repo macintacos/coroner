@@ -133,8 +133,10 @@ copy whose twins the filter hides shows alone with its mark, folded or not.
 
 `enter` on a folded row expands every copy, each under a head of its timeline's `▍`, short
 name and `#seq`, with its own annotations and tags. The row's badges are its own event's.
-`l` follows the row event's own links; unfold to follow a copy's. Search, `@` and `l` that
-land on a folded copy land on its row. The strip counts each set once.
+`l` follows the row event's own links and `o` opens its own attachments; a copy's
+attachments show without the `o` hint, so unfold with `=` to follow a copy's links or open
+its attachments. Search, `@` and `l` that land on a folded copy land on its row. The strip
+counts each set once.
 
 ## Open it filtered
 

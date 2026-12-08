@@ -84,8 +84,9 @@ The conventions are in `patterns.md` § [Screen](patterns.md#screen), §
   short name and `#seq` at the detail indent, with its own annotations and tags; `▍` is
   its only colour.
 - **`l` on a folded row:** follows the row event's own links, and a link to its own folded
-  copy lands back on the row; unfold to follow a copy's. A folded row's badges are its own
-  event's.
+  copy lands back on the row; unfold to follow a copy's. `o` opens the row event's own
+  attachments, and a folded copy's show without the `o` hint; unfold to open a copy's. A
+  folded row's badges are its own event's.
 
 ## 2026-12-08: Nerd Font glyphs
 
