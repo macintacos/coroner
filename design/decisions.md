@@ -40,8 +40,6 @@ Open items first, then the log, newest first.
 - **Key list at 60 columns.** The full help takes 75 columns; at 60 bubbles' help cuts its
   third column (filters, tab, `?`, `q`, ctrl+c) with `…`. Whether it scrolls, as the
   overview does, or stacks its columns is undecided.
-- **Attachments ([EXC-2557](https://linear.app/macintacos/issue/EXC-2557)).** `o` opens
-  the cursor event's attachment.
 - **Nerd Font glyphs ([EXC-2562](https://linear.app/macintacos/issue/EXC-2562)).** The
   viewer's icons switch to Nerd Font glyphs together with the forms', as the Form icons
   item below says.
@@ -64,6 +62,27 @@ Open items first, then the log, newest first.
   through [the command checklist](../docs/contributing/command-checklist.md), and docs
   pages that show this output under a `console` prompt change with it.
 - **Docs site.** `zensical.toml` takes its palette from the export's tokens.
+
+## 2026-12-08: opening attachments
+
+Settled while adding `o`, which opens the cursor event's attachment
+([EXC-2557](https://linear.app/macintacos/issue/EXC-2557)). The conventions are in
+[`patterns.md`](patterns.md#detail).
+
+- **Allowlist:** images, plain text, JSON, PDFs and logs, each checked by its extension
+  and its stored type together, since the extension picks the app and an opener that reads
+  the type may follow it. Anything else gets the `coroner attachment export` command.
+  Chosen over a denylist of executable kinds, which a new kind slips past.
+- **Hint:** each attachment line on an event ends in `o open` or `o export`, and `o` stays
+  out of the short key bar. Chosen over a key bar slot, since at 80 columns the bar is
+  full and the hint shows `o` exactly where it applies.
+- **Private directory:** the opened copy goes into a directory only the user can read,
+  removed when the viewer closes. Chosen over keeping files until each app exits; an app
+  that reads the file after quit finds it gone.
+- **Full help gap:** the full help's columns sit two spaces apart, not four, so
+  `o  open attachment` fits and the four columns stay within 80. Chosen over a shorter
+  label such as `open file`, which hid that it is the attachment, and matching the
+  detail's two-space separators.
 
 ## 2026-12-08: movement keys and key bars
 

@@ -69,7 +69,9 @@ Each file a command writes outside the database adds a `file written` line at in
 its `path` and `size` in bytes. `timeline export -o` adds the export's `format` and
 `counts`, how many records of each kind it holds; each attachment file, whether
 `attachment export -o` writes it or an export copies it beside a Markdown or JSONL export,
-adds its `attachment` id and `sha256`. Output to stdout writes no such line.
+adds its `attachment` id and `sha256`. Output to stdout writes no such line. The viewer
+instead logs `attachment opened` at info for each attachment `o` opens, with its
+`attachment` id, `size` and `sha256` and no path, since the path holds the filename.
 
 A write command also logs, at info, a line for each record it creates, edits or deletes,
 naming it by id:
@@ -158,7 +160,8 @@ Under `--debug` or `CORONER_DEBUG`, debug lines are written too, such as:
   filter, or a change to the database's files, with `filter`, what narrowed them (as
   `records read` gives it, without `order` and `limit`), `counts` and `duration`;
   `timelines not reloaded`, with `filter`, `duration` and `error`, when that read fails;
-  and `attachment image not shown`.
+  `attachment image not shown`; and `attachment not opened`, with the attachment's id as
+  `attachment`, `sha256` and `error`, when `o` cannot open an attachment.
 
 Under debug, every line also prints on stderr as text as it is logged; the viewer holds
 its stderr lines until it closes. stdout and the JSON error envelope never change, and the
