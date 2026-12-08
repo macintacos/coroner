@@ -70,6 +70,8 @@ the code behind each surface live in [`docs/rules/export.md`](../docs/rules/expo
 - The viewer spends bold on one element: the loud gaps, silences of 20 minutes or more,
   which a plain log can't show.
 - No text in the viewer that carries information is faint.
+- Words in the viewer take the terminal's default foreground, the one colour every theme
+  draws at its own contrast; colour marks only glyphs and rules.
 - The cursor row is reverse video.
 - Without colour (`--no-color`, `NO_COLOR`, `TERM=dumb`, or output that is not a terminal)
   output is plain text.

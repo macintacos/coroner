@@ -38,7 +38,8 @@ theme supplies every shade.
 
 - The viewer's styles: `newStyles()` in
   [`internal/viewer/render.go`](../internal/viewer/render.go), which assigns the slots to
-  sources, tags, gaps, evidence, failures, notices and an overlay's timelines.
+  the gap rule's line, the evidence mark and an overlay's timelines; words take the
+  default foreground.
 - The picker's list, help and filter styles: `listStyles()`, `helpStyles()` and
   `filterStyles()` in [`internal/viewer/picker.go`](../internal/viewer/picker.go).
 - The forms' frame: `frameBox()` and `Frame()` in

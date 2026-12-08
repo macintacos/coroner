@@ -35,9 +35,6 @@ Open items first, then the log, newest first.
   under reduced motion.
 - **Keys on the export page.** `viewer.js` gains `j`/`k`, `/`, `?` and `esc`, shows each
   control's key on the control, hides the hints behind a setting and on touch screens.
-- **Contrast floors ([EXC-2545](https://linear.app/macintacos/issue/EXC-2545)).**
-  `newStyles()` in `internal/viewer/render.go` takes faint off every text that carries
-  information, and bold off every style but the loud gap's.
 - **Time strip ([EXC-2546](https://linear.app/macintacos/issue/EXC-2546)).** The viewer
   draws strip 1 in 3 lines between the list and the status line, and `b` shows or hides
   it.
@@ -86,9 +83,10 @@ Open items first, then the log, newest first.
   viewer's icons switch to Nerd Font glyphs together with the forms', as the Form icons
   item below says.
 - **Timeline colours ([EXC-2563](https://linear.app/macintacos/issue/EXC-2563)).** Each
-  row starts with its timeline's `▍`, a numbered legend with counts is the header's third
-  line, and `newStyles()` gives timelines blue, magenta, cyan, green and yellow, where
-  today it uses red and the bright slots.
+  row starts with its timeline's `▍`, and the name beside it, which today carries the
+  colour, turns to the default foreground; a numbered legend with counts is the header's
+  third line, and `newStyles()` gives timelines blue, magenta, cyan, green and yellow,
+  where today it uses red and the bright slots.
 - **Folded copies ([EXC-2564](https://linear.app/macintacos/issue/EXC-2564)).** Copies at
   the same instant fold into one row, and `=` unfolds them.
 - **One timeline alone ([EXC-2565](https://linear.app/macintacos/issue/EXC-2565)).** `1`
@@ -156,8 +154,9 @@ The conventions these picks set are in [`patterns.md`](patterns.md#terminal-view
   one line at a time: on the canvas, enter on a meanwhile line opens what it holds.
 - **Viewer emphasis:** bold on the loud gaps alone, now that gaps come in three tiers, and
   nothing that carries information faint. It narrows 2026-10-24's bold on every gap; faint
-  text reads at 1.6–3.9:1 in most terminal themes
-  ([EXC-2545](https://linear.app/macintacos/issue/EXC-2545)).
+  text reads at 1.6–3.9:1 in most terminal themes. Words take the terminal's default
+  foreground and colour marks only glyphs and rules, since the theme picks each slot's
+  shade ([EXC-2545](https://linear.app/macintacos/issue/EXC-2545)).
 - **Timeline colours:** blue, magenta, cyan, green, yellow. Chosen over today's list,
   which gives a timeline red, the failure colour, and bright slots many themes draw as
   their normal twins: in Catppuccin Mocha slots 4 and 12 are both `#89b4fa`
