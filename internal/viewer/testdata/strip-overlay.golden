@@ -21,4 +21,4 @@ Sep 10
 ▄                                 █                                            ▄
 ▲ Thu 23:13:30 checkout-latency-regression#1───────────────────────────────────╯
 
-enter expand • s source • t tag • / text • @ jump • l link • ? keys • q quit
+enter expand • s/t/f filter • / search • @ jump • l link • ? keys • q quit

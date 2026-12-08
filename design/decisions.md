@@ -37,9 +37,6 @@ Open items first, then the log, newest first.
   control's key on the control, hides the hints behind a setting and on touch screens.
 - **Strip under a filter.** The strip under a filter still labels the matches' silences,
   which the list no longer shows; whether it should follow the list is undecided.
-- **Search ([EXC-2551](https://linear.app/macintacos/issue/EXC-2551)).** `/` searches
-  events and annotations, `n` and `N` step through the matches, and the text filter moves
-  to `f`.
 - **Filters ([EXC-2552](https://linear.app/macintacos/issue/EXC-2552)).** The filter
   prompts suggest values and take tab to accept one, the header names each filter as
   `source: slack` and `tag: db`, and `x` clears them all.
@@ -138,6 +135,36 @@ The conventions are in [`patterns.md`](patterns.md#detail).
 - **Command:** the status line's `coroner timeline view` command single-quotes every
   timeline name, escaping any `'` in one. Chosen over quoting only names that need it, so
   a pasted line stays safe whatever a name holds.
+
+## 2026-12-08: search
+
+Settled while building the viewer's search
+([EXC-2551](https://linear.app/macintacos/issue/EXC-2551/search-events-and-annotations-with-nn)).
+The conventions are in [`patterns.md`](patterns.md#search).
+
+- **What a match is:** an event, whose text or one of whose annotations holds the query.
+  `n` and `N` step from event to event. Chosen over stepping per occurrence, which would
+  need a cursor inside an event's block.
+- **Folding:** ASCII letters only, as the text filter's SQLite `lower()` folds them, so
+  `/` and `f` agree on which text holds a query. Chosen over Unicode folding, which would
+  match text `f` does not. Unicode folding can also change byte lengths and so break the
+  underline's offsets.
+- **Mark:** `◆` in the gutter's second cell, on a matched row and on each detail line the
+  query shows on, so matches line up in one lane and survive `NO_COLOR`. Chosen over a
+  coloured glyph: the floors spec lets colour mark only gaps, evidence and timeline names,
+  and the mark must carry its meaning under `NO_COLOR`, where the underline goes too.
+- **Style:** an underline on each place the query shows, as the picker's filter marks its
+  matched characters. Chosen over colour, for the same reason, and over reverse video,
+  which is the cursor's. The cursor row keeps the `◆` but drops the underline.
+- **Marks and the detail cache:** marks are laid over the cached detail lines on each
+  render, never written into the cache. Chosen over marks in the cache, which would need a
+  reset on every search.
+- **Key bar:** `n/N match` stands in for `/ search` only from a submitted search until esc
+  or a blank search clears it. Chosen over a bar that always lists `n/N`, which leaves no
+  room for the links hint.
+- **Filter keys:** `s`, `t` and `f` share one `s/t/f filter` hint. Chosen over each filter
+  spelled out in the bar, where the whole bar takes 78 of an 80-column screen's cells
+  beside `/ search`.
 
 ## 2026-12-08: gap tiers
 

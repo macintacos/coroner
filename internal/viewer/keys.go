@@ -3,41 +3,56 @@ package viewer
 import "charm.land/bubbles/v2/key"
 
 type keyMap struct {
-	up, down, pageUp, pageDown, top, bottom key.Binding
-	expand, source, tag, contains, jump     key.Binding
-	link, back                              key.Binding
-	strip                                   key.Binding
-	refresh, help, submit, cancel, quit     key.Binding
-	interrupt                               key.Binding
+	up, down, pageUp, pageDown, top, bottom       key.Binding
+	expand, source, tag, contains, jump           key.Binding
+	search, nextMatch, previousMatch, clearSearch key.Binding
+	link, back                                    key.Binding
+	strip                                         key.Binding
+	refresh, help, submit, cancel, quit           key.Binding
+	interrupt                                     key.Binding
 }
 
 func newKeyMap() keyMap {
 	return keyMap{
-		up:        key.NewBinding(key.WithKeys("up", "k"), key.WithHelp("↑/k", "up")),
-		down:      key.NewBinding(key.WithKeys("down", "j"), key.WithHelp("↓/j", "down")),
-		pageUp:    key.NewBinding(key.WithKeys("pgup"), key.WithHelp("pgup", "page up")),
-		pageDown:  key.NewBinding(key.WithKeys("pgdown"), key.WithHelp("pgdn", "page down")),
-		top:       key.NewBinding(key.WithKeys("home", "g"), key.WithHelp("g/home", "first")),
-		bottom:    key.NewBinding(key.WithKeys("end", "G"), key.WithHelp("G/end", "last")),
-		expand:    key.NewBinding(key.WithKeys("enter"), key.WithHelp("enter", "expand")),
-		source:    key.NewBinding(key.WithKeys("s"), key.WithHelp("s", "source")),
-		tag:       key.NewBinding(key.WithKeys("t"), key.WithHelp("t", "tag")),
-		contains:  key.NewBinding(key.WithKeys("/"), key.WithHelp("/", "text")),
-		jump:      key.NewBinding(key.WithKeys("@"), key.WithHelp("@", "jump")),
-		link:      key.NewBinding(key.WithKeys("l"), key.WithHelp("l", "link")),
-		back:      key.NewBinding(key.WithKeys("backspace"), key.WithHelp("bksp", "back")),
-		strip:     key.NewBinding(key.WithKeys("b"), key.WithHelp("b", "strip")),
-		refresh:   key.NewBinding(key.WithKeys("r"), key.WithHelp("r", "refresh")),
-		help:      key.NewBinding(key.WithKeys("?"), key.WithHelp("?", "keys")),
-		submit:    key.NewBinding(key.WithKeys("enter")),
-		cancel:    key.NewBinding(key.WithKeys("esc"), key.WithHelp("esc", "close")),
-		quit:      key.NewBinding(key.WithKeys("q"), key.WithHelp("q", "quit")),
-		interrupt: key.NewBinding(key.WithKeys("ctrl+c"), key.WithHelp("ctrl+c", "interrupt")),
+		up:            key.NewBinding(key.WithKeys("up", "k"), key.WithHelp("↑/k", "up")),
+		down:          key.NewBinding(key.WithKeys("down", "j"), key.WithHelp("↓/j", "down")),
+		pageUp:        key.NewBinding(key.WithKeys("pgup"), key.WithHelp("pgup", "page up")),
+		pageDown:      key.NewBinding(key.WithKeys("pgdown"), key.WithHelp("pgdn", "page down")),
+		top:           key.NewBinding(key.WithKeys("home", "g"), key.WithHelp("g/home", "first")),
+		bottom:        key.NewBinding(key.WithKeys("end", "G"), key.WithHelp("G/end", "last")),
+		expand:        key.NewBinding(key.WithKeys("enter"), key.WithHelp("enter", "expand")),
+		source:        key.NewBinding(key.WithKeys("s"), key.WithHelp("s", "source")),
+		tag:           key.NewBinding(key.WithKeys("t"), key.WithHelp("t", "tag")),
+		contains:      key.NewBinding(key.WithKeys("f"), key.WithHelp("f", "text")),
+		jump:          key.NewBinding(key.WithKeys("@"), key.WithHelp("@", "jump")),
+		search:        key.NewBinding(key.WithKeys("/"), key.WithHelp("/", "search")),
+		nextMatch:     key.NewBinding(key.WithKeys("n"), key.WithHelp("n", "next match")),
+		previousMatch: key.NewBinding(key.WithKeys("N"), key.WithHelp("N", "prev match")),
+		clearSearch:   key.NewBinding(key.WithKeys("esc"), key.WithHelp("esc", "clear search")),
+		link:          key.NewBinding(key.WithKeys("l"), key.WithHelp("l", "link")),
+		back:          key.NewBinding(key.WithKeys("backspace"), key.WithHelp("bksp", "back")),
+		strip:         key.NewBinding(key.WithKeys("b"), key.WithHelp("b", "strip")),
+		refresh:       key.NewBinding(key.WithKeys("r"), key.WithHelp("r", "refresh")),
+		help:          key.NewBinding(key.WithKeys("?"), key.WithHelp("?", "keys")),
+		submit:        key.NewBinding(key.WithKeys("enter")),
+		cancel:        key.NewBinding(key.WithKeys("esc"), key.WithHelp("esc", "close")),
+		quit:          key.NewBinding(key.WithKeys("q"), key.WithHelp("q", "quit")),
+		interrupt:     key.NewBinding(key.WithKeys("ctrl+c"), key.WithHelp("ctrl+c", "interrupt")),
 	}
 }
 
-func (k keyMap) ShortHelp() []key.Binding {
-	return []key.Binding{k.expand, k.source, k.tag, k.contains, k.jump, k.link, k.back, k.help, k.quit}
+// ShortHelp names the three filters in one hint, which no key press is matched against.
+func (k keyMap) ShortHelp() []key.Binding { return k.bar(k.search) }
+
+// SearchHelp is ShortHelp while a search is open, with n and N in place of /.
+func (k keyMap) SearchHelp() []key.Binding {
+	return k.bar(key.NewBinding(key.WithKeys("n", "N"), key.WithHelp("n/N", "match")))
+}
+
+// bar is the key bar, with searchHint as its search hint.
+func (k keyMap) bar(searchHint key.Binding) []key.Binding {
+	filters := key.NewBinding(key.WithKeys("s", "t", "f"), key.WithHelp("s/t/f", "filter"))
+	return []key.Binding{k.expand, filters, searchHint, k.jump, k.link, k.back, k.help, k.quit}
 }
 
 // FullHelp spells out the descriptions ShortHelp keeps to one word so the line fits 80 columns.
@@ -57,7 +72,7 @@ func (k keyMap) FullHelp() [][]key.Binding {
 
 	return [][]key.Binding{
 		{up, down, k.pageUp, k.pageDown, k.top, k.bottom},
-		{k.expand, jump, link, back, k.strip, k.refresh},
+		{k.expand, jump, k.search, k.nextMatch, k.previousMatch, k.clearSearch, link, back, k.strip, k.refresh},
 		{source, tag, contains},
 		{k.help, k.cancel, k.quit, k.interrupt},
 	}

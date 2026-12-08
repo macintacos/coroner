@@ -156,10 +156,10 @@ var _ = Describe("timelineLoader", func() {
 			[][2]string{{"s", "pagerduty, slack"}}),
 		Entry("every one of several tags", []string{"--tag", "election", "--tag", "phase:detect"},
 			[][2]string{{"t", "election, phase:detect"}}),
-		Entry("text, ignoring case", []string{"--contains", "PRIMARY"}, [][2]string{{"/", "PRIMARY"}}),
-		Entry("text with a leading space", []string{"--contains", " primary"}, [][2]string{{"/", " primary"}}),
+		Entry("text, ignoring case", []string{"--contains", "PRIMARY"}, [][2]string{{"f", "PRIMARY"}}),
+		Entry("text with a leading space", []string{"--contains", " primary"}, [][2]string{{"f", " primary"}}),
 		Entry("a source, a tag and text together", []string{"--source", "mongod", "--tag", "election", "--contains", "elected"},
-			[][2]string{{"s", "mongod"}, {"t", "election"}, {"/", "elected"}}),
+			[][2]string{{"s", "mongod"}, {"t", "election"}, {"f", "elected"}}),
 	)
 
 	It("keeps the events event list keeps from several timelines, merged in one order", func(ctx SpecContext) {

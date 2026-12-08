@@ -24,14 +24,15 @@ const (
 )
 
 type styles struct {
-	gap, evidence, comment, selected lipgloss.Style
+	gap, evidence, comment, selected, searchMatch lipgloss.Style
 	// timelineStyles are an overlay's timeline colors, taken in the order the timelines were selected
 	// and wrapping after the last.
 	timelineStyles []lipgloss.Style
 }
 
 // newStyles colors only glyphs, rules and an overlay's timeline names, in the 16 ANSI colors so the
-// terminal's theme picks the shades; words stay in the default foreground, and only a loud gap is bold.
+// terminal's theme picks the shades; words stay in the default foreground, only a loud gap is bold,
+// and the search's matches are underlined.
 func newStyles() styles {
 	s := lipgloss.NewStyle()
 	timelineColors := []color.Color{
@@ -48,6 +49,7 @@ func newStyles() styles {
 		evidence:       s.Foreground(lipgloss.Green),
 		comment:        s.Italic(true),
 		selected:       s.Reverse(true),
+		searchMatch:    s.Underline(true),
 	}
 }
 
@@ -87,7 +89,7 @@ func (m Model) bodyLines() ([]string, []block) {
 
 func (m Model) emptyMessage() string {
 	if m.match.narrows() {
-		return "No events match. Press s, t or / to change the filter."
+		return "No events match. Press s, t or f to change the filter."
 	}
 
 	return "No events yet. Add one with: coroner event add <text>"

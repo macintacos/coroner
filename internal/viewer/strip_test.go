@@ -417,7 +417,7 @@ var _ = Describe("The time strip", func() {
 		matches.Events = slices.DeleteFunc(matches.Events, func(e timeline.Event) bool { return !strings.Contains(e.Text, "checkout") })
 		Expect(len(matches.Events)).To(BeNumerically(">=", 2))
 		l.next = matches
-		m, _ = press(m, "/")
+		m, _ = press(m, "f")
 		m, cmd := press(typeText(m, "checkout"), "enter")
 		m = settle(m, cmd)
 

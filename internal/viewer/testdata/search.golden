@@ -1,0 +1,20 @@
+inc-7314-checkout  Checkout 5xx storm during the Early Access email blast times…
+46 events
+    ▌ ------------------------------------------------------------------------…→
+    ▌  Limit  (cost=412883.21..412883.34 rows=50 width=71) (actual time=3911.2…→
+    ▌    Buffers: shared hit=18233 read=171044                                  
+    ▌    ->  Sort  (cost=412883.21..412883.36 rows=58 width=71) (actual time=3…→
+    ▌          Sort Key: created_at DESC                                        
+    ▌          Sort Method: quicksort  Memory: 25kB                             
+    ▌          ->  Seq Scan on tax_adjustments  (cost=0.00..412881.50 rows=58 …→
+    ▌                Filter: (order_id = 'ord_01JD4X9K2M7Q'::text)              
+ ◆  ▌                Rows Removed by Filter: 11048213                           
+    ▌                Buffers: shared hit=18233 read=171044                      
+    ▌  Planning Time: 0.211 ms                                                  
+    ▌  Execution Time: 3911.290 ms                                              
+    ▌ (11 rows)                                                                 
+    ▌ ▣ explain-analyze.txt · 1 KB                                              
+    │ comment · deshawn                                                         
+    │ 11M rows, no index on order_id. Every checkout reads it twice: once for   
+match 1 of 1                                                                    
+enter expand • s/t/f filter • n/N match • @ jump • l link • ? keys • q quit

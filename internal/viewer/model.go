@@ -33,6 +33,7 @@ const (
 	containsPrompt
 	jumpPrompt
 	linkPrompt
+	searchPrompt
 )
 
 func (p prompt) label() string {
@@ -47,6 +48,8 @@ func (p prompt) label() string {
 		return "Jump to time: "
 	case linkPrompt:
 		return "Follow link: "
+	case searchPrompt:
+		return "Search: "
 	case noPrompt:
 	}
 
@@ -60,7 +63,7 @@ func (p prompt) placeholder() string {
 		return "such as 20:18, -2h or Nov 19 14:05"
 	case linkPrompt:
 		return "its number in the detail"
-	case noPrompt, sourcePrompt, tagPrompt, containsPrompt:
+	case noPrompt, sourcePrompt, tagPrompt, containsPrompt, searchPrompt:
 	}
 
 	return ""
@@ -129,6 +132,7 @@ type Model struct {
 	// drops it with the snapshot.
 	details       *detailCache
 	stripHidden   bool
+	search        search
 	cursor        int
 	prompt        prompt
 	input         textinput.Model
@@ -243,6 +247,15 @@ func (m Model) listKey(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
 		return m.openPrompt(tagPrompt, strings.Join(m.pending.Tags, ", "))
 	case key.Matches(msg, m.keys.contains):
 		return m.openPrompt(containsPrompt, m.pending.Contains)
+	case key.Matches(msg, m.keys.search):
+		return m.openPrompt(searchPrompt, m.search.query)
+	case key.Matches(msg, m.keys.nextMatch):
+		return m.nextMatch()
+	case key.Matches(msg, m.keys.previousMatch):
+		return m.previousMatch()
+	case key.Matches(msg, m.keys.clearSearch) && m.search.query != "":
+		m.search = search{}
+		return m.render(), nil
 	case key.Matches(msg, m.keys.jump):
 		return m.openPrompt(jumpPrompt, "")
 	case key.Matches(msg, m.keys.link):
@@ -372,6 +385,8 @@ func (m Model) submit(p prompt, value string) (tea.Model, tea.Cmd) {
 		return m.jump(strings.TrimSpace(value)), nil
 	case linkPrompt:
 		return m.followNumber(strings.TrimSpace(value))
+	case searchPrompt:
+		return m.searchFor(value)
 	case noPrompt:
 	}
 
@@ -509,7 +524,7 @@ func (m Model) loaded(msg loadedMsg) (Model, tea.Cmd) {
 }
 
 // show replaces what the viewer shows, keeping the cursor on its event when the snapshot still
-// has it.
+// has it, and keeping the search, its matches found again.
 func (m Model) show(snapshot Snapshot, match Match) Model {
 	cursorID := ""
 	if len(m.snapshot.Events) > 0 {
@@ -535,6 +550,9 @@ func (m Model) show(snapshot Snapshot, match Match) Model {
 	for _, l := range snapshot.Links {
 		m.links[l.Link.FromEventID] = append(m.links[l.Link.FromEventID], linkView{kind: l.Link.Kind, outgoing: true, far: l.To})
 		m.links[l.Link.ToEventID] = append(m.links[l.Link.ToEventID], linkView{kind: l.Link.Kind, far: l.From})
+	}
+	if m.search.query != "" {
+		m.search = find(m.search.query, snapshot.Events, m.annotations)
 	}
 	m.attachments = map[string][]timeline.Attachment{}
 	for _, a := range snapshot.Attachments {

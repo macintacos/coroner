@@ -4,17 +4,17 @@ Keys
 
 ↑/k    up/scroll    enter expand          s filter by source    ?      keys     
 ↓/j    dn/scroll    @     jump to time    t filter by tag       esc    close    
-pgup   page up      l     follow link     / filter by text      q      quit     
-pgdn   page down    bksp  go back                               ctrl+c interrupt
-g/home first        b     strip                                                 
-G/end  last         r     refresh                                               
+pgup   page up      /     search          f filter by text      q      quit     
+pgdn   page down    n     next match                            ctrl+c interrupt
+g/home first        N     prev match                                            
+G/end  last         esc   clear search                                          
+                    l     follow link                                           
+                    bksp  go back                                               
+                    b     strip                                                 
+                    r     refresh                                               
 
 
 
 
 
-
-
-
-
-enter expand • s source • t tag • / text • @ jump • l link • ? keys • q quit
+enter expand • s/t/f filter • / search • @ jump • l link • ? keys • q quit

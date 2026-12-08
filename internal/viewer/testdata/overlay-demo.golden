@@ -17,4 +17,4 @@ inc-7314-checkout + inc-7314-ledger-db + ledger-v4.12-rollout + inc-7314-edge-t�
   checkout               19:31:05 Edge cert rollback complete; ed…  ⇄1       #12
 › checkout               19:33    checkout-api pods healthy, but …           #13
 
-enter expand • s source • t tag • / text • @ jump • l link • ? keys • q quit
+enter expand • s/t/f filter • / search • @ jump • l link • ? keys • q quit

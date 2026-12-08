@@ -17,4 +17,4 @@ mongo-outage  Primary election storm                   times in America/New_York
   ── Sat 2026-09-12 ────────────────────────────────────────────────────────────
    all day  Postmortem drafted                                                #5
 
-enter expand • s source • t tag • / text • @ jump • l link • ? keys • q quit
+enter expand • s/t/f filter • / search • @ jump • l link • ? keys • q quit

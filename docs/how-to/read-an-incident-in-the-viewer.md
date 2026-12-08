@@ -62,7 +62,7 @@ inc-7314-checkout + inc-7314-ledger-db + ledger-v4.12-rollout + inc-7314-edge-t�
   checkout               19:31:05 Edge cert rollback complete; ed…  ⇄1       #12
 › checkout               19:33    checkout-api pods healthy, but …           #13
 
-enter expand • s source • t tag • / text • @ jump • l link • ? keys • q quit
+enter expand • s/t/f filter • / search • @ jump • l link • ? keys • q quit
 ```
 
 The picker opens several too: mark them with space and press `v`
@@ -80,7 +80,7 @@ coroner timeline view --contains stepped
 - `--contains` keeps events whose text contains the text, ignoring case.
 
 They keep the events `coroner event list` keeps with the same flags. The header's second
-line names the filter, and the `s`, `t` and `/` prompts open holding these values:
+line names the filter, and the `s`, `t` and `f` prompts open holding these values:
 
 ```text
 mongo-outage  Primary election storm                   times in America/New_York
@@ -101,7 +101,7 @@ mongo-outage  Primary election storm                   times in America/New_York
   ── Sat 2026-09-12 ────────────────────────────────────────────────────────────
    all day  Postmortem drafted                                                #5
 
-enter expand • s source • t tag • / text • @ jump • l link • ? keys • q quit
+enter expand • s/t/f filter • / search • @ jump • l link • ? keys • q quit
 ```
 
 The header's first line holds the timeline's name, its title and `times in <zone>`; the
@@ -179,7 +179,7 @@ inc-7314-checkout  Checkout errors                     times in America/New_York
 ┆  16m
    00:15:00 Flag ramp to 100%                                                 #9
 
-enter expand • s source • t tag • / text • @ jump • l link • ? keys • q quit
+enter expand • s/t/f filter • / search • @ jump • l link • ? keys • q quit
 ```
 
 Under a filter the list shows no gaps: a silence between the events a filter keeps says
@@ -199,7 +199,7 @@ Sep 10                                     Sep 11
 ▄···················46m····················▄                      ▄            █
 ▲ Thu 23:14:07 mongo-outage#2──────────────────────────────────────────────────╯
 
-enter expand • s source • t tag • / text • @ jump • l link • ? keys • q quit
+enter expand • s/t/f filter • / search • @ jump • l link • ? keys • q quit
 ```
 
 - The first row labels each day where its first event with a time of day falls. A label
@@ -293,7 +293,7 @@ inc-7314-checkout  Checkout 5xx storm during the Early Access email blast times�
     ▌ ledger=> EXPLAIN (ANALYZE, BUFFERS) SELECT id, line_item_id, amount_mino…→
     ▌ ledger->   FROM tax_adjustments WHERE order_id = 'ord_01JD4X9K2M7Q' ORDE…→
 
-enter expand • s source • t tag • / text • @ jump • l link • ? keys • q quit
+enter expand • s/t/f filter • / search • @ jump • l link • ? keys • q quit
 ```
 
 With `inc-7314-ledger-db` open beside it, `l` lands on ledger-db #16, whose detail links
@@ -319,7 +319,7 @@ inc-7314-checkout + inc-7314-ledger-db                 times in America/New_York
     ▌     2 |       3.4 |   159.2 | INSERT INTO tax_adjustments ...
     ▌     3 |       0.9 |    23.0 | SELECT * FROM ledger_entries WHERE account…→
 
-enter expand • s source • t tag • / text • @ jump • bksp back • ? keys • q quit
+enter expand • s/t/f filter • / search • @ jump • bksp back • ? keys • q quit
 ```
 
 When the event has several links, the detail numbers them and `l` asks `Follow link:` for
@@ -336,20 +336,69 @@ coroner timeline view -t 'inc-7314-checkout' -t 'inc-7314-ledger-db'
 A link to an event the filter hides says so on the status line, as
 `ledger-db#16 is hidden by the filter.`
 
+## Search the events
+
+`/` opens `Search:`, holding the current search. Type some text and press `enter`: the
+viewer searches the listed events' text and their annotations' bodies, not their sources,
+tags, authors or attachments, and, under a filter, only the filtered events. Matching
+ignores case for ASCII letters, as the text filter does. The cursor lands on the first
+matching event at or after it, and every event stays listed in its place.
+
+A matching event's row carries `◆` in its gutter, and in its expanded detail every line
+the text shows on carries `◆` in the same lane. The text is underlined wherever it shows,
+except on the cursor row. With `NO_COLOR` the underline goes and the `◆` stays. When the
+text is in one of the event's annotations, landing on it opens the event and scrolls to
+the first marked line.
+
+`n` moves to the next matching event and `N` to the previous one, wrapping at either end.
+The status line says which match the cursor is on, as `match 2 of 5`, adding
+`, wrapped to the first` or `, wrapped to the last` when the search wraps, or
+`no match for "<text>"` when nothing matches. While a search is open the footer shows
+`n/N match` in place of `/ search`. `esc` clears the search and its marks, as does an
+empty search. A refresh or a new filter keeps the search and finds its matches again.
+
+Search filters nothing; `f` filters the list by text instead.
+
+On `inc-7314-checkout`, `/` `rows removed` lands on #22, whose EXPLAIN evidence holds the
+text, and scrolls to its line, since the event is taller than the screen:
+
+```text
+inc-7314-checkout  Checkout 5xx storm during the Early Access email blast times…
+46 events
+    ▌ ------------------------------------------------------------------------…→
+    ▌  Limit  (cost=412883.21..412883.34 rows=50 width=71) (actual time=3911.2…→
+    ▌    Buffers: shared hit=18233 read=171044
+    ▌    ->  Sort  (cost=412883.21..412883.36 rows=58 width=71) (actual time=3…→
+    ▌          Sort Key: created_at DESC
+    ▌          Sort Method: quicksort  Memory: 25kB
+    ▌          ->  Seq Scan on tax_adjustments  (cost=0.00..412881.50 rows=58 …→
+    ▌                Filter: (order_id = 'ord_01JD4X9K2M7Q'::text)
+ ◆  ▌                Rows Removed by Filter: 11048213
+    ▌                Buffers: shared hit=18233 read=171044
+    ▌  Planning Time: 0.211 ms
+    ▌  Execution Time: 3911.290 ms
+    ▌ (11 rows)
+    ▌ ▣ explain-analyze.txt · 1 KB
+    │ comment · deshawn
+    │ 11M rows, no index on order_id. Every checkout reads it twice: once for
+match 1 of 1
+enter expand • s/t/f filter • n/N match • @ jump • l link • ? keys • q quit
+```
+
 ## Filter the events
 
 | Key | Prompt               | Takes                                  |
 | --- | -------------------- | -------------------------------------- |
 | `s` | `Sources, any of:`  | A comma-separated list of sources.     |
 | `t` | `Tags, all of:`     | A comma-separated list of tags.        |
-| `/` | `Text contains:`    | Text, ignoring case.                   |
+| `f` | `Text contains:`    | Text, ignoring case.                   |
 
 Each prompt opens holding the current value. `enter` applies it and `esc` closes it
 unchanged; an empty value clears that filter. Filters combine, so each prompt builds on
 the others. The viewer rereads the database, and the cursor stays on its event when the
 event still matches. A value coroner rejects shows an error under the events until the
 next key, and keeps the filter before it. With no event left, the viewer says
-`No events match. Press s, t or / to change the filter.`
+`No events match. Press s, t or f to change the filter.`
 
 ## Jump to a time
 
@@ -386,14 +435,17 @@ lists it.
 | `enter`        | Expand or collapse the event; in a prompt, apply it.                 |
 | `s`            | Filter by source.                                                    |
 | `t`            | Filter by tag.                                                       |
-| `/`            | Filter by text.                                                      |
+| `f`            | Filter by text.                                                      |
+| `/`            | Search the events and their annotations.                             |
+| `n`            | Next match.                                                          |
+| `N`            | Previous match.                                                      |
 | `@`            | Jump to a time.                                                      |
 | `l`            | Follow the cursor event's link; asks which when there are several.   |
 | `backspace`    | Go back to where `l` left.                                           |
 | `b`            | Show or hide the time strip.                                         |
 | `r`            | Refresh.                                                             |
 | `?`            | Show every key; `?` or `esc` closes the list, and `q` quits from it. |
-| `esc`          | Close a prompt or the key list.                                      |
+| `esc`          | Close a prompt or the key list; on the list, clear the search.       |
 | `q`            | Quit.                                                                |
 | `ctrl+c`       | Stop coroner, which exits with code 130.                             |
 
@@ -404,16 +456,20 @@ Keys
 
 ↑/k    up/scroll    enter expand          s filter by source    ?      keys
 ↓/j    dn/scroll    @     jump to time    t filter by tag       esc    close
-pgup   page up      l     follow link     / filter by text      q      quit
-pgdn   page down    bksp  go back                               ctrl+c interrupt
-g/home first        b     strip
-G/end  last         r     refresh
+pgup   page up      /     search          f filter by text      q      quit
+pgdn   page down    n     next match                            ctrl+c interrupt
+g/home first        N     prev match
+G/end  last         esc   clear search
+                    l     follow link
+                    bksp  go back
+                    b     strip
+                    r     refresh
 ```
 
 The footer lists the most used:
 
 ```text
-enter expand • s source • t tag • / text • @ jump • l link • ? keys • q quit
+enter expand • s/t/f filter • / search • @ jump • l link • ? keys • q quit
 ```
 
 ## Pick or view timelines

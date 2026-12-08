@@ -17,4 +17,4 @@ mongo-failover + checkout-latency-regression           times in America/New_York
                                                                                 
                                                                                 
 
-enter expand • s source • t tag • / text • @ jump • l link • ? keys • q quit
+enter expand • s/t/f filter • / search • @ jump • l link • ? keys • q quit

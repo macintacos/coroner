@@ -246,13 +246,13 @@ var _ = Describe("links between events", func() {
 			return strings.TrimRight(shown[len(shown)-1], " ")
 		}
 		m := expand22(open(demoOverlay("inc-7314-checkout", "inc-7314-ledger-db"), viewer.Match{}, l))
-		Expect(keyBar(m)).To(Equal("enter expand • s source • t tag • / text • @ jump • l link • ? keys • q quit"))
+		Expect(keyBar(m)).To(Equal("enter expand • s/t/f filter • / search • @ jump • l link • ? keys • q quit"))
 
 		m, _ = press(m, "l")
-		Expect(keyBar(m)).To(Equal("enter expand • s source • t tag • / text • @ jump • bksp back • ? keys • q quit"))
+		Expect(keyBar(m)).To(Equal("enter expand • s/t/f filter • / search • @ jump • bksp back • ? keys • q quit"))
 
 		m, _ = press(m, "backspace")
-		Expect(keyBar(m)).To(Equal("enter expand • s source • t tag • / text • @ jump • l link • ? keys • q quit"))
+		Expect(keyBar(m)).To(Equal("enter expand • s/t/f filter • / search • @ jump • l link • ? keys • q quit"))
 	})
 
 	It("says when the event l left is no longer shown", func() {
