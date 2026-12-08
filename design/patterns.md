@@ -140,7 +140,12 @@ view were picked.
   pills.
 - The time takes at most 9 cells. `~` marks an approximate time, and a day-precision event
   reads `all day`. Milliseconds and an event's own offset move to the detail's meta line.
-- Below 60 columns a row drops its source, then its badges, before its text shrinks.
+- The source column is as wide as the widest source, up to a quarter of the width less 8
+  cells: 7 at 60 columns, 12 at 80 and 22 at 120.
+- Columns are measured over every event of the timelines, whatever a filter keeps, so a
+  filter never moves them.
+- Below 60 columns a row drops its source. A row whose text would get fewer than 25 cells
+  drops its source, then its badges, before its text shrinks.
 - An interval's length reads `↦1h36m`, before its text.
 - An event's `cause:` tag shows on its row. Its other tags show in the detail.
 

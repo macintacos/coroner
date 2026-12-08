@@ -35,10 +35,10 @@ timeline's color:
 mongo-failover + checkout-latency-regression           times in America/New_York
 4 events
   ── Thu 2026-09-10 ────────────────────────────────────────────────────────────
-› checkout-latenc…  #1   23:13:30 EDT  grafana  -  Checkout p99 at 4 s
-  mongo-failover    #1   23:14:07 EDT  mongod   -  Primary stepped down
-  checkout-latenc…  #2   23:14:07 EDT  mongod   -  Slow query on checkout.orders
-  mongo-failover    #2   23:15:00 EDT  mongod   -  New primary elected
+› checkout-latenc…   23:13:30 Checkout p99 at 4 s                     grafana #1
+  mongo-failover     23:14:07 Primary stepped down                    mongod  #1
+  checkout-latenc…   23:14:07 Slow query on checkout.orders           mongod  #2
+  mongo-failover     23:15:00 New primary elected                     mongod  #2
 
 enter expand • s source • t tag • / text • @ jump • ? keys • q quit
 ```
@@ -68,16 +68,16 @@ mongo-outage  Primary election storm                   times in America/New_York
 mongo-outage  Primary election storm                   times in America/New_York
 5 events
   ── Thu 2026-09-10 ────────────────────────────────────────────────────────────
-› #2   23:14:07 EDT     mongod  election,phase:detect  Primary stepped down  (2…
+›  23:14:07 Primary stepped down                                 mongod ▌1 │1 #2
   ── 46m ───────────────────────────────────────────────────────────────────────
   ── Fri 2026-09-11 ────────────────────────────────────────────────────────────
-  #1  ~00:01 EDT        slack   -                      Pager fires for db-2
+  ~00:01    Pager fires for db-2                                 slack        #1
   ── 9m ────────────────────────────────────────────────────────────────────────
-  #4   00:10–00:40 EDT  mongod  -                      Replica lag above 30s
-  #3   00:42:30 EDT     -       -                      Deploy rolled back
+   00:10    ↦30m Replica lag above 30s                           mongod       #4
+   00:42:30 Deploy rolled back                                                #3
   ── 23h17m ────────────────────────────────────────────────────────────────────
   ── Sat 2026-09-12 ────────────────────────────────────────────────────────────
-  #5   --:-- EDT        -       phase:review           Postmortem drafted
+   all day  Postmortem drafted                                                #5
 
 enter expand • s source • t tag • / text • @ jump • ? keys • q quit
 ```
@@ -88,33 +88,29 @@ second, the event count (`1 event`, `5 events`) and any filter.
 Each row reads, left to right:
 
 - the timeline, when several are shown;
-- `#seq`, the event's seq: a counter its timeline gives each event as it is added, so seqs
-  can run out of order;
 - the time;
-- the source, or `-`;
-- the tags joined with commas, or `-`;
-- the text on one line;
-- then `(N annotations, M attachments)` when the event has any.
+- the text on one line, led by an interval's length, as `↦30m`, and the event's `cause:`
+  tag;
+- the source;
+- the badges: `▌n` evidence, `│n` comments and `▣n` attachments, where the event has any;
+- `#seq`, the event's seq: a counter its timeline gives each event as it is added, so seqs
+  can run out of order.
 
-The viewer cuts a row wider than the terminal with `…`. The cursor row starts with `›` and
-is highlighted.
+Below 60 columns a row drops its source. A row whose text would get fewer than 25 cells
+drops its source, then its badges, before its text shrinks. The viewer cuts text too long
+for its row with `…`. The cursor row starts with `›` and is highlighted.
 
-The time column reads:
+The time column holds at most 9 cells, and the zone is named only in the header:
 
 - A leading `~` marks an approximate time.
-- The clock shows the event's precision, how exactly its time was recorded: `23:14:07` to
-  the second, `10:--` to the hour, `--:--` to the day.
-- An interval reads `00:10–00:40`, with an en dash. An end on another day gets its date,
-  as `23:50–Sep 12 00:20`.
-- The zone's abbreviation, such as `EDT`, follows.
+- A row shows the clock to the second, as `23:14:07`, or to the minute or hour the event
+  was recorded to, as `00:10`; an event recorded to the day reads `all day`.
+- An interval shows its start, and its length starts its text, as `↦30m`.
 
-An event recorded to the hour or the day may not line up with an hour or day in the
-viewer's zone, such as a day recorded in UTC and viewed in New York, or an hour recorded
-at +05:30. It then reads in its own offset, as `10:-- +05:30` or `Sep 11 --:-- +00:00`. It
-is still filed under the day its instant falls on in the viewer's zone, and shows its own
-date when that differs; a day interval dates both ends, as
-`Sep 11 --:--–Sep 12 --:-- +00:00`.
-[Timestamps and time zones](../explanation/timestamps-and-timezones.md) explains why.
+Milliseconds, an event's own offset, its end time and its tags other than `cause:` are not
+on the row; `coroner event list --format json` shows them.
+[Timestamps and time zones](../explanation/timestamps-and-timezones.md) explains how an
+event's time is kept.
 
 ## Spot the gaps and the days
 
@@ -137,7 +133,7 @@ event shows its attachments, then its annotations oldest first: evidence marked
 it:
 
 ```text
-› #2   23:14:07 EDT     mongod  election,phase:detect  Primary stepped down  (2…
+›  23:14:07 Primary stepped down                                 mongod ▌1 │1 #2
       ▌ evidence  replSetStepDown called  (from mongod, by julian)
       ▌           term 12 -> 13
       │ comment   The heartbeat timeout looks too tight  (by julian)
