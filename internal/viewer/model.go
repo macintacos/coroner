@@ -32,6 +32,7 @@ const (
 	tagPrompt
 	containsPrompt
 	jumpPrompt
+	linkPrompt
 )
 
 func (p prompt) label() string {
@@ -44,6 +45,8 @@ func (p prompt) label() string {
 		return "Text contains: "
 	case jumpPrompt:
 		return "Jump to time: "
+	case linkPrompt:
+		return "Follow link: "
 	case noPrompt:
 	}
 
@@ -55,6 +58,8 @@ func (p prompt) placeholder() string {
 	switch p {
 	case jumpPrompt:
 		return "such as 20:18, -2h or Nov 19 14:05"
+	case linkPrompt:
+		return "its number in the detail"
 	case noPrompt, sourcePrompt, tagPrompt, containsPrompt:
 	}
 
@@ -104,6 +109,8 @@ type Model struct {
 	attachments map[string][]timeline.Attachment
 	// expanded holds the ids of the events whose detail shows.
 	expanded map[string]bool
+	// back holds the ids of the events l left, newest last.
+	back []string
 	// gaps holds the silence the event list shows before each event, by the id of the event that
 	// ends it; empty under a filter.
 	gaps   map[string]time.Duration
@@ -237,6 +244,10 @@ func (m Model) listKey(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
 		return m.openPrompt(containsPrompt, m.pending.Contains)
 	case key.Matches(msg, m.keys.jump):
 		return m.openPrompt(jumpPrompt, "")
+	case key.Matches(msg, m.keys.link):
+		return m.followCursor()
+	case key.Matches(msg, m.keys.back):
+		return m.goBack(), nil
 	case key.Matches(msg, m.keys.help):
 		m.showHelp = true
 		return m, nil
@@ -358,6 +369,8 @@ func (m Model) submit(p prompt, value string) (tea.Model, tea.Cmd) {
 		}
 	case jumpPrompt:
 		return m.jump(strings.TrimSpace(value)), nil
+	case linkPrompt:
+		return m.followNumber(strings.TrimSpace(value))
 	case noPrompt:
 	}
 

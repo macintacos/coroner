@@ -1,0 +1,20 @@
+inc-7314-checkout + inc-7314-ledger-db                 times in America/New_York
+68 events
+    │ 10:05 promotion, which matches the p99 slope in checkout-p99.png from     
+    │ 19:03.                                                                    
+    │ comment · priya                                                           
+    │ Confirmed on db-ledger-1 too (replica now): same plan.                    
+› ledger-db   20:18:30 cause:root pg_stat_statements…  db-ledger-2… ▌1 ⇄1    #16
+    pg_stat_statements on db-ledger-2: the tax_adjustments lookup is 71% of     
+    total time                                                                  
+    db-ledger-2/postgres · added by deshawn · #16 · 2026-11-19 20:18:30 EST     
+    cause:root  query                                                           
+    ≡ same as     checkout#22  pg_stat_statements: the top query is the tax_adj…
+    ▌ evidence · db-ledger-2/postgres · priya                                   
+    ▌  rank | pct_total | mean_ms | query                                       
+    ▌ ------+-----------+---------+-------------------------------------------…→
+    ▌     1 |      71.3 |  3564.4 | SELECT ... FROM tax_adjustments WHERE orde…→
+    ▌     2 |       3.4 |   159.2 | INSERT INTO tax_adjustments ...             
+    ▌     3 |       0.9 |    23.0 | SELECT * FROM ledger_entries WHERE account…→
+
+enter expand • s source • t tag • / text • @ jump • bksp back • ? keys • q quit

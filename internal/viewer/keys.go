@@ -5,6 +5,7 @@ import "charm.land/bubbles/v2/key"
 type keyMap struct {
 	up, down, pageUp, pageDown, top, bottom key.Binding
 	expand, source, tag, contains, jump     key.Binding
+	link, back                              key.Binding
 	strip                                   key.Binding
 	refresh, help, submit, cancel, quit     key.Binding
 	interrupt                               key.Binding
@@ -23,6 +24,8 @@ func newKeyMap() keyMap {
 		tag:       key.NewBinding(key.WithKeys("t"), key.WithHelp("t", "tag")),
 		contains:  key.NewBinding(key.WithKeys("/"), key.WithHelp("/", "text")),
 		jump:      key.NewBinding(key.WithKeys("@"), key.WithHelp("@", "jump")),
+		link:      key.NewBinding(key.WithKeys("l"), key.WithHelp("l", "link")),
+		back:      key.NewBinding(key.WithKeys("backspace"), key.WithHelp("bksp", "back")),
 		strip:     key.NewBinding(key.WithKeys("b"), key.WithHelp("b", "strip")),
 		refresh:   key.NewBinding(key.WithKeys("r"), key.WithHelp("r", "refresh")),
 		help:      key.NewBinding(key.WithKeys("?"), key.WithHelp("?", "keys")),
@@ -34,7 +37,7 @@ func newKeyMap() keyMap {
 }
 
 func (k keyMap) ShortHelp() []key.Binding {
-	return []key.Binding{k.expand, k.source, k.tag, k.contains, k.jump, k.help, k.quit}
+	return []key.Binding{k.expand, k.source, k.tag, k.contains, k.jump, k.link, k.back, k.help, k.quit}
 }
 
 // FullHelp spells out the descriptions ShortHelp keeps to one word so the line fits 80 columns.
@@ -44,6 +47,9 @@ func (k keyMap) FullHelp() [][]key.Binding {
 	tag.SetHelp(tag.Help().Key, "filter by tag")
 	contains.SetHelp(contains.Help().Key, "filter by text")
 	jump.SetHelp(jump.Help().Key, "jump to time")
+	link, back := k.link, k.back
+	link.SetHelp(link.Help().Key, "follow link")
+	back.SetHelp(back.Help().Key, "go back")
 
 	up, down := k.up, k.down
 	up.SetHelp(up.Help().Key, "up/scroll")
@@ -51,7 +57,7 @@ func (k keyMap) FullHelp() [][]key.Binding {
 
 	return [][]key.Binding{
 		{up, down, k.pageUp, k.pageDown, k.top, k.bottom},
-		{k.expand, jump, k.strip, k.refresh},
+		{k.expand, jump, link, back, k.strip, k.refresh},
 		{source, tag, contains},
 		{k.help, k.cancel, k.quit, k.interrupt},
 	}

@@ -1,7 +1,11 @@
 package viewer
 
 import (
+	"slices"
 	"strconv"
+	"strings"
+
+	tea "charm.land/bubbletea/v2"
 
 	"github.com/macintacos/coroner/internal/timeline"
 )
@@ -81,4 +85,93 @@ func (m Model) linkLines(e timeline.Event) []string {
 	}
 
 	return lines
+}
+
+// followCursor follows the cursor event's link, or, when it has several, expands it and asks which.
+func (m Model) followCursor() (tea.Model, tea.Cmd) {
+	if len(m.snapshot.Events) == 0 {
+		return m, nil
+	}
+
+	views := m.linksOf(m.snapshot.Events[m.cursor].ID)
+	switch len(views) {
+	case 0:
+		return m.say(statusMessage{text: "No links on this event."}), nil
+	case 1:
+		return m.follow(views[0])
+	}
+
+	m.expanded[m.snapshot.Events[m.cursor].ID] = true
+	return m.render().openPrompt(linkPrompt, "")
+}
+
+// followNumber follows the cursor event's link numbered value in its detail.
+func (m Model) followNumber(value string) (tea.Model, tea.Cmd) {
+	if value == "" || len(m.snapshot.Events) == 0 {
+		return m, nil
+	}
+
+	views := m.linksOf(m.snapshot.Events[m.cursor].ID)
+	n, err := strconv.Atoi(value)
+	if err != nil || n < 1 || n > len(views) {
+		return m.say(statusMessage{text: "Type a link's number, 1 to " + strconv.Itoa(len(views)) + ".", failed: true}), nil
+	}
+
+	return m.follow(views[n-1])
+}
+
+// follow moves the cursor to v's far event and expands it, remembering the event it left, or says
+// why it cannot.
+func (m Model) follow(v linkView) (Model, tea.Cmd) {
+	if _, ok := m.timelineIndex[v.far.TimelineID]; !ok {
+		target := v.far.TimelineName + "#" + strconv.FormatInt(v.far.Seq, 10)
+		return m.say(statusMessage{text: target + " isn't open here. To see it too, run: " + m.openCommand(v.far.TimelineName)}), nil
+	}
+
+	i := m.eventIndex(v.far.EventID)
+	if i < 0 {
+		_, target := m.linkLabel(v)
+		return m.say(statusMessage{text: target + " is hidden by the filter."}), nil
+	}
+
+	m.back = append(slices.Clip(m.back), m.snapshot.Events[m.cursor].ID)
+	m.expanded[v.far.EventID] = true
+	return m.render().moveTo(i).readImages()
+}
+
+// goBack returns the cursor to the event l last left.
+func (m Model) goBack() Model {
+	if len(m.back) == 0 {
+		return m
+	}
+
+	id := m.back[len(m.back)-1]
+	m.back = m.back[:len(m.back)-1]
+	i := m.eventIndex(id)
+	if i < 0 {
+		return m.say(statusMessage{text: "The event l left isn't shown now."})
+	}
+
+	// From below, scroll would keep an event taller than the list at its bottom, hiding its row.
+	m = m.moveTo(i)
+	m.body.SetYOffset(m.blocks[i].top)
+	return m.scroll()
+}
+
+// eventIndex is where the event with id is in the snapshot's events, or -1.
+func (m Model) eventIndex(id string) int {
+	return slices.IndexFunc(m.snapshot.Events, func(e timeline.Event) bool { return e.ID == id })
+}
+
+// openCommand is the command that opens the open timelines and the one named name.
+func (m Model) openCommand(name string) string {
+	// The timeline name grammar holds no ', so single quotes make each a whole POSIX quote.
+	var b strings.Builder
+	b.WriteString("coroner timeline view")
+	for _, t := range m.snapshot.Timelines {
+		b.WriteString(" -t '" + t.Name + "'")
+	}
+	b.WriteString(" -t '" + name + "'")
+
+	return b.String()
 }

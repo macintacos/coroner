@@ -17,4 +17,4 @@ inc-7314-checkout  Checkout errors                     times in America/New_York
    00:15:00 Flag ramp to 100%                                                 #9
                                                                                 
 
-enter expand • s source • t tag • / text • @ jump • ? keys • q quit
+enter expand • s source • t tag • / text • @ jump • l link • ? keys • q quit

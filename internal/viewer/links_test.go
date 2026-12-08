@@ -35,6 +35,34 @@ func linked(kind timeline.LinkKind) viewer.Snapshot {
 	}
 }
 
+// chained is linked(same_as) plus event C (inc-api#2) a minute after B, and a later link B led_to C.
+func chained() viewer.Snapshot {
+	s := linked(timeline.LinkSameAs)
+	b, c := s.Events[1], "0199a1b2-0000-7000-8000-0000000000a2"
+	at := b.OccurredAt.Add(time.Minute)
+	s.Events = append(s.Events, timeline.Event{ID: c, TimelineID: s.Timelines[0].ID, Seq: 2, OccurredAt: at, Precision: timeline.PrecisionSecond, Text: "api recovers"})
+	s.Links = append(s.Links, timeline.LinkEnds{
+		Link: timeline.Link{ID: "l2", FromEventID: b.ID, ToEventID: c, Kind: timeline.LinkLedTo, CreatedAt: at},
+		From: s.Links[0].To,
+		To:   timeline.LinkEnd{EventID: c, TimelineID: s.Timelines[0].ID, TimelineName: "inc-api", Seq: 2, Text: "api recovers"},
+	})
+	return s
+}
+
+// at40 is m after jumping with @ to checkout #40, at Nov 19 19:03, which has two links.
+func at40(m tea.Model) tea.Model {
+	m, _ = press(m, "@")
+	m, _ = press(typeText(m, "Nov 19 19:03"), "enter")
+	Expect(cursorLine(m)).To(ContainSubstring("#40"))
+	return m
+}
+
+// statusLine is the line of m's screen above the key bar.
+func statusLine(m tea.Model) string {
+	shown := lines(m)
+	return shown[len(shown)-2]
+}
+
 // expand22 is m after jumping with @ to checkout #22, at Nov 19 20:18, and expanding it.
 func expand22(m tea.Model) tea.Model {
 	m, _ = press(m, "@")
@@ -110,6 +138,121 @@ var _ = Describe("links between events", func() {
 
 		Expect(screen(m)).To(ContainSubstring(`db\x1b[2J fails over`))
 		Expect(m.View().Content).NotTo(ContainSubstring("\x1b[2J"))
+	})
+
+	It("follows #22's link to ledger-db #16 with l, expanding it, and comes back with backspace", func() {
+		m, _ := press(expand22(open(demoOverlay("inc-7314-checkout", "inc-7314-ledger-db"), viewer.Match{}, l)), "l")
+
+		matchGolden("links-followed", screen(m))
+		Expect(cursorLine(m)).To(And(ContainSubstring("ledger-db"), ContainSubstring("#16")))
+		shown := lines(m)
+		i := slices.IndexFunc(shown, func(line string) bool { return strings.HasPrefix(line, "›") })
+		Expect(shown[i+1]).To(ContainSubstring("pg_stat_statements"))
+
+		m, _ = press(m, "backspace")
+		Expect(cursorLine(m)).To(And(ContainSubstring("checkout"), ContainSubstring("#22")))
+	})
+
+	It("goes back as many steps as l went, then stays", func() {
+		m, _ := press(open(chained(), viewer.Match{}, l), "l")
+		Expect(cursorLine(m)).To(ContainSubstring("db fails over"))
+		m, _ = press(m, "l")
+		m, _ = press(typeText(m, "2"), "enter")
+		Expect(cursorLine(m)).To(ContainSubstring("api recovers"))
+
+		m, _ = press(m, "backspace")
+		Expect(cursorLine(m)).To(ContainSubstring("db fails over"))
+		m, _ = press(m, "backspace")
+		Expect(cursorLine(m)).To(ContainSubstring("api times out"))
+		m, _ = press(m, "backspace")
+		Expect(cursorLine(m)).To(ContainSubstring("api times out"))
+	})
+
+	It("asks which link to follow when the event has several, and follows the one typed", func() {
+		m, _ := press(at40(open(demoOverlay("inc-7314-checkout", "inc-7314-ledger-db"), viewer.Match{}, l)), "l")
+
+		matchGolden("links-choice", screen(m))
+		Expect(screen(m)).To(ContainSubstring("ledger-db#4"))
+		Expect(statusLine(m)).To(ContainSubstring("Follow link: "))
+
+		var number string
+		for _, line := range lines(m) {
+			if strings.Contains(line, "ledger-db#4") {
+				number = strings.Fields(line)[0]
+			}
+		}
+		m, _ = press(typeText(m, number), "enter")
+		Expect(cursorLine(m)).To(And(ContainSubstring("ledger-db"), ContainSubstring("#4")))
+	})
+
+	It("refuses a number no link has", func() {
+		m, _ := press(at40(open(demoOverlay("inc-7314-checkout", "inc-7314-ledger-db"), viewer.Match{}, l)), "l")
+		m, _ = press(typeText(m, "9"), "enter")
+
+		Expect(statusLine(m)).To(ContainSubstring("Type a link's number, 1 to 2."))
+		Expect(cursorLine(m)).To(ContainSubstring("#40"))
+	})
+
+	It("names a target in a timeline not open and the command that opens both, changing nothing else", func() {
+		m := expand22(open(demoOverlay("inc-7314-checkout"), viewer.Match{}, l))
+		before, cursor := lines(m), cursorLine(m)
+		m, _ = press(m, "l")
+
+		matchGolden("links-unopened", screen(m))
+		Expect(strings.Join(strings.Fields(screen(m)), " ")).To(ContainSubstring(
+			"inc-7314-ledger-db#16 isn't open here. To see it too, run: coroner timeline view -t 'inc-7314-checkout' -t 'inc-7314-ledger-db'"))
+		after := lines(m)
+		status := slices.IndexFunc(after, func(line string) bool { return strings.Contains(line, "isn't open here") })
+		Expect(after[:status]).To(Equal(before[:status]))
+		Expect(cursorLine(m)).To(Equal(cursor))
+
+		m, _ = press(m, "backspace")
+		Expect(cursorLine(m)).To(Equal(cursor))
+	})
+
+	It("says when the filter hides the target", func() {
+		s := demoOverlay("inc-7314-checkout", "inc-7314-ledger-db")
+		s.Unfiltered = s.Events
+		s.Events = slices.DeleteFunc(slices.Clone(s.Events), func(e timeline.Event) bool {
+			return e.Seq == 16 && e.TimelineID == s.Timelines[1].ID
+		})
+		m, _ := press(expand22(open(s, viewer.Match{Sources: []string{"pagerduty"}}, l)), "l")
+
+		Expect(statusLine(m)).To(ContainSubstring("ledger-db#16 is hidden by the filter."))
+		Expect(cursorLine(m)).To(ContainSubstring("#22"))
+	})
+
+	It("says when the event has no links", func() {
+		m, _ := press(open(fixture(), viewer.Match{}, l), "l")
+
+		Expect(statusLine(m)).To(ContainSubstring("No links on this event."))
+	})
+
+	It("offers l in the key bar, and backspace in its place while there is a way back", func() {
+		keyBar := func(m tea.Model) string {
+			shown := lines(m)
+			return strings.TrimRight(shown[len(shown)-1], " ")
+		}
+		m := expand22(open(demoOverlay("inc-7314-checkout", "inc-7314-ledger-db"), viewer.Match{}, l))
+		Expect(keyBar(m)).To(Equal("enter expand • s source • t tag • / text • @ jump • l link • ? keys • q quit"))
+
+		m, _ = press(m, "l")
+		Expect(keyBar(m)).To(Equal("enter expand • s source • t tag • / text • @ jump • bksp back • ? keys • q quit"))
+
+		m, _ = press(m, "backspace")
+		Expect(keyBar(m)).To(Equal("enter expand • s source • t tag • / text • @ jump • l link • ? keys • q quit"))
+	})
+
+	It("says when the event l left is no longer shown", func() {
+		m, _ := press(expand22(open(demoOverlay("inc-7314-checkout", "inc-7314-ledger-db"), viewer.Match{}, l)), "l")
+		l.next = demoOverlay("inc-7314-checkout", "inc-7314-ledger-db")
+		l.next.Events = slices.DeleteFunc(l.next.Events, func(e timeline.Event) bool {
+			return e.Seq == 22 && e.TimelineID == l.next.Timelines[0].ID
+		})
+		m, cmd := press(m, "r")
+		m, _ = press(settle(m, cmd), "backspace")
+
+		Expect(statusLine(m)).To(ContainSubstring("The event l left isn't shown now."))
 	})
 
 	It("cuts a link line to a 60-column screen with …", func() {
