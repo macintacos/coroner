@@ -152,6 +152,10 @@ func tooNew(current int64) error {
 	return fmt.Errorf("%w (schema %d); upgrade coroner", ErrDatabaseTooNew, current)
 }
 
+// WALPath is the write-ahead log SQLite keeps beside the database at dbPath, where a commit lands
+// until a checkpoint copies it into the database.
+func WALPath(dbPath string) string { return dbPath + "-wal" }
+
 // OpenReadOnly opens the existing coroner database at path without creating, migrating or
 // writing to it. SQLite may leave -shm and -wal files beside a WAL database; the database
 // file itself is untouched. It returns an error wrapping fs.ErrNotExist when nothing is at
