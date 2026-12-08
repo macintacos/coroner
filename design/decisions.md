@@ -42,8 +42,6 @@ Open items first, then the log, newest first.
   `E`, and the key bar shows the keys of the mode you're in.
 - **Attachments ([EXC-2557](https://linear.app/macintacos/issue/EXC-2557)).** `o` opens
   the cursor event's attachment.
-- **Live refresh ([EXC-2559](https://linear.app/macintacos/issue/EXC-2559)).** The viewer
-  reloads when the database changes, and the status line says when new events arrived.
 - **Nerd Font glyphs ([EXC-2562](https://linear.app/macintacos/issue/EXC-2562)).** The
   viewer's icons switch to Nerd Font glyphs together with the forms', as the Form icons
   item below says.
@@ -66,6 +64,29 @@ Open items first, then the log, newest first.
   through [the command checklist](../docs/contributing/command-checklist.md), and docs
   pages that show this output under a `console` prompt change with it.
 - **Docs site.** `zensical.toml` takes its palette from the export's tokens.
+
+## 2026-12-08: live refresh
+
+Settled while building the viewer's live refresh
+([EXC-2559](https://linear.app/macintacos/issue/EXC-2559/refresh-the-viewer-when-the-timeline-changes)).
+The conventions are in `patterns.md` § [Screen](patterns.md#screen).
+
+- **Cadence:** a check of the database's files every 2 s, then up to 4 quick checks 0.5 s
+  apart until the files stop changing, then one reread. Chosen over two equal 2 s checks,
+  which put a new event 4 s away and still reread mid-burst.
+- **Arrivals:** `1 new event`, `3 new events`, and `· 2 hidden by the filter` when the
+  filter hides some, adding up until the next key and never replacing another message.
+  Chosen over a fresh count per reread, which an agent's burst would flash past, and over
+  taking the status line from an error or a did-you-mean.
+- **Prompts:** a change waits while a prompt is open and rereads once it closes. Chosen
+  over rereading under the prompt, which would move the list it is filtering.
+- **Cursor fallback:** when the cursor's event is gone after any load, the cursor moves to
+  the event nearest it in time. Chosen over keeping the same index, which lands on an
+  unrelated event once rows above it change.
+- **Screen line:** the cursor row keeps its line on the screen across a load. Chosen over
+  re-scrolling to the top of the viewport, which makes a watched list jump.
+- **`r` in flight:** `r` does nothing while a load runs. Chosen over a second load, which
+  could land out of order.
 
 ## 2026-12-08: timeline colours and legend
 

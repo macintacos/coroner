@@ -510,9 +510,19 @@ events. Either message clears at the next key.
 
 ## Refresh
 
-`r` rereads the database under the current filter and keeps the cursor on its event, for
-instance after `coroner event add` in another terminal. The footer leaves `r` out; `?`
-lists it.
+The viewer rereads the database on its own when it changes, for instance while an agent
+runs `coroner event add` in another terminal. It checks the size and modification time of
+the database's files every 2 seconds, opening nothing, and once a burst of writes settles
+it rereads the timelines under the current filter, so a new event shows within about 3
+seconds. The status line then says how many events arrived, as `3 new events`, adding
+`· 2 hidden by the filter` when the filter hides some; the count adds up until the next
+key. While a prompt is open the viewer waits, and rereads once the prompt closes.
+
+The cursor stays on its event, on the same line of the screen. When its event was deleted,
+the cursor moves to the event nearest it in time. Expanded events, the search and its
+matches, and the way back from `l` stay as they were.
+
+`r` rereads at once. The footer leaves `r` out; `?` lists it.
 
 ## Keys
 
