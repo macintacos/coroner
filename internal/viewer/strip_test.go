@@ -32,7 +32,7 @@ func demo() viewer.Snapshot {
 func demoTimeline(name string) viewer.Snapshot {
 	GinkgoHelper()
 	snapshot := demoOverlay(name)
-	snapshot.Annotations, snapshot.Attachments = nil, nil
+	snapshot.Annotations, snapshot.Attachments, snapshot.Links = nil, nil, nil
 
 	return snapshot
 }
@@ -44,7 +44,8 @@ func incAll() []string {
 }
 
 // demoOverlay is the named timelines of the INC-7314 demo dataset, in that order, with their
-// events, annotations and attachments.
+// events, annotations, attachments and the links from or to those events, each end named as the
+// store reads it.
 func demoOverlay(names ...string) viewer.Snapshot {
 	GinkgoHelper()
 	records := demoRecords()
@@ -85,7 +86,36 @@ func demoOverlay(names ...string) viewer.Snapshot {
 		}
 	}
 
+	snapshot.Links = demoLinks(records, inView)
+
 	return snapshot
+}
+
+// demoLinks are records' links from or to an event in a timeline inView, each end named as the
+// store reads it.
+func demoLinks(records []export.Record, inView func(timelineID string) bool) []timeline.LinkEnds {
+	events, timelines := map[string]export.Event{}, map[string]export.Timeline{}
+	for _, r := range records {
+		switch r := r.(type) {
+		case export.Event:
+			events[r.ID] = r
+		case export.Timeline:
+			timelines[r.ID] = r
+		}
+	}
+	end := func(eventID string) timeline.LinkEnd {
+		e := events[eventID].Domain()
+		return timeline.LinkEnd{EventID: e.ID, TimelineID: e.TimelineID, TimelineName: timelines[e.TimelineID].Name, Seq: e.Seq, Text: e.Text}
+	}
+
+	var links []timeline.LinkEnds
+	for _, r := range records {
+		if l, ok := r.(export.Link); ok && (inView(events[l.FromEventID].TimelineID) || inView(events[l.ToEventID].TimelineID)) {
+			links = append(links, timeline.LinkEnds{Link: l.Domain(), From: end(l.FromEventID), To: end(l.ToEventID)})
+		}
+	}
+
+	return links
 }
 
 // demoRecords are the records of the INC-7314 demo dataset.

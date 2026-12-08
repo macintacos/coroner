@@ -393,6 +393,9 @@ var _ = Describe("the viewer", func() {
 			m, _ := press(open(detailed(), viewer.Match{}, l), "enter")
 			return m
 		}),
+		Entry("an expanded event's links", func(l *loader) tea.Model {
+			return expand22(open(demoOverlay("inc-7314-checkout", "inc-7314-ledger-db"), viewer.Match{}, l))
+		}, "checkout", "ledger-db"),
 		Entry("the @ prompt", func(l *loader) tea.Model {
 			m, _ := press(open(fixture(), viewer.Match{}, l), "@")
 			return m

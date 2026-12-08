@@ -73,7 +73,7 @@ func distinctNames(names []string, width int) bool {
 	return true
 }
 
-// measure is the widths events need, their badges counted from m's annotations and attachments,
+// measure is the widths events need, their badges counted from m's annotations, attachments and links,
 // which hold every one of the timelines'.
 func (m Model) measure(events []timeline.Event) widths {
 	var w widths
@@ -209,7 +209,7 @@ func intervalLength(d time.Duration) string {
 	return formatGap(d)
 }
 
-// badges are e's evidence ▌n, comment │n and attachment ▣n counts, a kind it has none of left out,
+// badges are e's evidence ▌n, comment │n, attachment ▣n and link ⇄n counts, a kind it has none of left out,
 // its ▌ drawn in evidence.
 func (m Model) badges(e timeline.Event, evidence lipgloss.Style) string {
 	var evidenceN, commentN int
@@ -230,6 +230,9 @@ func (m Model) badges(e timeline.Event, evidence lipgloss.Style) string {
 	}
 	if n := len(m.attachments[e.ID]); n > 0 {
 		parts = append(parts, "▣"+strconv.Itoa(n))
+	}
+	if n := len(m.links[e.ID]); n > 0 {
+		parts = append(parts, "⇄"+strconv.Itoa(n))
 	}
 
 	return strings.Join(parts, " ")
