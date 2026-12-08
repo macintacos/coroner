@@ -47,7 +47,7 @@ func newKeyMap() keyMap {
 		previousMatch: key.NewBinding(key.WithKeys("N"), key.WithHelp("N", "previous match")),
 		clear:         key.NewBinding(key.WithKeys("esc"), key.WithHelp("esc", "clear")),
 		clearFilters:  key.NewBinding(key.WithKeys("x"), key.WithHelp("x", "clear filters")),
-		solo:          key.NewBinding(key.WithKeys("1", "2", "3", "4", "5", "6", "7", "8", "9"), key.WithHelp("1–9", "solo")),
+		solo:          key.NewBinding(key.WithHelp("", "solo")),
 		all:           key.NewBinding(key.WithKeys("0"), key.WithHelp("0", "all")),
 		link:          key.NewBinding(key.WithKeys("l"), key.WithHelp("l", "link")),
 		back:          key.NewBinding(key.WithKeys("backspace"), key.WithHelp("bksp", "back")),
@@ -88,8 +88,10 @@ func (k keyMap) OverviewHelp() []key.Binding {
 	return []key.Binding{scroll, k.cancel, k.quit}
 }
 
-// bar is the key bar, with searchHint as its search hint; modeKeys enables one of l and backspace,
-// and = only when copies are loaded, and keyBar drops i first where the bar does not fit.
+// bar is the key bar, with searchHint as its search hint. numbered, called from show, enables 1–n
+// and 0 only with several timelines open; modeKeys enables one of l and backspace, 0 only while a
+// timeline is hidden, and = only when folding changes the rows; keyBar drops i first where the bar
+// does not fit.
 func (k keyMap) bar(searchHint key.Binding) []key.Binding {
 	filters := key.NewBinding(key.WithKeys("s", "t", "f"), key.WithHelp("s/t/f", "filter"))
 	return []key.Binding{k.expand, k.solo, k.all, k.fold, filters, searchHint, k.jump, k.link, k.back, k.overview, k.help, k.quit}

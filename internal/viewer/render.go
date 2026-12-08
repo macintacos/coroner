@@ -115,9 +115,6 @@ func (m Model) timelineGlyph(i int, glyph string) string {
 	return m.styles.timelineStyles[i%len(m.styles.timelineStyles)].Render(glyph)
 }
 
-// hiddenBar stands in for a hidden timeline's timelineBar in the legend.
-const hiddenBar = "▯"
-
 // block is where an event's lines sit in the event list: the lines above it, its row and its
 // detail.
 type block struct {
@@ -169,8 +166,8 @@ func (m Model) emptyLines() []string {
 	}
 
 	name := m.snapshot.Timelines[0].Name
-	if len(m.match.Timelines) == 1 {
-		name = m.snapshot.Timelines[m.timelineIndex[m.match.Timelines[0]]].Name
+	if i, ok := m.aloneIndex(); ok {
+		name = m.snapshot.Timelines[i].Name
 	}
 
 	return []string{

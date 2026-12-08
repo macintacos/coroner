@@ -39,13 +39,18 @@ func (m Model) shown(i int) bool {
 	return len(m.match.Timelines) == 0 || slices.Contains(m.match.Timelines, m.snapshot.Timelines[i].ID)
 }
 
-// shownAlone is the short name of the one timeline shown of several, or "".
-func (m Model) shownAlone() string {
-	if len(m.match.Timelines) != 1 {
-		return ""
+// aloneIndex is where the one timeline shown of several is in the snapshot's Timelines, and
+// false unless exactly one of several is shown.
+func (m Model) aloneIndex() (int, bool) {
+	if len(m.match.Timelines) != 1 || len(m.snapshot.Timelines) < 2 {
+		return 0, false
 	}
-	return m.shortNames[m.timelineIndex[m.match.Timelines[0]]]
+	return m.timelineIndex[m.match.Timelines[0]], true
 }
+
+// eventCount is how many events timeline i has under the filter's sources, tags and text, shown
+// or not.
+func (m Model) eventCount(i int) int { return m.snapshot.EventCounts[m.snapshot.Timelines[i].ID] }
 
 // timelineMark is timeline i's number, for the first numberedTimelines, then in its colour its ▍,
 // or ▯ while it is hidden.
@@ -84,7 +89,7 @@ func (m Model) legend() string {
 	counts := make([]string, n)
 	widest := 0
 	for i := range n {
-		counts[i] = strconv.Itoa(m.eventCounts[i])
+		counts[i] = strconv.Itoa(m.eventCount(i))
 		widest = max(widest, lipgloss.Width(m.shortNames[i]))
 	}
 
@@ -252,13 +257,15 @@ func (m Model) modeKeys() []key.Binding {
 		return m.keys.OverviewHelp()
 	}
 
-	// The bar has room at 80 columns for only one of l and backspace.
+	// The bar has room at 80 columns for at most one of l and backspace, and with several
+	// timelines open, for neither.
 	keys := m.keys
 	keys.link.SetEnabled(len(m.back) == 0)
 	keys.back.SetEnabled(len(m.back) > 0)
+	keys.all.SetEnabled(keys.all.Enabled() && len(m.pending.Timelines) > 0)
 
-	// = shows only with copies loaded, named for what it will do.
-	keys.fold.SetEnabled(len(m.copies.members) > 0)
+	// = shows only when it changes the list, named for what it will do.
+	keys.fold.SetEnabled(m.foldable)
 	if m.unfolded {
 		keys.fold.SetHelp("=", "fold")
 	}

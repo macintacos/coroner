@@ -11,7 +11,7 @@ import (
 )
 
 // listGaps are the silences of at least gapThreshold the event list shows, by the id of the event
-// each ends at: none under a filter, where a silence between matches says nothing of the timeline.
+// each ends at: none under a source, tag or text filter, where a silence between matches says nothing of the timeline.
 func listGaps(events []timeline.Event, match Match) map[string]time.Duration {
 	gaps := map[string]time.Duration{}
 	if match.narrows() {
@@ -34,8 +34,8 @@ func (m Model) loudGapEndsAt(i int) bool { return m.gaps[m.list.rows[i].ID] >= l
 func (m Model) breaks(gap time.Duration, newDay string) []string {
 	if gap >= loudGap {
 		where := "recorded"
-		if name := m.shownAlone(); name != "" {
-			where = "in " + name
+		if i, ok := m.aloneIndex(); ok {
+			where = "in " + m.shortNames[i]
 		}
 		label := m.styles.gap.UnsetForeground().Render(formatGap(gap) + " · nothing " + where)
 		if newDay != "" {

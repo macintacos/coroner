@@ -63,7 +63,8 @@ func (s Snapshot) Counts() slog.Value {
 	)
 }
 
-// Match picks events by source (any of), tag (all of) and text, as event list's flags do.
+// Match picks events by timeline, source (any of), tag (all of) and text, as event list's -t and
+// filter flags do.
 type Match struct {
 	Sources, Tags []string
 	Contains      string
@@ -84,7 +85,8 @@ func (m Match) filtered() bool {
 }
 
 // LogValue is what narrowed a load, as the diagnostic log's filter: the sources and tags matched,
-// and contains, true when text was matched, never the text.
+// and contains, true when text was matched, never the text; and timeline_ids, the timelines shown
+// alone.
 func (m Match) LogValue() slog.Value {
 	var attrs []slog.Attr
 	if len(m.Sources) > 0 {

@@ -50,13 +50,13 @@ would match stay whole. The column is as wide as the widest short name, up to a 
 the window but at least 16 cells. The viewer cuts a longer name with `…`.
 
 The header's third line is the legend: each timeline's number, its `▍` and short name, and
-how many of its events the filter keeps, 0 when none match. It numbers the timelines in
-the order `-t` or the overlay gives them, the first nine only. Where the legend does not
-fit, the names shrink to one shared width, then drop, then the counts drop. Colors go
-blue, magenta, cyan, green and yellow in legend order, then start again, so the same
-timelines get the same colors each time. The cursor row's highlight leaves the `▍` in its
-color. A timeline hidden while another shows alone keeps its place, color and count, with
-`▯` in place of its `▍`.
+how many of its events the source, tag and text filters keep, 0 when none match. It
+numbers the timelines in the order `-t` or the overlay gives them, the first nine only.
+Where the legend does not fit, the names shrink to one shared width, then drop, then the
+counts drop. Colors go blue, magenta, cyan, green and yellow in legend order, then start
+again, so the same timelines get the same colors each time. The cursor row's highlight
+leaves the `▍` in its color. A timeline hidden while another shows alone keeps its place,
+color and count, with `▯` in place of its `▍`.
 
 Here is `inc-7314-all` after `@ Nov 19 19:33`; at 80 columns this overlay has no room for
 its source column:
@@ -81,19 +81,19 @@ inc-7314-all                                           times in America/New_York
   ▍checkout               19:31:05 Edge cert rollback complete…  🔀1         #12
 › ▍checkout               19:33    checkout-api pods healthy,…               #13
 
-enter expand • 1–5 solo • 0 all • = unfold • s/t/f filter • ? keys • q quit
+enter expand • 1–5 solo • = unfold • s/t/f filter • / search • ? keys • q quit
 ```
 
 Copies on two timelines share one row ([Fold copies](#fold-copies)).
 
-A combined view measures gaps across every timeline, so one timeline's own silences vanish
-under the others' events. `1` to `9` show the timeline with that number in the legend
-alone, with its own gaps; the same number again, or `0`, shows every timeline. Showing one
-timeline is a filter: the header names it, `x` and `esc` clear it with the other filters,
-and a refresh keeps it. The cursor stays on its event, or moves to the nearest one in
-time, and the search and the expanded events carry over. With one timeline open the keys
-do nothing. Here is `inc-7314-all` after `1`, then `@ Nov 19 20:18`; rows still name their
-copies in the hidden timelines:
+A view of several timelines measures gaps across all of them, so one timeline's own
+silences vanish under the others' events. `1` to `9` show the timeline with that number in
+the legend alone, with its own gaps; the same number again, or `0`, shows every timeline.
+Showing one timeline is a filter: the header names it, `x` and `esc` clear it with the
+other filters, and a refresh keeps it. The cursor stays on its event, or moves to the
+nearest one in time, and the search and the expanded events carry over. With one timeline
+open the keys do nothing. Here is `inc-7314-all` after `1`, then `@ Nov 19 20:18`; rows
+still name their copies in the hidden timelines:
 
 ```text
 inc-7314-all                                           times in America/New_York
@@ -115,7 +115,7 @@ inc-7314-all                                           times in America/New_York
   ── 28m · nothing in checkout ─────────────────────────────────────────────────
 › ▍checkout               20:18:30 pg_stat_state…  ≡ ledge…  +1  🧾2 💬3 🔀1 #22
 
-enter expand • 1–5 solo • 0 all • = unfold • s/t/f filter • ? keys • q quit
+enter expand • 1–5 solo • 0 all • s/t/f filter • / search • ? keys • q quit
 ```
 
 The picker opens several too: mark them with space and press `v`
@@ -158,7 +158,7 @@ Nov 10 Nov 11  Nov 12  Nov 13       Nov 17 Nov 18 Nov 19           Nov 20       
 ▁·22h··▁··20h··▁··21h··▁·3d··▁··1d··▁·22h··▁·15h··▁▁▁█▁▁▁▁ ▁21m·▁▁ ▁·3h·▁·4h··▁48m·▁·30m·▁·30m·▁▁20m·▁·32m·▁·5h·▁··2d··▁
                                                      ▲ Thu 19:33 checkout#13
 
-enter expand • 1–5 solo • 0 all • = unfold • s/t/f filter • / search • @ jump • l link • i overview • ? keys • q quit
+enter expand • 1–5 solo • = unfold • s/t/f filter • / search • @ jump • l link • i overview • ? keys • q quit
 ```
 
 `=` unfolds every set, so each copy takes its own row, and `=` again folds them. Unfolded,
@@ -321,8 +321,8 @@ A loud gap is a silence of 20 minutes or more, drawn as a rule. `]` moves the cu
 the event after the next loud gap, and `[` to the event after the loud gap above it. `}`
 moves to the first event of the next day, and `{` to the first event of the cursor's day,
 or, from there, of the day before. None wraps: at either end the status line says so, as
-`no later loud gap` or `no earlier day`. Under a filter, `]` and `[` say
-`no gaps under a filter`.
+`no later loud gap` or `no earlier day`. Under a source, tag or text filter, `]` and `[`
+say `no gaps under a filter`.
 
 ## Find your place in the incident
 
@@ -529,7 +529,7 @@ ledger-db #16, whose detail links back:
     ▌     2 |       3.4 |   159.2 | INSERT INTO tax_adjustments ...
     ▌     3 |       0.9 |    23.0 | SELECT * FROM ledger_entries WHERE account…→
 
-enter expand • 1–2 solo • 0 all • = fold • s/t/f filter • ? keys • q quit
+enter expand • 1–2 solo • = fold • s/t/f filter • / search • ? keys • q quit
 ```
 
 Unfolded, ledger-db #16 names its twin, `≡ checkout#22`, with its `root` cause behind
@@ -538,9 +538,9 @@ Unfolded, ledger-db #16 names its twin, `≡ checkout#22`, with its `root` cause
 When the event has several links, the detail numbers them and `l` asks `Follow link:` for
 a number. While the prompt is open, the key bar reads `enter follow • esc close`.
 Backspace goes back, as many steps as you followed, and the key bar shows `bksp back` in
-place of `l link` while it can. With several timelines open and copies to fold, `= fold`
-or `= unfold` takes their room at 80 columns, so neither shows there; `?` still lists
-both.
+place of `l link` while it can. With several timelines open, `1–n solo`, `0 all` while a
+timeline is hidden, and `=` with copies to fold take their room at 80 columns, so neither
+shows there; both return at 120 columns, and `?` lists every key.
 
 A link into a timeline that is not open moves nothing: the status line names the other
 event and the command that opens both timelines, such as:
@@ -697,7 +697,7 @@ the search and its matches, and the way back from `l` stay as they were.
 | `s`            | Filter by source.                                                    |
 | `t`            | Filter by tag.                                                       |
 | `f`            | Filter by text.                                                      |
-| `1`–`9`        | Show that timeline alone, with several open; its number again shows them all. |
+| `1`–`9`        | Show that timeline alone; its number again shows them all. |
 | `0`            | Show every timeline again.                                           |
 | `x`            | Clear every filter.                                                  |
 | `tab`          | Take a prompt's match, or the list's did-you-mean.                   |

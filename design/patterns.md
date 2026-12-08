@@ -141,13 +141,13 @@ view were picked.
   attachment or search prompt's `enter <action> • esc close`; the key list's
   `esc close • q quit`; the overview's `↑/↓ scroll • esc close • q quit`. The list's
   source, tag and text filter keys share one `s/t/f filter` hint. With several timelines
-  open, `1–5 solo • 0 all` follow `enter expand`, the range reaching the last numbered
-  timeline. From a submitted search until esc or a blank search clears it, `n/N match`
-  stands in for `/ search`. After `@ jump` the bar shows `l link`, or `bksp back` in its
-  place while there is a way back; at 80 columns there is room for only one. With copies
-  loaded, `=` follows them (or `enter` with one timeline open), named for what it will do,
-  `= unfold` or `= fold`; then at 80 columns there is room for neither `l link` nor
-  `bksp back`.
+  open, `1–5 solo` follows `enter expand`, the range reaching the last numbered timeline,
+  with `0 all` after it while a timeline is hidden. `=` comes next, named for what it will
+  do, `= unfold` or `= fold`, and shows only when folding changes the rows. From a
+  submitted search until esc or a blank search clears it, `n/N match` stands in for
+  `/ search`. After `@ jump` the bar shows `l link`, or `bksp back` in its place while
+  there is a way back. At 80 columns `@ jump`, `l link`, `bksp back` and `i overview`
+  yield as needed, while `/ search` or `n/N match` keeps its place.
 - A bar too wide for the window drops the hint before its last two until it fits, so
   `i overview` goes first and the list's `? keys • q quit` last.
 - The time zone shows once, in the header.
@@ -263,8 +263,8 @@ view were picked.
 - Under a source, tag or text filter the list shows no gaps; the strip keeps the matches'
   silences.
 - `]`, `[`, `}` and `{` never wrap: at an end the status line says `no later loud gap`,
-  `no earlier loud gap`, `no later day` or `no earlier day`, and under a filter `]` and
-  `[` say `no gaps under a filter`.
+  `no earlier loud gap`, `no later day` or `no earlier day`, and under a source, tag or
+  text filter `]` and `[` say `no gaps under a filter`.
 
 ### Search
 
@@ -343,16 +343,17 @@ picker's bubbles list keys that `Pick()` sets in `internal/viewer/picker.go`; th
 prompt's current match or the status line's did-you-mean. On the list, ctrl+d and ctrl+u
 move half a page, `]` and `[` go to the next and previous loud gap, `}` and `{` to the
 next and previous day, and `E` expands or collapses every event. With several timelines
-open, `=` folds or unfolds copies. `?` describes every key in whole words and lists esc
-once, described as `clear`. `o` opens the cursor event's attachment; it stays out of the
-short key bar and `?` lists it as `o  open attachment`.
+open, `1`–`9` show that timeline alone, `0` shows every timeline again, and `=` folds or
+unfolds copies. `?` describes every key in whole words and lists esc once, described as
+`clear`. `o` opens the cursor event's attachment; it stays out of the short key bar and
+`?` lists it as `o  open attachment`.
 
 Esc on the list clears the search first, then, with no search open, every filter
 (EXC-2551, EXC-2552).
 
 With several timelines open, the list also takes these:
 
-| Key | Where | Does | Lands in |
+| Key | Where | Does | Issue |
 | -- | -- | -- | -- |
 | `1`–`9` | list | show that timeline alone | [EXC-2565](https://linear.app/macintacos/issue/EXC-2565/show-one-timeline-alone-in-a-combined-view) |
 | `0` | list | show every timeline | [EXC-2565](https://linear.app/macintacos/issue/EXC-2565/show-one-timeline-alone-in-a-combined-view) |

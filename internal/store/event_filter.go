@@ -68,10 +68,7 @@ func (s *Store) ListEvents(ctx context.Context, f EventFilter) (EventPage, error
 // ErrNotFound; a filter naming no timeline, or a bound outside years 0000–9999, is an
 // error.
 func (tx *Tx) ListEvents(ctx context.Context, f EventFilter) (EventPage, error) {
-	if len(f.TimelineIDs) == 0 {
-		return EventPage{}, errors.New("store: EventFilter names no timeline")
-	}
-	err := errors.Join(checkBound("since", f.Since), checkBound("until", f.Until))
+	err := f.check()
 	if err != nil {
 		return EventPage{}, err
 	}
@@ -101,24 +98,14 @@ func (tx *Tx) ListEvents(ctx context.Context, f EventFilter) (EventPage, error) 
 // timeline id; a timeline with none is absent. It ignores f's Order and Limit, and rejects
 // the filters ListEvents rejects.
 func (tx *Tx) CountEventsByTimeline(ctx context.Context, f EventFilter) (map[string]int, error) {
-	if len(f.TimelineIDs) == 0 {
-		return nil, errors.New("store: EventFilter names no timeline")
-	}
-	err := errors.Join(checkBound("since", f.Since), checkBound("until", f.Until))
+	err := f.check()
 	if err != nil {
 		return nil, err
 	}
 	query, args := buildEventCountsByTimeline(f)
 
 	return translated(func() (map[string]int, error) {
-		type count struct {
-			timelineID string
-			n          int
-		}
-		rows, err := queryAll(ctx, tx.db, query, args, func(rows *sql.Rows) (count, error) {
-			var c count
-			return c, rows.Scan(&c.timelineID, &c.n)
-		})
+		rows, err := queryAll(ctx, tx.db, query, args, scanTimelineCount)
 		if err != nil {
 			return nil, err
 		}
@@ -130,6 +117,33 @@ func (tx *Tx) CountEventsByTimeline(ctx context.Context, f EventFilter) (map[str
 
 		return counts, nil
 	})
+}
+
+// check rejects a filter naming no timeline, or a bound outside years 0000–9999.
+func (f EventFilter) check() error {
+	if len(f.TimelineIDs) == 0 {
+		return errors.New("store: EventFilter names no timeline")
+	}
+
+	return errors.Join(checkBound("since", f.Since), checkBound("until", f.Until))
+}
+
+// timelineCount is a row of buildEventCountsByTimeline.
+type timelineCount struct {
+	timelineID string
+	n          int
+}
+
+// scanTimelineCount reads a row of buildEventCountsByTimeline; keep it in step with that
+// column order.
+func scanTimelineCount(rows *sql.Rows) (timelineCount, error) {
+	var c timelineCount
+	err := rows.Scan(&c.timelineID, &c.n)
+	if err != nil {
+		return timelineCount{}, err
+	}
+
+	return c, nil
 }
 
 // checkBound rejects a bound whose year FormatInstant cannot write in four digits: it would

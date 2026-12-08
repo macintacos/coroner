@@ -132,7 +132,7 @@ var _ = Describe("searching", func() {
 		m, _ := press(resize(open(chained(), viewer.Match{}, l), 120, 20), "l")
 		m, _ = search(m, "e")
 		shown := lines(m)
-		Expect(shown[len(shown)-1]).To(HavePrefix("enter expand • 1–2 solo • 0 all • s/t/f filter • n/N match • @ jump • bksp back • i overview • ? keys • q quit"))
+		Expect(shown[len(shown)-1]).To(HavePrefix("enter expand • 1–2 solo • s/t/f filter • n/N match • @ jump • bksp back • i overview • ? keys • q quit"))
 	})
 
 	It("keeps the search across a reload", func() {

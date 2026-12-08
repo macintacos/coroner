@@ -81,11 +81,21 @@ Settled while letting a combined view show one timeline alone
 - **Gaps:** a timeline shown alone of several keeps its gaps, and a loud one reads
   `28m · nothing in checkout`; one timeline opened alone and the combined view keep
   `nothing recorded`. Chosen over hiding gaps as a source, tag or text filter does, since
-  one timeline's silences are what this view is for.
+  one timeline's silences are what this view is for. This narrows the "Filter" call of
+  [gap tiers](#2026-12-08-gap-tiers) and the "Gaps and days" call of
+  [movement keys and key bars](#2026-12-08-movement-keys-and-key-bars) to a source, tag or
+  text filter.
 - **Keys:** one `solo` binding over `1` to the last numbered timeline and `all` on `0`,
   both off with one timeline open, so they do nothing and the key list leaves them out.
-  The bar reads `1–5 solo • 0 all` after `enter expand` and before `= unfold`. Chosen over
-  a key per timeline in the bar, which would crowd out the other hints.
+  The bar reads `1–5 solo` after `enter expand`; `0 all` shows only while a timeline is
+  hidden, as `bksp back` does only while there is a way back, so at 80 columns `/ search`
+  keeps its place. `?` lists both. Chosen over a key per timeline in the bar, which would
+  crowd out the other hints.
+- **Fold key:** `=` is offered only when folding changes the rows, so a solo view, or a
+  filter that hides every copy's twin, does not offer it. Chosen over offering `=`
+  whenever copies are loaded, under which `=` did nothing visible but flipped the next
+  view to unfolded. This narrows the "Key bar" call of
+  [copies folded](#2026-12-08-copies-folded).
 - **Toggle:** the shown timeline's number again, or `0`, shows every timeline; `0` with
   none hidden does nothing. Chosen over a number that only ever narrows, which needs a
   second key to undo.

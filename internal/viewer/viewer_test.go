@@ -3122,7 +3122,54 @@ var _ = Describe("showing one timeline", func() {
 
 		Expect(cursorLine(m)).To(HaveSuffix("#22"))
 		Expect(lines(m)[cursorIndex(m)+1]).To(Equal(detail))
-		Expect(keyBar(resize(m, 120, 20))).To(ContainSubstring("n/N match"))
+		m, _ = press(m, "n")
+		Expect(statusLine(m)).To(HavePrefix("match "))
+	})
+
+	It("keeps / search and n/N match in the 80-column key bar", func() {
+		m := openOverlay(all, l)
+		Expect(keyBar(m)).To(Equal("enter expand • 1–5 solo • = unfold • s/t/f filter • / search • ? keys • q quit"))
+
+		m = solo(m, "1", 0)
+		Expect(keyBar(m)).To(Equal("enter expand • 1–5 solo • 0 all • s/t/f filter • / search • ? keys • q quit"))
+
+		m, _ = press(m, "/")
+		m, _ = press(typeText(m, "checkout"), "enter")
+		Expect(keyBar(m)).To(Equal("enter expand • 1–5 solo • 0 all • s/t/f filter • n/N match • ? keys • q quit"))
+	})
+
+	It("offers = in the combined view, and not with one timeline alone, where it leaves the fold as it was", func() {
+		m := openOverlay(all, l)
+		Expect(keyBar(m)).To(ContainSubstring("= unfold"))
+
+		m = solo(m, "1", 0)
+		Expect(keyBar(m)).NotTo(ContainSubstring("="))
+
+		m, _ = press(m, "=")
+		m = every(m, "0")
+		Expect(lines(m)[1]).To(HavePrefix("98 events · 12 copies folded"))
+	})
+
+	It("shows a timeline alone on a keypad digit, with or without its text", func() {
+		m := openOverlay(all, l)
+		l.next = alone(all, id(1))
+		_, cmd := m.Update(tea.KeyPressMsg{Code: tea.KeyKp2, Text: "2"})
+		settle(m, cmd)
+		Expect(l.matches[len(l.matches)-1].Timelines).To(Equal([]string{id(1)}))
+
+		_, cmd = m.Update(tea.KeyPressMsg{Code: tea.KeyKp2})
+		settle(m, cmd)
+		Expect(l.matches[len(l.matches)-1].Timelines).To(Equal([]string{id(1)}))
+	})
+
+	It("names the timeline shown alone in the command that adds to it", func() {
+		empty := demoOverlay("inc-7314-checkout", "inc-7350-search-latency")
+		m := openOverlay(empty, l)
+		l.next = alone(empty, empty.Timelines[1].ID)
+		m, cmd := press(m, "2")
+		m = settle(m, cmd)
+
+		Expect(screen(m)).To(ContainSubstring("coroner event add -t 'inc-7350-search-latency' '<text>'"))
 	})
 
 	It("moves the cursor to the nearest checkout event when its event is hidden", func() {
@@ -3149,9 +3196,10 @@ var _ = Describe("showing one timeline", func() {
 	})
 
 	It("lists 1–5 solo and 0 all in the key bar, and both in the key list", func() {
-		m := resize(openOverlay(all, l), 120, 20)
+		m := solo(openOverlay(all, l), "1", 0)
 		Expect(keyBar(m)).To(HavePrefix("enter expand • 1–5 solo • 0 all • "))
 
+		m = every(m, "0")
 		m, _ = press(m, "?")
 		Expect(screen(m)).To(ContainSubstring("show one timeline"))
 		Expect(screen(m)).To(ContainSubstring("show every timeline"))
