@@ -619,21 +619,16 @@ var _ = Describe("the viewer", func() {
 
 				// The strip's caption ends in timeline#seq too; a row's seq stands apart.
 				seq := regexp.MustCompile(` #\d+$`)
-				widths := map[int]bool{}
-				rows := 0
+				var widths []int
 				for line := range strings.Lines(screen(m)) {
-					line = strings.TrimRight(line, " \n")
-					if seq.MatchString(line) {
-						rows++
-						widths[lipgloss.Width(line)] = true
+					if line = strings.TrimRight(line, " \n"); seq.MatchString(line) {
+						widths = append(widths, lipgloss.Width(line))
 					}
 				}
 
-				Expect(rows).To(BeNumerically(">=", 5))
-				Expect(widths).To(HaveLen(1))
-				for width := range widths {
-					Expect(width).To(BeNumerically("<=", w))
-				}
+				Expect(len(widths)).To(BeNumerically(">=", 5))
+				Expect(widths).To(HaveEach(widths[0]))
+				Expect(widths[0]).To(BeNumerically("<=", w))
 			},
 			iconScreens,
 		)
@@ -643,6 +638,7 @@ var _ = Describe("the viewer", func() {
 				m := expand22(resize(openIcons(demoOverlay("inc-7314-checkout"), l, set), w, h))
 
 				matchGolden(fmt.Sprintf("icons-%s-%d", set, w), screen(m))
+				// The contrast-floors table above already holds the emoji checkout screen.
 				if set == icons.Glyphs {
 					expectFloors(profiled(m, colorprofile.ANSI))
 				}

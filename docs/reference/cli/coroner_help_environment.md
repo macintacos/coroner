@@ -11,7 +11,9 @@ config file. An empty `CORONER_*` variable counts as unset, and so does an `XDG_
 variable that is empty or not an absolute path. A false value is `0`, `f`, `false`, `no`
 or `off`, in any case.
 
-Images show inline only with color on and outside a multiplexer.
+Images show inline only with color on and outside a multiplexer. Icons draw as Nerd Font
+glyphs only in Ghostty or WezTerm outside a multiplexer, unless `CORONER_ICONS` or `icons`
+forces a set.
 
 | Variable | Effect |
 | --- | --- |

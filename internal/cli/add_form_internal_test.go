@@ -233,6 +233,46 @@ var _ = Describe("add forms", func() {
 			Expect(run(ctx, "timeline", "create", "mongo-outage")).To(Equal(0), errOut.String())
 		})
 
+		It("draw every form, frame and held tag of a session in the icon set the environment picks", func(ctx SpecContext) {
+			clitest.WithEnv(&app, map[string]string{"CORONER_ICONS": "glyphs"})
+			Expect(run(ctx, "event", "add", "Election", "-t", "mongo-outage", "--tag", "election")).To(Equal(0), errOut.String())
+			Expect(run(ctx, "timeline", "use", "mongo-outage")).To(Equal(0), errOut.String())
+			var handed []icons.Set
+			var tagView string
+			holdTags := func(fields []huh.Field) (bool, error) {
+				tag := clitest.NamedField(fields, "tag")
+				tag.WithKeyMap(huh.NewDefaultKeyMap())
+				tag.Focus()
+				clitest.Enter(tag, "election")
+				clitest.Enter(tag, "phase:detect")
+				tagView = clitest.FieldView(tag)
+				return clitest.Submit(map[string]string{"text": "Migration paused"})(fields)
+			}
+			scripted := answers(
+				clitest.CtrlT(nil), clitest.Submit(map[string]string{"timeline": ""}),
+				clitest.Submit(map[string]string{"name": "db-migration"}),
+				holdTags, clitest.Confirm(true), clitest.Cancel,
+			)
+			command := eventAdd(ctx, func(color bool, p graphics.Protocol, set icons.Set) clikit.AskFunc {
+				handed = append(handed, set)
+				return scripted(color, p, set)
+			})
+
+			Expect(runForm(ctx, command, "event", "add")).To(Succeed())
+
+			Expect(handed).To(HaveEach(icons.Glyphs))
+			Expect(tagView).To(ContainSubstring("✓ phase:detect  " + icons.Glyphs.Icon(icons.New) + " New tag"))
+			for i, fields := range asked {
+				for _, k := range icons.Kinds() {
+					emoji := icons.Emoji.Icon(k)
+					Expect(framed[i].Title).NotTo(ContainSubstring(emoji))
+					for _, f := range fields {
+						Expect(clitest.FieldView(f)).NotTo(ContainSubstring(emoji))
+					}
+				}
+			}
+		})
+
 		When("a timeline is in use", func() {
 			BeforeEach(func(ctx SpecContext) {
 				Expect(run(ctx, "timeline", "use", "mongo-outage")).To(Equal(0), errOut.String())

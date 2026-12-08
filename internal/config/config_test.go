@@ -7,6 +7,7 @@ import (
 	. "github.com/onsi/gomega"
 
 	"github.com/macintacos/coroner/internal/config"
+	"github.com/macintacos/coroner/internal/icons"
 )
 
 func env(vars map[string]string) func(string) (string, bool) {
@@ -146,48 +147,6 @@ var _ = Describe("Resolve", func() {
 					Icons: config.LayerDefault,
 				},
 			}),
-		Entry("the file sets icons",
-			input{env: map[string]string{"HOME": home}, files: map[string]string{userConfig: `icons = "glyphs"`}},
-			config.Config{
-				DBPath:          defaultData,
-				ConfigPath:      userConfig,
-				DefaultTimezone: "UTC",
-				Icons:           "glyphs",
-				Layers: config.Layers{
-					DBPath: config.LayerDefault, ConfigPath: config.LayerDefault, DefaultTimezone: config.LayerDefault,
-					Icons: config.LayerFile,
-				},
-			}),
-		Entry("CORONER_ICONS beats the file's icons",
-			input{
-				env:   map[string]string{"HOME": home, "CORONER_ICONS": "emoji"},
-				files: map[string]string{userConfig: `icons = "glyphs"`},
-			},
-			config.Config{
-				DBPath:          defaultData,
-				ConfigPath:      userConfig,
-				DefaultTimezone: "UTC",
-				Icons:           "emoji",
-				Layers: config.Layers{
-					DBPath: config.LayerDefault, ConfigPath: config.LayerDefault, DefaultTimezone: config.LayerDefault,
-					Icons: config.LayerEnv,
-				},
-			}),
-		Entry("an empty CORONER_ICONS counts as unset",
-			input{
-				env:   map[string]string{"HOME": home, "CORONER_ICONS": ""},
-				files: map[string]string{userConfig: `icons = "glyphs"`},
-			},
-			config.Config{
-				DBPath:          defaultData,
-				ConfigPath:      userConfig,
-				DefaultTimezone: "UTC",
-				Icons:           "glyphs",
-				Layers: config.Layers{
-					DBPath: config.LayerDefault, ConfigPath: config.LayerDefault, DefaultTimezone: config.LayerDefault,
-					Icons: config.LayerFile,
-				},
-			}),
 		Entry("the file sets default_timezone and author",
 			input{
 				env: map[string]string{"HOME": home},
@@ -205,6 +164,42 @@ var _ = Describe("Resolve", func() {
 					Icons: config.LayerDefault,
 				},
 			}),
+	)
+
+	DescribeTable("Icons",
+		func(in input, want icons.Set, layer config.Layer) {
+			cfg, err := resolve(in)
+			Expect(err).NotTo(HaveOccurred())
+			Expect(cfg.Icons).To(Equal(want))
+			Expect(cfg.Layers.Icons).To(Equal(layer))
+		},
+		Entry("the file sets icons",
+			input{env: map[string]string{"HOME": home}, files: map[string]string{userConfig: `icons = "glyphs"`}},
+			icons.Glyphs, config.LayerFile),
+		Entry("CORONER_ICONS beats the file's icons",
+			input{
+				env:   map[string]string{"HOME": home, "CORONER_ICONS": "emoji"},
+				files: map[string]string{userConfig: `icons = "glyphs"`},
+			},
+			icons.Emoji, config.LayerEnv),
+		Entry("an empty CORONER_ICONS counts as unset",
+			input{
+				env:   map[string]string{"HOME": home, "CORONER_ICONS": ""},
+				files: map[string]string{userConfig: `icons = "glyphs"`},
+			},
+			icons.Glyphs, config.LayerFile),
+		Entry("a terminal that draws glyphs, with nothing forcing a set",
+			input{env: map[string]string{"HOME": home, "TERM_PROGRAM": "ghostty"}},
+			icons.Glyphs, config.LayerDefault),
+		Entry("that terminal inside tmux",
+			input{env: map[string]string{"HOME": home, "TERM_PROGRAM": "ghostty", "TMUX": "/tmp/tmux"}},
+			icons.Emoji, config.LayerDefault),
+		Entry("CORONER_ICONS forcing glyphs in a terminal that draws emoji",
+			input{env: map[string]string{"HOME": home, "CORONER_ICONS": "glyphs", "TERM_PROGRAM": "Apple_Terminal"}},
+			icons.Glyphs, config.LayerEnv),
+		Entry("no terminal named and nothing forcing a set",
+			input{env: map[string]string{"HOME": home}},
+			icons.Emoji, config.LayerDefault),
 	)
 
 	DescribeTable("Layers",

@@ -146,7 +146,7 @@ var _ = Describe("form fields", func() {
 				Expect(ansi.StringWidth(line)).To(Equal(width), line)
 			}
 			Expect(lines[0]).To(SatisfyAll(ContainSubstring(set.Icon(icons.Text)), ContainSubstring(set.Icon(icons.Timeline))))
-			Expect(strings.Join(lines, "\n")).To(ContainSubstring(set.Icon(icons.Timeline) + " " + def.Fields[0].FormTitle()))
+			Expect(strings.Join(lines, "\n")).To(ContainSubstring(clikit.FieldIcon(set, def.Fields[0].Name) + " " + def.Fields[0].FormTitle()))
 		},
 		Entry("emoji at 60 columns", icons.Emoji, 60),
 		Entry("emoji at 80 columns", icons.Emoji, 80),

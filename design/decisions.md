@@ -64,9 +64,10 @@ The departure it narrows is in
 
 - **Detection:** `icons.Detect` picks glyphs only where `TERM_PROGRAM` is `ghostty` or
   `WezTerm` and neither `TMUX`, `STY` nor `ZELLIJ` is set and `TERM` names no tmux or
-  screen; emoji everywhere else. Chosen over reading `TERM`, which ssh passes on to a host
-  whose terminal may differ, and over terminals such as iTerm2 whose symbols depend on a
-  font the user installs, since a wrong guess draws every glyph as an empty box.
+  screen; emoji everywhere else. Chosen over trusting `TERM`'s terminal name, such as
+  `xterm-ghostty`, which ssh passes on to a host whose terminal may differ, and over
+  terminals such as iTerm2 whose symbols depend on a font the user installs, since a wrong
+  guess draws every glyph as an empty box.
 - **Override:** the config key `icons` and the variable `CORONER_ICONS`, each `glyphs` or
   `emoji`, force the choice; the variable wins over the key, and the key over detection.
   Any other value fails as an unknown config key does, quoting the value with its control
@@ -78,10 +79,10 @@ The departure it narrows is in
   `nf-fa-check_circle` U+F058).
 - **Form titles:** take the Text icon (new event), the Comment icon (new annotation) and
   the Timeline icon (creating or editing a timeline). Chosen over a title kind per form.
-- **EXC-2561's glyph picks:** kept as they are. This PR's captures at 60 and 80 columns
-  prove width and alignment, and that each kind draws its own table glyph; whether each
-  glyph reads as its kind in a real Nerd Font is a reviewer's hand check in Ghostty and
-  WezTerm.
+- **EXC-2561's glyph picks:** kept as they are. The `icons-*` goldens in
+  `internal/viewer/testdata/` pin width and alignment at 60 and 80 columns, and that each
+  kind draws its own table glyph; whether each glyph reads as its kind in a real Nerd Font
+  is a reviewer's hand check in Ghostty and WezTerm.
 
 ## 2026-12-08: opening attachments
 

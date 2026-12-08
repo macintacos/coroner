@@ -350,7 +350,7 @@ func TestEventAddFormKeys(t *testing.T) {
 	})
 
 	t.Run("more options", func(t *testing.T) {
-		titles := map[string]string{"more-options": "🔧 More options?"}
+		titles := map[string]string{"more-options": clikit.IconTitle(icons.Emoji, icons.More, "More options?")}
 		for _, f := range event.AddDefinition().Fields {
 			titles[f.Name] = clikit.FieldIcon(icons.Emoji, f.Name) + " " + f.FormTitle()
 		}

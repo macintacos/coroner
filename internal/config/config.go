@@ -32,9 +32,9 @@ type Config struct {
 	// DefaultTimezone is the file's default_timezone, unvalidated, or "UTC" when unset.
 	DefaultTimezone string
 	Author          string
-	// Icons is the set the file's icons or CORONER_ICONS forces, glyphs or emoji, or empty
-	// when neither does.
-	Icons  string
+	// Icons is the set CORONER_ICONS or the file's icons forces, else the one the terminal is
+	// detected to draw.
+	Icons  icons.Set
 	Layers Layers
 }
 
@@ -50,8 +50,9 @@ const (
 )
 
 // Layers says where DBPath, ConfigPath, DefaultTimezone and Icons came from. ConfigPath's is
-// never LayerFile, DefaultTimezone's is only LayerFile or LayerDefault: --tz never reaches
-// config, and Icons' is LayerEnv, LayerFile, or LayerDefault when neither forces a set.
+// never LayerFile, DefaultTimezone's is only LayerFile or LayerDefault, since --tz never
+// reaches config. Icons' is LayerDefault when neither CORONER_ICONS nor the file's icons forces a
+// set and it was detected.
 type Layers struct {
 	DBPath, ConfigPath, DefaultTimezone, Icons Layer
 }
@@ -101,7 +102,11 @@ func Resolve(
 	timezone, timezoneLayer := firstSet(layered{file.DefaultTimezone, LayerFile}, layered{"UTC", LayerDefault})
 
 	iconsName, iconsLayer := firstSet(layered{env("CORONER_ICONS"), LayerEnv}, layered{file.Icons, LayerFile})
-	if _, ok := icons.ParseSet(iconsName); iconsLayer == LayerEnv && !ok {
+	set, ok := icons.ParseSet(iconsName)
+	switch {
+	case iconsLayer == LayerDefault:
+		set = icons.Detect(lookupEnv)
+	case !ok: // decode has already refused a bad file value
 		return Config{}, fmt.Errorf("CORONER_ICONS must be glyphs or emoji, got %q", iconsName)
 	}
 
@@ -110,7 +115,7 @@ func Resolve(
 		ConfigPath:      configPath,
 		DefaultTimezone: timezone,
 		Author:          file.Author,
-		Icons:           iconsName,
+		Icons:           set,
 		Layers: Layers{
 			DBPath: dbLayer, ConfigPath: configLayer, DefaultTimezone: timezoneLayer, Icons: iconsLayer,
 		},

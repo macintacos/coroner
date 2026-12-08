@@ -74,9 +74,10 @@ terminal uses the user's own font.
 
 ## Icons
 
-`internal/icons` holds every icon the forms' fields, a form frame's timeline mark and the
-viewer draw, each kind with a Nerd Font glyph and an emoji: `Set.Icon` and `Set.Caps`, the
-pill's rounded caps, in [`internal/icons/icons.go`](../internal/icons/icons.go).
+`internal/icons` holds every icon the forms' fields, marks and titles, a form frame's
+timeline mark and the viewer draw, each kind with a Nerd Font glyph and an emoji:
+`Set.Icon` and `Set.Caps`, the pill's rounded caps, in
+[`internal/icons/icons.go`](../internal/icons/icons.go).
 
 - The forms' field icons: `FieldIcon()` in
   [`internal/cli/clikit/form.go`](../internal/cli/clikit/form.go) maps a field to its
@@ -87,5 +88,6 @@ pill's rounded caps, in [`internal/icons/icons.go`](../internal/icons/icons.go).
 - The forms' marks and titles: `SuggestionsLabel` in
   [`internal/cli/clikit/form_match.go`](../internal/cli/clikit/form_match.go), the More
   options confirm, Add another, New and Existing, and each form's title.
-- Which set draws: `icons.Detect` reads the terminal, and the `icons` config key or
-  `CORONER_ICONS` overrides it.
+- Which set draws: `config.Resolve` in
+  [`internal/config/config.go`](../internal/config/config.go) takes `CORONER_ICONS`, else
+  the `icons` config key, else `icons.Detect`.

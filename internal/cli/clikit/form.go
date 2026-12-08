@@ -28,7 +28,7 @@ type FormChoices struct {
 	Thumbnails map[string]func(value string) (string, tea.Cmd)
 	// Paths turn what is typed into a list field into the value it adds.
 	Paths map[string]func(typed string) string
-	// Icons is the set the form's titles and marks draw.
+	// Icons is the set the fields' headings, match rows and New/Existing marks draw.
 	Icons icons.Set
 	// placeholders are shown in an empty Input and are not its value.
 	placeholders map[string]string

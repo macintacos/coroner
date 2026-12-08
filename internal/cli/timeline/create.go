@@ -259,7 +259,7 @@ func (c Created) Render(o clikit.Output) error {
 // AskCreate asks for a timeline through timeline create's own form, framed as s frames its asks
 // under that form's title, and returns its name, and whether one was created or used.
 func AskCreate(ctx context.Context, s clikit.FormSession) (string, bool, error) {
-	s.Frame.Title = clikit.IconTitle(s.Inv.Icons, icons.Timeline, timelineCreateTitle)
+	s.Frame.Title = clikit.IconTitle(s.Inv.Cfg.Icons, icons.Timeline, timelineCreateTitle)
 	t, created, err := askTimelineCreate(ctx, s, timelineCreateWrite(), clikit.FieldValues{})
 
 	return t.Name, created, err

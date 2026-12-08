@@ -8,7 +8,6 @@ import (
 	"github.com/spf13/pflag"
 
 	"github.com/macintacos/coroner/internal/config"
-	"github.com/macintacos/coroner/internal/icons"
 )
 
 // Invocation is how one command line runs: where and how it prints, the configuration, and the
@@ -31,8 +30,6 @@ type Invocation struct {
 	// Timelines is the timeline input under the command's rule; wrapRunErrors has already refused
 	// a bad one.
 	Timelines TimelineInput
-	// Icons is the set the forms and the viewer draw.
-	Icons icons.Set
 }
 
 // ReadInvocation reads cmd's command line, app and the environment once. It opens no store and
@@ -54,9 +51,6 @@ func ReadInvocation(cmd *cobra.Command, app App) (Invocation, error) {
 	tz := ChangedString(flags, "tz")
 	logConfig(app.Logger(), cfg, tz)
 
-	set, by := iconSet(cfg, app.LookupEnv)
-	app.Logger().Debug("icons resolved", "icons", set.String(), "by", by)
-
 	inputOff := flagOrEnv(flags, "no-input", envTrue(app.LookupEnv, "CORONER_NO_INPUT"))
 	noColor, _ := readSwitches(flags, app.LookupEnv)
 	timelines, err := ReadTimelineInput(flags, flags.Args(), RuleOf(cmd))
@@ -73,18 +67,7 @@ func ReadInvocation(cmd *cobra.Command, app App) (Invocation, error) {
 		formatGiven: flags.Changed("format"),
 		EchoArgs:    givenStoreArgs(flags),
 		Timelines:   timelines,
-		Icons:       set,
 	}, nil
-}
-
-// iconSet returns the icon set cfg forces, else the one the terminal lookupEnv describes draws,
-// and where it came from.
-func iconSet(cfg config.Config, lookupEnv func(string) (string, bool)) (icons.Set, config.Layer) {
-	if set, ok := icons.ParseSet(cfg.Icons); ok {
-		return set, cfg.Layers.Icons
-	}
-
-	return icons.Detect(lookupEnv), config.LayerDefault
 }
 
 // ReadInvocationInZone reads the invocation as ReadInvocation does, and the zone its times read
@@ -99,12 +82,13 @@ func ReadInvocationInZone(cmd *cobra.Command, app App) (Invocation, Zone, error)
 	return inv, z, err
 }
 
-// logConfig logs where the database path, config file and default time zone came from, and the
-// zone --tz names when tz, the flag's value, is not nil.
+// logConfig logs where the database path, config file, default time zone and icon set came from,
+// and the zone --tz names when tz, the flag's value, is not nil.
 func logConfig(logger *slog.Logger, cfg config.Config, tz *string) {
 	logger.Debug("database path resolved", "path", cfg.DBPath, "by", cfg.Layers.DBPath)
 	logger.Debug("config file resolved", "path", cfg.ConfigPath, "by", cfg.Layers.ConfigPath)
 	logger.Debug("default time zone resolved", "zone", cfg.DefaultTimezone, "by", cfg.Layers.DefaultTimezone)
+	logger.Debug("icons resolved", "icons", cfg.Icons.String(), "by", cfg.Layers.Icons)
 	if tz != nil {
 		logger.Debug("time zone resolved", "zone", *tz, "by", "flag")
 	}

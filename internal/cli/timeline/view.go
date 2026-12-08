@@ -121,7 +121,7 @@ func openViewer(ctx context.Context, app clikit.App, inv clikit.Invocation, z cl
 	opts := viewer.Options{
 		Snapshot:  snapshot,
 		Match:     match,
-		Icons:     inv.Icons,
+		Icons:     inv.Cfg.Icons,
 		Load:      Loader(ctx, OpenLoggingTo(app.OpenStoreReadOnly, logger), inv.Cfg.DBPath, clikit.TimelineIDs(snapshot.Timelines)),
 		Read:      BlobReader(app.ReadFile, inv.Cfg.DBPath),
 		Log:       logger,

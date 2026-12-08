@@ -109,7 +109,7 @@ var _ = Describe("invocation", func() {
 
 	DescribeTable("picks the icon set the settings force, else the one the terminal draws",
 		func(ctx SpecContext, env map[string]string, configFile string, want icons.Set) {
-			Expect(read(ctx, invocationApp(env, configFile)).Icons).To(Equal(want))
+			Expect(read(ctx, invocationApp(env, configFile)).Cfg.Icons).To(Equal(want))
 		},
 		Entry("Ghostty", map[string]string{"TERM_PROGRAM": "ghostty"}, "", icons.Glyphs),
 		Entry("WezTerm", map[string]string{"TERM_PROGRAM": "WezTerm"}, "", icons.Glyphs),

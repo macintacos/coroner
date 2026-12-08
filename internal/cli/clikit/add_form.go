@@ -81,8 +81,8 @@ type FormFrame struct {
 }
 
 // Edges returns what f's frame sets into its edges, titled title unless f names another: the
-// timeline, and the count of records added once there is one, each with the key that leaves an
-// entry for it, drawn in s.
+// timeline, its mark drawn in s, and the count of records added once there is one, each with the
+// key that leaves an entry for it.
 func (f FormFrame) Edges(s icons.Set, title string) FrameEdges {
 	edges := FrameEdges{Title: cmp.Or(f.Title, title)}
 	if f.Timeline != "" {
@@ -373,7 +373,7 @@ func newFormSession(app App, inv Invocation, forms func(color bool, images graph
 	home, _ := app.LookupEnv("HOME")
 
 	return FormSession{
-		App: app, Inv: inv, Ask: forms(inv.OutColor, images, inv.Icons),
+		App: app, Inv: inv, Ask: forms(inv.OutColor, images, inv.Cfg.Icons),
 		thumbnails:   map[string]func(string) (string, tea.Cmd){"attach": AttachThumbnail(app.ReadFile, images)},
 		completions:  map[string]func(string) []string{"attach": AttachCompletions(app.ReadDir, home)},
 		paths:        map[string]func(string) string{"attach": ExpandHome(home)},
@@ -455,7 +455,7 @@ func (f AddForm[R]) session(ctx context.Context, s FormSession, in FieldValues) 
 // askAnother asks whether to add another noun record, and reports whether so.
 func (s FormSession) askAnother(ctx context.Context, noun string) (bool, error) {
 	yes := true
-	another := huh.NewConfirm().Title(IconTitle(s.Inv.Icons, icons.Another, "Add another "+noun+"?")).Value(&yes)
+	another := huh.NewConfirm().Title(IconTitle(s.Inv.Cfg.Icons, icons.Another, "Add another "+noun+"?")).Value(&yes)
 	submitted, err := s.Ask(ctx, s.Frame, FormGroup{Fields: []huh.Field{another}})
 	if err != nil {
 		return false, AskError(err)
@@ -593,14 +593,14 @@ func (p TimelinePicker) ask(ctx context.Context, s FormSession) (string, bool, e
 	var options []huh.Option[string]
 	if p.create != nil {
 		// An empty value is no timeline, which the field's check never rejects.
-		options = append(options, huh.NewOption(IconTitle(s.Inv.Icons, icons.New, "New timeline"), ""))
+		options = append(options, huh.NewOption(IconTitle(s.Inv.Cfg.Icons, icons.New, "New timeline"), ""))
 	}
 	for _, t := range p.timelines {
 		options = append(options, huh.NewOption(strings.TrimSpace(t.Name+"  "+PickerLabel(t.Title)), t.Name))
 	}
 	pick := OnlyField(p.Def, "timeline")
 	opening := FieldValues{"timeline": {cmp.Or(p.current, p.timelines[0].Name)}}
-	fields := pick.FormFields(BaseCheckEnv(s), opening, FormChoices{Options: map[string][]huh.Option[string]{"timeline": options}, Icons: s.Inv.Icons})
+	fields := pick.FormFields(BaseCheckEnv(s), opening, FormChoices{Options: map[string][]huh.Option[string]{"timeline": options}, Icons: s.Inv.Cfg.Icons})
 
 	submitted, err := s.Ask(ctx, s.Frame, FormGroup{Fields: fields})
 	switch {
@@ -677,11 +677,11 @@ func (f AddForm[R]) entry(ctx context.Context, s FormSession, in FieldValues) (F
 	def := WithoutField(WithoutField(f.Def, "timeline"), "id")
 	if i := def.FieldIndex("source"); i != -1 {
 		// SourceChoices suggests every stored source.
-		def.Fields[i].Preview = storedPreview(s.Inv.Icons, "source", CheckSource, choices.Suggestions["source"])
+		def.Fields[i].Preview = storedPreview(s.Inv.Cfg.Icons, "source", CheckSource, choices.Suggestions["source"])
 	}
 	if i := def.FieldIndex("tag"); i != -1 {
 		// eventChoices suggests every stored tag.
-		def.Fields[i].Preview = storedPreview(s.Inv.Icons, "tag", CheckTag, choices.Suggestions["tag"])
+		def.Fields[i].Preview = storedPreview(s.Inv.Cfg.Icons, "tag", CheckTag, choices.Suggestions["tag"])
 	}
 
 	var added []SummaryLine
@@ -719,10 +719,10 @@ func (s FormSession) AskUntil(
 	choices.Completions = s.completions
 	choices.Paths = s.paths
 	choices.placeholders = s.placeholders
-	choices.Icons = s.Inv.Icons
+	choices.Icons = s.Inv.Cfg.Icons
 	for {
 		fields := def.FormFields(BaseCheckEnv(s), in, choices)
-		groups := def.FormGroups(fields, in, s.Inv.Icons)
+		groups := def.FormGroups(fields, in, s.Inv.Cfg.Icons)
 		submitted, err := s.Ask(ctx, s.Frame, groups...)
 		typed := def.FormValues(def.shownFields(groups))
 		switch {
@@ -844,9 +844,9 @@ func OnlyField(d Definition, name string) Definition {
 	return Definition{Fields: slices.DeleteFunc(slices.Clone(d.Fields), func(f Field) bool { return f.Name != name })}
 }
 
-// TerminalForms returns the AskFunc that runs forms framed under title, after icon's icon in set, on
-// app's terminal, drawing in color when color is true, in the profile an attach field needs for the
-// images the terminal shows.
+// TerminalForms returns, for a session's colour, image protocol and icon set, the AskFunc that runs
+// forms on app's terminal, framed under title headed by the set's icon of kind icon, drawing in
+// color when color is true, in the profile an attach field needs for the images the terminal shows.
 func TerminalForms(app App, icon icons.Kind, title string) func(color bool, images graphics.Protocol, set icons.Set) AskFunc {
 	return func(color bool, images graphics.Protocol, set icons.Set) AskFunc {
 		return func(ctx context.Context, f FormFrame, groups ...FormGroup) (bool, error) {
