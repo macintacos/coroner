@@ -129,14 +129,14 @@ func (w watch) showing(files []fileState) watch {
 // checked decides what a check's files call for: a reload once a change has settled, and when to
 // check next.
 func (m Model) checked(msg checkedMsg) (Model, tea.Cmd) {
-	var c change
-	m.watch, c = m.watch.observe(msg.files)
+	var found change
+	m.watch, found = m.watch.observe(msg.files)
 	every := cmp.Or(m.opts.WatchEvery, watchEvery)
 
 	switch {
-	case c == unchanged:
+	case found == unchanged:
 		return m, tick(every)
-	case c == settling || m.loading:
+	case found == settling || m.loading:
 		return m, tick(every / settleChecks)
 	case m.prompt != noPrompt:
 		return m, tick(every)

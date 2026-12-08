@@ -707,10 +707,10 @@ func (m Model) askedLoaded(msg loadedMsg) (Model, tea.Cmd) {
 // the search, its matches found again.
 func (m Model) show(snapshot Snapshot, match Match) Model {
 	var cursorEvent *timeline.Event
-	line := 0
+	cursorLine := 0
 	if len(m.snapshot.Events) > 0 {
 		cursorEvent = &m.snapshot.Events[m.cursor]
-		line = m.blocks[m.cursor].row - m.body.YOffset()
+		cursorLine = m.blocks[m.cursor].row - m.body.YOffset()
 	}
 
 	m.snapshot, m.match, m.pending = snapshot, match, match
@@ -764,7 +764,7 @@ func (m Model) show(snapshot Snapshot, match Match) Model {
 	}
 
 	// Events arriving above the cursor leave the reader's place where it was on screen.
-	m.body.SetYOffset(m.blocks[m.cursor].row - line)
+	m.body.SetYOffset(m.blocks[m.cursor].row - cursorLine)
 
 	return m.scroll()
 }
