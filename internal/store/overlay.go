@@ -56,6 +56,23 @@ func (tx *Tx) OverlayByName(ctx context.Context, name string) (timeline.Overlay,
 	})
 }
 
+// Overlays is Tx.Overlays in its own Read.
+func (s *Store) Overlays(ctx context.Context) ([]timeline.Overlay, error) {
+	return readIn(ctx, s, func(tx *Tx) ([]timeline.Overlay, error) { return tx.Overlays(ctx) })
+}
+
+// Overlays returns every overlay, ordered by name.
+func (tx *Tx) Overlays(ctx context.Context) ([]timeline.Overlay, error) {
+	return translated(func() ([]timeline.Overlay, error) {
+		rows, err := tx.q.ListOverlays(ctx)
+		if err != nil {
+			return nil, err
+		}
+
+		return loadAll(rows, func(r sqlcgen.Overlay) (timeline.Overlay, error) { return loadOverlay(ctx, tx.q, r) })
+	})
+}
+
 // TimelineOverlays is Tx.TimelineOverlays in its own Read.
 func (s *Store) TimelineOverlays(ctx context.Context, timelineID string) ([]timeline.Overlay, error) {
 	return readIn(ctx, s, func(tx *Tx) ([]timeline.Overlay, error) { return tx.TimelineOverlays(ctx, timelineID) })

@@ -22,6 +22,10 @@ SELECT timeline_id FROM overlay_timeline
 WHERE overlay_id = ?
 ORDER BY position;
 
+-- name: ListOverlays :many
+SELECT * FROM overlay
+ORDER BY name;
+
 -- name: ListTimelineOverlays :many
 SELECT * FROM overlay
 WHERE id IN (SELECT overlay_timeline.overlay_id FROM overlay_timeline WHERE overlay_timeline.timeline_id = ?)

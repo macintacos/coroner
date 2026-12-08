@@ -91,6 +91,34 @@ func (q *Queries) ListOverlayTimelineIDs(ctx context.Context, overlayID string) 
 	return items, nil
 }
 
+const listOverlays = `-- name: ListOverlays :many
+SELECT id, name, created_at FROM overlay
+ORDER BY name
+`
+
+func (q *Queries) ListOverlays(ctx context.Context) ([]Overlay, error) {
+	rows, err := q.db.QueryContext(ctx, listOverlays)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []Overlay{}
+	for rows.Next() {
+		var i Overlay
+		if err := rows.Scan(&i.ID, &i.Name, &i.CreatedAt); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listTimelineOverlays = `-- name: ListTimelineOverlays :many
 SELECT id, name, created_at FROM overlay
 WHERE id IN (SELECT overlay_timeline.overlay_id FROM overlay_timeline WHERE overlay_timeline.timeline_id = ?)
