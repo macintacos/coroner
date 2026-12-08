@@ -2,19 +2,19 @@ mongo-outage  Primary election storm                   times in America/New_York
 5 events
   ── Thu 2026-09-10 ────────────────────────────────────────────────────────────
 ›  23:14:07 Primary stepped down                              mongod ▌1 │1 ▣2 #2
-      [image: p99.png · 40×30 · 184 KB]                                         
-      [file: mongod.log · 2 MB]                                                 
-      ▌ evidence  replSetStepDown called  (from mongod, by julian)              
-      ▌           term 12 -> 13                                                 
-      ▌           [image: grafana.png · 16×16 · 9 KB]                           
-      │ comment   The heartbeat timeout looks too tight  (by julian)            
+    Primary stepped down                                                        
+    mongod · #2 · 2026-09-10 23:14:07 EDT                                       
+    phase:detect  election                                                      
+    ▌ evidence · mongod · julian                                                
+    ▌ replSetStepDown called                                                    
+    ▌ term 12 -> 13                                                             
+    ▌ ▣ grafana.png · 16×16 · 9 KB                                              
+    │ comment · julian                                                          
+    │ The heartbeat timeout looks too tight                                     
+    ▣ p99.png · 40×30 · 184 KB                                                  
+    ▣ mongod.log · 2 MB                                                         
   ── 46m ───────────────────────────────────────────────────────────────────────
   ── Fri 2026-09-11 ────────────────────────────────────────────────────────────
   ~00:01    Pager fires for db-2                              slack           #1
-  ── 9m ────────────────────────────────────────────────────────────────────────
-   00:10    ↦30m Replica lag above 30s                        mongod          #4
-   00:42:30 Deploy rolled back                                                #3
-  ── 23h17m ────────────────────────────────────────────────────────────────────
-  ── Sat 2026-09-12 ────────────────────────────────────────────────────────────
 
 enter expand • s source • t tag • / text • @ jump • ? keys • q quit

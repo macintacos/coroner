@@ -83,8 +83,7 @@ func (m Model) bodyLines() ([]string, []block) {
 		row := len(lines)
 		lines = append(lines, m.row(e, i == m.cursor))
 		if m.expanded[e.ID] {
-			lines = append(lines, m.attachmentLines(m.attachments[e.ID], expandedIndent)...)
-			lines = append(lines, m.annotationLines(e.ID)...)
+			lines = append(lines, m.detailLines(e)...)
 		}
 		blocks[i] = block{top: top, row: row, bottom: len(lines) - 1}
 	}

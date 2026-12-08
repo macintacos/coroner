@@ -2,19 +2,19 @@ mongo-outage  Primary election storm                   times in America/New_York
 5 events
   ── Thu 2026-09-10 ────────────────────────────────────────────────────────────
 ›  23:14:07 Primary stepped down                                 mongod ▌1 │1 #2
-      ▌ evidence  replSetStepDown called  (from mongod, by julian)              
-      ▌           term 12 -> 13                                                 
-      │ comment   The heartbeat timeout looks too tight  (by julian)            
+    Primary stepped down                                                        
+    mongod · #2 · 2026-09-10 23:14:07 EDT                                       
+    phase:detect  election                                                      
+    ▌ evidence · mongod · julian                                                
+    ▌ replSetStepDown called                                                    
+    ▌ term 12 -> 13                                                             
+    │ comment · julian                                                          
+    │ The heartbeat timeout looks too tight                                     
   ── 46m ───────────────────────────────────────────────────────────────────────
   ── Fri 2026-09-11 ────────────────────────────────────────────────────────────
   ~00:01    Pager fires for db-2                                 slack        #1
   ── 9m ────────────────────────────────────────────────────────────────────────
    00:10    ↦30m Replica lag above 30s                           mongod       #4
    00:42:30 Deploy rolled back                                                #3
-  ── 23h17m ────────────────────────────────────────────────────────────────────
-  ── Sat 2026-09-12 ────────────────────────────────────────────────────────────
-   all day  Postmortem drafted                                                #5
-                                                                                
-                                                                                
 
 enter expand • s source • t tag • / text • @ jump • ? keys • q quit

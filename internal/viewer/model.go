@@ -595,10 +595,10 @@ func (m Model) expandedAttachments() []timeline.Attachment {
 		if !m.expanded[e.ID] {
 			continue
 		}
-		owned = append(owned, m.attachments[e.ID]...)
 		for _, a := range m.annotations[e.ID] {
 			owned = append(owned, m.attachments[a.ID]...)
 		}
+		owned = append(owned, m.attachments[e.ID]...)
 	}
 
 	return owned

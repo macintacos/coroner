@@ -139,6 +139,62 @@ func wide() viewer.Snapshot {
 	)
 }
 
+// pgStatStatements is evidence whose lines start indented and whose second is wider than 80 columns.
+const pgStatStatements = ` calls  | total_exec_time | mean_exec_time | query
+ 48211  | 171840331.2     | 3564.4         | SELECT id, line_item_id, amount_minor, currency, reason FROM tax_adjustments WHERE order_id = $1 ...`
+
+const (
+	detailedText = "pg_stat_statements: the top query is the tax_adjustments lookup by order_id, a seq scan over 11M rows"
+	detailedURL  = "https://example.slack.com/archives/C07INC7314/p1732065510112"
+)
+
+// detailed is a timeline of #22, an interval to the millisecond with a URL, an author, tags stored
+// out of order, evidence, an agent's comment and an attachment, and #23, recorded at +01:00.
+func detailed() viewer.Snapshot {
+	timelineID := "0199a1b2-0000-7000-8000-0000000000d0"
+	a, b := "0199a1b2-0000-7000-8000-0000000000d1", "0199a1b2-0000-7000-8000-0000000000d2"
+	est, cet := -5*60*60, 60*60
+	ended := time.Date(2026, 11, 20, 2, 54, 30, 112e6, time.UTC)
+	return viewer.Snapshot{
+		Timelines: []timeline.Timeline{{ID: timelineID, Name: "inc-7314-checkout", Title: "Checkout failures"}},
+		Events: []timeline.Event{
+			{
+				ID: a, TimelineID: timelineID, Seq: 22, OccurredAt: time.Date(2026, 11, 20, 1, 18, 30, 112e6, time.UTC),
+				OccurredOffset: &est, Precision: timeline.PrecisionMillisecond, EndedAt: &ended,
+				Source: new("slack"), Author: new("deshawn"), URL: new(detailedURL),
+				Tags: []string{"db", "phase:triage", "cause:root", "query"}, Text: detailedText,
+			},
+			{
+				ID: b, TimelineID: timelineID, Seq: 23, OccurredAt: time.Date(2026, 11, 20, 13, 12, 0, 0, time.UTC),
+				OccurredOffset: &cet, Precision: timeline.PrecisionSecond, Source: new("patroni"),
+				Text: "Patroni promotes db-ledger-1; writes resume",
+			},
+		},
+		Annotations: []timeline.Annotation{
+			{
+				ID: a + "e", EventID: &a, Kind: timeline.AnnotationEvidence, Body: pgStatStatements,
+				Source: new("db-ledger-2/postgres"), Author: new("priya"),
+			},
+			{
+				ID: a + "c", EventID: &a, Kind: timeline.AnnotationComment, Author: new("claude"),
+				Body: "Seq-scan cost tracks the table's growth, about 1.1M rows an hour since the 10:05 promotion, " +
+					"which matches the p99 slope in checkout-p99.png from 19:03.",
+			},
+		},
+		Attachments: []timeline.Attachment{
+			{ID: a + "a", Owner: timeline.AttachmentOwner{EventID: &a}, Filename: "p99.png", MIME: "image/png", Size: 184000},
+		},
+	}
+}
+
+// commented is detailed with body as #22's only annotation, a comment, and no attachment.
+func commented(body string) viewer.Snapshot {
+	s := detailed()
+	s.Annotations = []timeline.Annotation{{ID: "c", EventID: &s.Events[0].ID, Kind: timeline.AnnotationComment, Body: body}}
+	s.Attachments = nil
+	return s
+}
+
 // resized is m in a window width columns wide.
 func resized(m tea.Model, width int) tea.Model {
 	m, _ = m.Update(tea.WindowSizeMsg{Width: width, Height: 20})
@@ -321,6 +377,10 @@ var _ = Describe("the viewer", func() {
 			m, _ := press(open(fixture(), viewer.Match{}, l), "enter")
 			return m
 		}),
+		Entry("the whole event expanded", func(l *loader) tea.Model {
+			m, _ := press(open(detailed(), viewer.Match{}, l), "enter")
+			return m
+		}),
 		Entry("the @ prompt", func(l *loader) tea.Model {
 			m, _ := press(open(fixture(), viewer.Match{}, l), "@")
 			return m
@@ -455,13 +515,16 @@ var _ = Describe("the viewer", func() {
 			shown := profiled(m, colorprofile.ANSI)
 
 			Expect(sgrBefore(shown, "▌")).To(MatchRegexp(`(^|;)32(;|$)`), shown)
-			Expect(sgrBefore(shown, "evidence")).NotTo(MatchRegexp(foreground), shown)
-			comment := sgrBefore(shown, "The heartbeat timeout looks too tight")
-			Expect(comment).To(MatchRegexp(`(^|;)3(;|$)`), shown)
-			Expect(comment).NotTo(MatchRegexp(foreground), shown)
-			evidence := sgrBefore(shown, "replSetStepDown called")
-			Expect(evidence).NotTo(MatchRegexp(`(^|;)3(;|$)`), shown)
-			Expect(evidence).NotTo(MatchRegexp(foreground), shown)
+			for _, roman := range []string{"evidence · mongod · julian", "replSetStepDown called"} {
+				sgr := sgrBefore(shown, roman)
+				Expect(sgr).NotTo(MatchRegexp(`(^|;)3(;|$)`), shown)
+				Expect(sgr).NotTo(MatchRegexp(foreground), shown)
+			}
+			for _, italic := range []string{"comment · julian", "The heartbeat timeout looks too tight"} {
+				sgr := sgrBefore(shown, italic)
+				Expect(sgr).To(MatchRegexp(`(^|;)3(;|$)`), shown)
+				Expect(sgr).NotTo(MatchRegexp(foreground), shown)
+			}
 		})
 
 		It("lists events with gaps, day breaks and zone-labelled times", func() {
@@ -506,8 +569,9 @@ var _ = Describe("the viewer", func() {
 			crlf.Annotations[0].Body = "replSetStepDown called\r\nterm 12 -> 13\r"
 			m, _ := press(open(crlf, viewer.Match{}, l), "enter")
 
-			Expect(screen(m)).To(ContainSubstring("▌ evidence  replSetStepDown called  (from mongod, by julian)"))
-			Expect(screen(m)).To(ContainSubstring(`▌           term 12 -> 13\r  `))
+			Expect(eventRows(m, "evidence")).To(HaveExactElements(HaveSuffix("▌ evidence · mongod · julian")))
+			Expect(eventRows(m, "replSetStepDown")).To(HaveExactElements(HaveSuffix("▌ replSetStepDown called")))
+			Expect(eventRows(m, "term 12")).To(HaveExactElements(HaveSuffix(`▌ term 12 -> 13\r`)))
 		})
 
 		DescribeTable("shows a control character stored in a row as visible text, never sending it to the terminal",
@@ -699,6 +763,123 @@ var _ = Describe("the viewer", func() {
 		})
 	})
 
+	Describe("an expanded event's detail", func() {
+		// opened is detailed's #22 expanded in a window width columns wide and height lines tall.
+		opened := func(s viewer.Snapshot, width, height int) tea.Model {
+			m, _ := open(s, viewer.Match{}, l).Update(tea.WindowSizeMsg{Width: width, Height: height})
+			m, _ = press(m, "enter")
+			return m
+		}
+
+		It("shows the whole event under its row on enter: its text, meta line, tags, annotations and attachments", func() {
+			matchGolden("detail", screen(opened(detailed(), 80, 20)))
+		})
+
+		It("wraps the detail to a 60-column screen", func() {
+			matchGolden("detail-60", screen(opened(detailed(), 60, 20)))
+		})
+
+		It("shows #22's whole text, its source and author, and every annotation's author at 80 columns", func() {
+			s := detailed()
+			e := &s.Events[0]
+			e.URL, e.EndedAt, e.Precision = nil, nil, timeline.PrecisionSecond
+			e.OccurredAt = e.OccurredAt.Truncate(time.Second)
+			evidence, comment := s.Annotations[0], s.Annotations[1]
+			by := func(a timeline.Annotation, author string) timeline.Annotation {
+				a.Author = new(author)
+				return a
+			}
+			s.Annotations = []timeline.Annotation{evidence, evidence, by(comment, "deshawn"), comment, by(comment, "priya")}
+			shown := screen(opened(s, 80, 60))
+
+			Expect(strings.Join(strings.Fields(shown), " ")).To(ContainSubstring(detailedText))
+			Expect(shown).To(ContainSubstring("slack · added by deshawn"))
+			Expect(strings.Count(shown, "▌ evidence · db-ledger-2/postgres · priya")).To(Equal(2))
+			for _, head := range []string{"│ comment · deshawn", "│ comment · claude", "│ comment · priya"} {
+				Expect(shown).To(ContainSubstring(head))
+			}
+		})
+
+		It("reads the meta line as source, added by author, URL, end and length, seq and the exact time", func() {
+			Expect(screen(opened(detailed(), 200, 20))).To(ContainSubstring(
+				"slack · added by deshawn · " + detailedURL + " · until 21:54:30.112 EST (1h36m) · #22 · 2026-11-19 20:18:30.112 EST"))
+		})
+
+		It("shows a time recorded in another offset in that offset, and milliseconds where the event has them", func() {
+			Expect(screen(opened(detailed(), 80, 20))).To(ContainSubstring("20:18:30.112"))
+
+			m, _ := press(open(detailed(), viewer.Match{}, l), "j", "enter")
+			Expect(screen(m)).To(ContainSubstring("2026-11-20 14:12:00 +01:00"))
+		})
+
+		It("lists cause: tags, then phase: tags, then the rest", func() {
+			Expect(screen(opened(detailed(), 80, 20))).To(ContainSubstring("cause:root  phase:triage  db  query"))
+		})
+
+		It("keeps evidence's lines and indentation and ends a line cut at the edge in …→", func() {
+			s := detailed()
+			s.Annotations[0].Body = "Seq Scan on tax_adjustments\n   Sort Key: created_at DESC\n" + strings.Repeat("filter ", 20)
+			m := opened(s, 80, 20)
+
+			Expect(screen(m)).To(ContainSubstring("▌    Sort Key: created_at DESC"))
+			cut := eventRows(m, "…→")
+			Expect(cut).To(HaveLen(1))
+			Expect(cut[0]).To(HaveSuffix("…→"))
+			Expect(lipgloss.Width(cut[0])).To(Equal(80))
+		})
+
+		DescribeTable("wraps a comment on word boundaries",
+			func(width int) {
+				body := "The ledger primary spent most of the hour in recovery while checkout kept retrying writes " +
+					"that could never land before the deadline"
+				shown := screen(opened(commented(body), width, 20))
+
+				for _, line := range eventRows(opened(commented(body), width, 20), "│") {
+					Expect(lipgloss.Width(line)).To(BeNumerically("<=", width), line)
+				}
+				words := strings.Fields(shown)
+				for word := range strings.FieldsSeq(body) {
+					Expect(words).To(ContainElement(word))
+				}
+			},
+			Entry("at 60 columns", 60),
+			Entry("at 80 columns", 80),
+			Entry("at 120 columns", 120),
+		)
+
+		It("packs the meta line and the tags whole, never splitting a date or a name", func() {
+			shown := screen(opened(detailed(), 60, 40))
+
+			for _, item := range []string{"2026-11-19 20:18:30.112 EST", "until 21:54:30.112 EST (1h36m)", "added by deshawn"} {
+				Expect(shown).To(ContainSubstring(item))
+			}
+		})
+
+		DescribeTable("shows a control character stored in the detail as visible text, never sending it to the terminal",
+			func(control, visible string, raw []string) {
+				s := detailed()
+				e := &s.Events[0]
+				e.Text, e.URL, e.Author = "text"+control, new("https://example.com/url"+control), new("author"+control)
+				s.Annotations[0].Body, s.Annotations[0].Author = "evidence"+control, new("annotator"+control)
+				s.Annotations[1].Body = "comment" + control
+				s.Attachments[0].Filename = "file" + control
+				m := opened(s, 160, 40)
+
+				for _, word := range []string{"text", "https://example.com/url", "author", "evidence", "annotator", "comment", "file"} {
+					Expect(screen(m)).To(ContainSubstring(word + visible))
+				}
+				for _, r := range raw {
+					Expect(m.View().Content).NotTo(ContainSubstring(r))
+				}
+			},
+			Entry("CSI", "\x1b[2J", `\x1b[2J`, []string{"\x1b[2J"}),
+			Entry("OSC", "\x1b]52;c;aGk=\x07", `\x1b]52;c;aGk=\x07`, []string{"\x1b]52"}),
+			Entry("C0", "\b", `\x08`, []string{"\b"}),
+			Entry("C1", "\u009b", `\u009b`, []string{"\u009b"}),
+			Entry("DEL", "\x7f", `\x7f`, []string{"\x7f"}),
+		)
+	})
+
 	Describe("moving", func() {
 		It("scrolls a short window so the cursor event and the rules above it show", func() {
 			m, _ := open(fixture(), viewer.Match{}, l).Update(tea.WindowSizeMsg{Width: 80, Height: 7})
@@ -752,6 +933,38 @@ var _ = Describe("the viewer", func() {
 				for _, line := range lines {
 					Expect(seen).To(ContainSubstring(line))
 				}
+			})
+
+			Describe("whose comment wraps to more lines than the list holds at 60 columns", func() {
+				var words []string
+
+				BeforeEach(func() {
+					words = nil
+					for i := range 400 {
+						words = append(words, fmt.Sprintf("w%03d", i))
+					}
+					tall = fixture()
+					tall.Annotations[1].Body = strings.Join(words, " ")
+				})
+
+				It("scrolls down a line at a time until the comment's last word shows, then moves on", func() {
+					m, _ := press(resized(open(tall, viewer.Match{}, l), 60), "enter")
+					m, seen := seenPressing(m, "j")
+
+					for _, word := range words {
+						Expect(seen).To(ContainSubstring(word))
+					}
+					Expect(cursorLine(m)).To(ContainSubstring("#5"))
+				})
+
+				It("scrolls up a line at a time until the comment's first word shows", func() {
+					m, _ := press(resized(open(tall, viewer.Match{}, l), 60), "enter", "G")
+					_, seen := seenPressing(m, "k")
+
+					for _, word := range words {
+						Expect(seen).To(ContainSubstring(word))
+					}
+				})
 			})
 		})
 
