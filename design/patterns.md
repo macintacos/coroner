@@ -202,7 +202,7 @@ view were picked.
 - `i` replaces the list with the overview, under the header: `Overview`, a blank line,
   then a block per timeline: its short name and title, its refs packed at the detail's
   indent with ` · `, and its annotations on the whole timeline drawn as in the detail,
-  attachments as `▣ name · size` lines.
+  attachments as `📎 name · size` lines.
 - Then `Tags`, each as `tag n`, `cause:` and `phase:` first, and `Sources`, each as
   `source n` by name, packed with two spaces and counted over every event. With none,
   `No tags.` or `No sources.` sits under the heading.

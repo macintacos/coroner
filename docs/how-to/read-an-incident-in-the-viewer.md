@@ -308,7 +308,7 @@ Overview
   inc-7314-checkout  Checkout 5xx storm during the Early Access email blast
     INC-7314 · PD-88412 · https://example.slack.com/archives/C07INC7314
     https://status.example.com/incidents/7314
-    │ comment · deshawn
+    💬 comment  👤 deshawn
     │ Root cause: ledger-service v4.12.0 (PR #4471) added a tax_adjustments
     │ lookup by order_id to every checkout, and the index it needed (migration
     │ 0194, PR #4502) never shipped.
