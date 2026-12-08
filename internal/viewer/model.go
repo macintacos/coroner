@@ -139,8 +139,8 @@ type Model struct {
 	// strip is the time strip for the snapshot at the window's width, rebuilt only when either changes.
 	strip *strip
 	// details holds expanded events' and their annotations' wrapped lines at the window's width;
-	// Model copies share it, and bodyLines and overviewLines fill it, so render replaces it on a new width and show
-	// drops it with the snapshot.
+	// Model copies share it, and bodyLines and overviewLines fill it, so render replaces it on a new
+	// width and show drops it with the snapshot.
 	details     *detailCache
 	stripHidden bool
 	search      search
