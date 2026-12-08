@@ -323,17 +323,7 @@ func openOptions(opts viewer.Options, l *loader) tea.Model {
 
 // openIcons is open drawing set's icons.
 func openIcons(snapshot viewer.Snapshot, match viewer.Match, l *loader, set icons.Set) tea.Model {
-	m := viewer.New(viewer.Options{
-		Icons:     set,
-		Snapshot:  snapshot,
-		Match:     match,
-		Load:      l.load,
-		Location:  newYork(),
-		ZoneLabel: "America/New_York",
-		Now:       func() time.Time { return utc(12, 21, 30, 0) },
-	})
-	next, _ := m.Update(tea.WindowSizeMsg{Width: 80, Height: 20})
-	return next
+	return openOptions(viewer.Options{Snapshot: snapshot, Match: match, Icons: set}, l)
 }
 
 func keyPress(name string) tea.KeyPressMsg {
@@ -1752,8 +1742,8 @@ var _ = Describe("the viewer", func() {
 			m, _ := press(resize(checkout(), 80, 400), "i")
 			shown := screen(m)
 
-			for _, head := range []string{"comment · deshawn", "comment · priya", "evidence · bridge-call · deshawn", "comment · claude"} {
-				Expect(regexp.MustCompile(`(?m)[│▌] `+regexp.QuoteMeta(head)+` *$`).FindAllString(shown, -1)).To(HaveLen(1), head)
+			for _, head := range []string{"💬 comment  👤 deshawn", "💬 comment  👤 priya", "🧾 evidence   📡 bridge-call   👤 deshawn", "💬 comment  👤 claude"} {
+				Expect(regexp.MustCompile(`(?m)^ +`+regexp.QuoteMeta(head)+` *$`).FindAllString(shown, -1)).To(HaveLen(1), head)
 			}
 			for _, ref := range []string{"INC-7314", "PD-88412", "https://example.slack.com/archives/C07INC7314", "https://status.example.com/incidents/7314"} {
 				Expect(shown).To(ContainSubstring(ref))
@@ -1764,7 +1754,7 @@ var _ = Describe("the viewer", func() {
 			Expect(tags).To(MatchRegexp(`^(cause:\S+ \d+  )+(phase:\S+ \d+  )+[^cp]`))
 			Expect(tags).To(ContainSubstring("  db 2"))
 			Expect(all).To(ContainElement("Sources"))
-			Expect(all).To(ContainElement(HavePrefix("▌ ▣ bridge-call-notes.md · ")))
+			Expect(all).To(ContainElement(HavePrefix("▌ 📎 bridge-call-notes.md · ")))
 		})
 
 		It("says there are no tags and no sources under their headings when no event has one", func() {
