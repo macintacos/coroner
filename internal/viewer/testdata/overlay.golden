@@ -1,11 +1,11 @@
 2 timelines                                            times in America/New_York
 4 events · Thu Sep 10
+1▍mongo-failover 2   2▍checkout-latency-regression 2
   ── Thu 2026-09-10 ────────────────────────────────────────────────────────────
-› checkout-latency-re…   23:13:30 Checkout p99 at 4 s                grafana  #1
-  mongo-failover         23:14:07 Primary stepped down               mongod   #1
-  checkout-latency-re…   23:14:07 Slow query on checkout.orders      mongod   #2
-  mongo-failover         23:15:00 New primary elected                mongod   #2
-                                                                                
+› ▍checkout-latency-re…   23:13:30 Checkout p99 at 4 s               grafana  #1
+  ▍mongo-failover         23:14:07 Primary stepped down              mongod   #1
+  ▍checkout-latency-re…   23:14:07 Slow query on checkout.orders     mongod   #2
+  ▍mongo-failover         23:15:00 New primary elected               mongod   #2
                                                                                 
                                                                                 
                                                                                 

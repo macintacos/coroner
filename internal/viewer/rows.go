@@ -100,11 +100,7 @@ func (m Model) measure(events []timeline.Event) widths {
 func (w widths) fit(width int) columns {
 	c := columns{timeline: w.timeline, badges: w.badges, seq: w.seq}
 	if width >= minSourceScreen {
-		timelineCells := 0
-		if c.timeline > 0 {
-			timelineCells = c.timeline + 2
-		}
-		sourceRoom := width - c.fixed() - 1 - max(minTextWidth, (width-timelineCells)/2)
+		sourceRoom := width - c.fixed() - 1 - max(minTextWidth, (width-c.timelineCells())/2)
 		c.source = min(w.source, width/4-8+labelCells, sourceRoom)
 		if c.source < min(w.source, labelCells+minSourceName) {
 			c.source = 0
@@ -124,10 +120,7 @@ func (w widths) fit(width int) columns {
 // mark, then match mark), the timeline, time, source pill, badges and seq columns and the
 // separators between them, so the two change together.
 func (c columns) fixed() int {
-	n := len(indent) + timeWidth + 1 + 2 + c.seq
-	if c.timeline > 0 {
-		n += c.timeline + 2
-	}
+	n := len(indent) + timeWidth + 1 + 2 + c.seq + c.timelineCells()
 	if c.source > 0 {
 		n += c.source + 1
 	}
@@ -138,9 +131,20 @@ func (c columns) fixed() int {
 	return n
 }
 
-// row is e's line: the gap or cursor mark and the match mark, in an overlay its timeline, then its
-// time, text cell, source pill, badges and seq, which ends at the window's edge. Each part is
-// painted on its own, so on the cursor row the words are reverse video and the pills normal.
+// timelineCells is the cells a row spends on its timeline: the ▍, the name column and two
+// spaces; 0 with one timeline.
+func (c columns) timelineCells() int {
+	if c.timeline == 0 {
+		return 0
+	}
+
+	return lipgloss.Width(timelineBar) + c.timeline + 2
+}
+
+// row is e's line: the gap or cursor mark and the match mark, in an overlay its timeline's bar and
+// name, then its time, text cell, source pill, badges and seq, which ends at the window's edge. Each
+// part is painted on its own, so on the cursor row the words are reverse video, the pills normal and
+// the bar in its timeline's colour.
 func (m Model) row(e timeline.Event, selected bool) string {
 	c := m.columns
 	p := m.styles.plain
@@ -159,10 +163,7 @@ func (m Model) row(e timeline.Event, selected bool) string {
 	line := lead + p.words.Render(mark)
 
 	if name, tint := m.timelineCell(e); name != "" {
-		if selected {
-			tint = p.words
-		}
-		line += tint.Render(name) + p.spaces(2)
+		line += tint.Render(timelineBar) + p.words.Render(name) + p.spaces(2)
 	}
 
 	line += p.words.Render(timeCell(e, m.opts.Location)+" ") + m.textCell(e, p)
@@ -316,8 +317,11 @@ func (m Model) badges(e timeline.Event) string {
 	return strings.Join(parts, " ")
 }
 
+// timelineBar starts each row of a view of several timelines, in its timeline's colour.
+const timelineBar = "▍"
+
 // timelineCell is e's timeline's short name, cut and padded to the timeline column, or "" when there
-// is no timeline column, and the timeline's style.
+// is no timeline column, and the style of the timeline's bar.
 func (m Model) timelineCell(e timeline.Event) (string, lipgloss.Style) {
 	if m.widths.timeline == 0 {
 		return "", lipgloss.Style{}
@@ -326,7 +330,7 @@ func (m Model) timelineCell(e timeline.Event) (string, lipgloss.Style) {
 	i := m.timelineIndex[e.TimelineID]
 	name := pad(ansi.Truncate(m.shortNames[i], m.widths.timeline, "…"), m.widths.timeline)
 
-	return name, m.styles.timelineStyles[i%len(m.styles.timelineStyles)]
+	return name, m.timelineStyle(i)
 }
 
 func seqText(e timeline.Event) string {

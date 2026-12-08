@@ -120,6 +120,11 @@ type Model struct {
 	timelineIndex map[string]int
 	// shortNames holds each of the snapshot's timelines' short name, in its Timelines' order.
 	shortNames []string
+	// counts holds how many of the events the filter kept each of its timelines has, in its
+	// Timelines' order.
+	counts []int
+	// legendText is header line 3 with several timelines open, fitted to width in render.
+	legendText string
 	// annotations holds the snapshot's annotations by event id.
 	annotations map[string][]timeline.Annotation
 	// timelineAnnotations holds the snapshot's annotations on no event by timeline id.
@@ -617,9 +622,10 @@ func (m Model) show(snapshot Snapshot, match Match) Model {
 	names := make([]string, len(snapshot.Timelines))
 	for i, t := range snapshot.Timelines {
 		m.timelineIndex[t.ID] = i
-		names[i] = t.Name
+		names[i] = oneLine(t.Name)
 	}
 	m.shortNames = shortNames(names)
+	m.counts = eventCounts(snapshot.Events, m.timelineIndex, len(snapshot.Timelines))
 	m.annotations = map[string][]timeline.Annotation{}
 	m.timelineAnnotations = map[string][]timeline.Annotation{}
 	for _, a := range snapshot.Annotations {
@@ -663,6 +669,9 @@ func (m Model) render() Model {
 	m.widths = m.measure(m.snapshot.allEvents())
 	m.widths.timeline = timelineWidth(m.shortNames, m.width)
 	m.columns = m.widths.fit(m.width)
+	if len(m.snapshot.Timelines) > 1 {
+		m.legendText = m.legend()
+	}
 	if m.details == nil || m.details.width != m.width {
 		m.details = newDetailCache(m.width)
 	}

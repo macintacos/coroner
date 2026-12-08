@@ -72,7 +72,7 @@ the code behind each surface live in [`docs/rules/export.md`](../docs/rules/expo
 - No text in the viewer that carries information is faint.
 - Words in the viewer take the terminal's default foreground, the one colour every theme
   draws at its own contrast; colour marks only glyphs and rules.
-- The cursor row is reverse video.
+- The cursor row is reverse video, but for a timeline's `▍`.
 - Without colour (`--no-color`, `NO_COLOR`, `TERM=dumb`, or output that is not a terminal)
   output is plain text.
 
@@ -115,6 +115,10 @@ view were picked.
   from the days the list files the first and last events under, over every event; the
   first two distinct refs and `+n refs`; and `n timeline annotations (i)` when there are
   any.
+- Header line 3, with several timelines: the legend, an item per timeline, as
+  `1▍checkout 46`, three spaces apart; the first nine numbered, each count under the
+  filter. Where it does not fit, the names cut to one shared width, then drop, then the
+  counts drop.
 - The strip takes 3 lines, shown when the terminal has at least 24 rows. With several
   timelines it gives each timeline a lane only while at most 8 timelines are open and the
   list keeps at least 15 rows; otherwise all timelines share one strip (§ Strip).
@@ -189,7 +193,8 @@ view were picked.
 - Enter opens the event under its row: the full text wrapped, a meta line, the tags with
   `cause:` and `phase:` first, as pills, the links, then each annotation under its own
   head, `🧾 evidence  [📡 source]  👤 author`, then each attachment as `📎 name · size`.
-- The meta line holds the source pill, `👤 author`, `🔗 URL`, the end time and length, the
+- The meta line holds, with several timelines open, the event's timeline in full and its
+  title first; then the source pill, `👤 author`, `🔗 URL`, the end time and length, the
   seq and the exact time with milliseconds and own offset, where the event has them,
   separated by two spaces.
 - The meta line and the tags pack whole items to the width. An item wider than the line
@@ -206,13 +211,14 @@ view were picked.
 ### Overview
 
 - `i` replaces the list with the overview, under the header: `Overview`, a blank line,
-  then a block per timeline: its short name and title, its refs packed at the detail's
-  indent with ` · `, and its annotations on the whole timeline drawn as in the detail,
-  attachments as `📎 name · size` lines.
+  then a block per timeline: its short name, or with several timelines its legend item and
+  count under the filter, and title, its refs packed at the detail's indent with ` · `,
+  and its annotations on the whole timeline drawn as in the detail, attachments as
+  `📎 name · size` lines.
 - Then `Tags`, each as `tag n`, `cause:` and `phase:` first, and `Sources`, each as
   `source n` by name, packed with two spaces and counted over every event. With none,
   `No tags.` or `No sources.` sits under the heading.
-- No colour or bold beyond what the detail's annotations use.
+- No colour or bold beyond what the detail's annotations use and a head's `▍`.
 - `↑`/`↓`, `pgup`/`pgdn` and `g`/`G` scroll it; `esc` or `i` closes it and `q` quits.
 
 ### Gaps
@@ -281,8 +287,9 @@ view were picked.
 - The timeline column is as wide as the widest short name, up to a quarter of the width
   but at least 16 cells (16 at 60 columns, 20 at 80, 30 at 120), widened up to 32 while
   two cut names match. A longer name is cut with `…`.
-- A numbered legend with each timeline's count is the header's third line
-  ([EXC-2563](https://linear.app/macintacos/issue/EXC-2563/tell-timelines-apart-when-viewing-several)).
+- The header's third line is a legend of `1▍checkout 46` items: each timeline's number,
+  `▍`, short name and count under the filter (§ [Screen](#screen)).
+- On the cursor row the `▍` keeps its colour; the cells either side reverse.
 - Colours go to timelines in legend order: blue, magenta, cyan, green, yellow, then round
   again. Never red, and never a bright slot.
 - Copies at the same instant fold into one row

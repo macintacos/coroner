@@ -1,12 +1,12 @@
 2 timelines                                            times in America/New_York
 68 events · Mon Nov 16 → Tue Nov 24 · INC-7314 · PD-88412 · +3 refs · 5 timelin…
-    │ 10:05 promotion, which matches the p99 slope in checkout-p99.png from     
-    │ 19:03.                                                                    
+1▍checkout 46   2▍ledger-db 22
     💬 comment  👤 priya                                                        
     │ Confirmed on db-ledger-1 too (replica now): same plan.                    
-› ledger-db   20:18:30 pg_stat_statements on db-ledger-…  root   🧾1 🔀1     #16
+› ▍ledger-db   20:18:30 pg_stat_statements on db-ledger…  root   🧾1 🔀1     #16
     pg_stat_statements on db-ledger-2: the tax_adjustments lookup is 71% of     
     total time                                                                  
+    inc-7314-ledger-db  ledger Postgres saturation and Patroni failover         
      📡 db-ledger-2/postgres   👤 deshawn  #16  2026-11-19 20:18:30 EST         
      🔖 cause:root   🔖 query                                                   
      🔀 ≡ same as checkout#22   pg_stat_statements: the top query is the tax_ad…

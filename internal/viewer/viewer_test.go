@@ -10,6 +10,7 @@ import (
 	"io"
 	"regexp"
 	"slices"
+	"strconv"
 	"strings"
 	"time"
 
@@ -256,8 +257,8 @@ func sgrBefore(shown, text string) string {
 
 // expectFloors fails unless every SGR in shown keeps the contrast floors: nothing faint, bold
 // only on a loud gap's line and label, and a foreground colour only on a gap's line or ┆, a strip
-// silence's dots, evidence's ▌ or one of names.
-func expectFloors(shown string, names ...string) {
+// silence's dots, evidence's ▌ or a timeline's ▍.
+func expectFloors(shown string) {
 	GinkgoHelper()
 	for _, sgr := range regexp.MustCompile(`\x1b\[([0-9;]*)m([^\x1b\n]*)(\x1b\[0?m)?`).FindAllStringSubmatch(shown, -1) {
 		params, text := strings.Split(sgr[1], ";"), sgr[2]
@@ -269,7 +270,7 @@ func expectFloors(shown string, names ...string) {
 			Expect(text).To(MatchRegexp(`^(─+|[0-9][0-9dhms]* · nothing recorded)$`), "bold before %q", text)
 		}
 		if slices.ContainsFunc(params, func(p string) bool { return regexp.MustCompile(`^(3[0-7]|9[0-7])$`).MatchString(p) }) {
-			Expect(text == "▌" || slices.Contains(names, strings.TrimSpace(text)) || regexp.MustCompile(`^(─+|·+|┆)$`).MatchString(text)).
+			Expect(text == "▌" || text == "▍" || regexp.MustCompile(`^(─+|·+|┆)$`).MatchString(text)).
 				To(BeTrue(), "foreground %v before %q", params, text)
 		}
 	}
@@ -306,9 +307,9 @@ func open(snapshot viewer.Snapshot, match viewer.Match, l *loader) tea.Model {
 	return openOptions(viewer.Options{Snapshot: snapshot, Match: match}, l)
 }
 
-// openOverlay opens snapshot as the saved overlay named overlay.
-func openOverlay(snapshot viewer.Snapshot, overlay string, l *loader) tea.Model {
-	return openOptions(viewer.Options{Snapshot: snapshot, Overlay: overlay}, l)
+// openOverlay opens snapshot as the saved overlay inc-7314-all.
+func openOverlay(snapshot viewer.Snapshot, l *loader) tea.Model {
+	return openOptions(viewer.Options{Snapshot: snapshot, Overlay: "inc-7314-all"}, l)
 }
 
 // openOptions opens opts at 80×20 in America/New_York at a fixed clock, loading through l.
@@ -413,7 +414,6 @@ var _ = Describe("the viewer", func() {
 			for name, s := range all {
 				Expect(s.GetFaint()).To(BeFalse(), name)
 				Expect(s.GetBold()).To(Equal(name == "gap"), name)
-				// An overlay's names keep their tint until EXC-2563 moves it onto a ▍ bar.
 				tinted := glyphs[name] || strings.HasPrefix(name, "timelineStyles[")
 				if tinted {
 					Expect(s.GetForeground()).NotTo(Equal(color.Color(lipgloss.NoColor{})), name)
@@ -422,11 +422,21 @@ var _ = Describe("the viewer", func() {
 				}
 			}
 		})
+
+		It("colours timelines blue, magenta, cyan, green and yellow, never red or a bright slot", func() {
+			all, _ := viewer.Styles()
+
+			want := []color.Color{lipgloss.Blue, lipgloss.Magenta, lipgloss.Cyan, lipgloss.Green, lipgloss.Yellow}
+			for i, c := range want {
+				Expect(all[fmt.Sprintf("timelineStyles[%d]", i)].GetForeground()).To(Equal(c), "timelineStyles[%d]", i)
+			}
+			Expect(all).NotTo(HaveKey(fmt.Sprintf("timelineStyles[%d]", len(want))))
+		})
 	})
 
 	DescribeTable("keeps every screen to the contrast floors",
-		func(m func(l *loader) tea.Model, names ...string) {
-			expectFloors(profiled(m(l), colorprofile.ANSI), names...)
+		func(m func(l *loader) tea.Model) {
+			expectFloors(profiled(m(l), colorprofile.ANSI))
 		},
 		Entry("the list", func(l *loader) tea.Model { return open(fixture(), viewer.Match{}, l) }),
 		Entry("gaps of every tier", func(l *loader) tea.Model { return open(gapTiers(), viewer.Match{}, l) }),
@@ -444,11 +454,11 @@ var _ = Describe("the viewer", func() {
 		}),
 		Entry("an expanded event's links", func(l *loader) tea.Model {
 			return expand22(open(demoOverlay("inc-7314-checkout", "inc-7314-ledger-db"), viewer.Match{}, l))
-		}, "checkout", "ledger-db"),
+		}),
 		Entry("a followed link", func(l *loader) tea.Model {
 			m, _ := press(expand22(open(demoOverlay("inc-7314-checkout", "inc-7314-ledger-db"), viewer.Match{}, l)), "l")
 			return m
-		}, "checkout", "ledger-db"),
+		}),
 		Entry("a link into a timeline not open", func(l *loader) tea.Model {
 			m, _ := press(expand22(open(demoOverlay("inc-7314-checkout"), viewer.Match{}, l)), "l")
 			return m
@@ -465,7 +475,11 @@ var _ = Describe("the viewer", func() {
 			m, _ := press(resize(open(demoOverlay("inc-7314-checkout"), viewer.Match{}, l), 80, 400), "i")
 			return m
 		}),
-		Entry("an overlay", func(l *loader) tea.Model { return open(overlay(), viewer.Match{}, l) }, "mongo-failover", "checkout-latency-re…"),
+		Entry("an overlay's overview", func(l *loader) tea.Model {
+			m, _ := press(resize(openOverlay(demoOverlay(incAll()...), l), 80, 400), "i")
+			return m
+		}),
+		Entry("an overlay", func(l *loader) tea.Model { return open(overlay(), viewer.Match{}, l) }),
 		Entry("a failed load", func(l *loader) tea.Model {
 			l.err = errors.New("the database is busy")
 			m, cmd := press(open(fixture(), viewer.Match{}, l), "r")
@@ -959,20 +973,41 @@ var _ = Describe("the viewer", func() {
 			matchGolden("overlay", screen(open(overlay(), viewer.Match{}, l)))
 		})
 
-		It("tints each timeline's name with a color of its own", func() {
+		It("starts each row with its timeline's ▍ in a colour of its own, the name in the default foreground", func() {
 			shown := profiled(open(overlay(), viewer.Match{}, l), colorprofile.ANSI)
 
-			failover, latency := sgrBefore(shown, "mongo-failover  "), sgrBefore(shown, "checkout-latency-re…")
-			Expect(failover).To(MatchRegexp(`\b(3[0-7]|9[0-7])\b`), shown)
-			Expect(latency).To(MatchRegexp(`\b(3[0-7]|9[0-7])\b`), shown)
-			Expect(failover).NotTo(Equal(latency))
+			// The bar's SGR resets right before the name, so the name itself is uncoloured.
+			for name, code := range map[string]string{"mongo-failover": "34", "checkout-latency-re…": "35"} {
+				bar := regexp.MustCompile(`\x1b\[([0-9;]*)m▍\x1b\[0?m` + regexp.QuoteMeta(name)).FindStringSubmatch(shown)
+				Expect(bar).NotTo(BeNil(), shown)
+				Expect(strings.Split(bar[1], ";")).To(ContainElement(code), name)
+			}
 		})
 
-		It("keeps every timeline's name without color", func() {
+		It("keeps the ▍ in its timeline's colour on the cursor row", func() {
+			shown := profiled(open(overlay(), viewer.Match{}, l), colorprofile.ANSI)
+			line := ""
+			for row := range strings.SplitSeq(shown, "\n") {
+				if strings.Contains(row, "›") {
+					line = row
+				}
+			}
+
+			bar := strings.Split(sgrBefore(line, "▍"), ";")
+			Expect(bar).To(ContainElement(MatchRegexp(`^3[0-7]$`)), line)
+			Expect(bar).NotTo(ContainElement("7"), line)
+			_, after, _ := strings.Cut(line, "▍")
+			Expect(after).To(MatchRegexp(`^\x1b\[[0-9;]*m`))
+			name := regexp.MustCompile(`\x1b\[([0-9;]*)m[^\x1b]*[a-z]`).FindStringSubmatch(after)
+			Expect(name).NotTo(BeNil(), line)
+			Expect(strings.Split(name[1], ";")).To(ContainElement("7"), line)
+		})
+
+		It("keeps every timeline's name and ▍ without colour", func() {
 			shown := profiled(open(overlay(), viewer.Match{}, l), colorprofile.ASCII)
 
-			Expect(shown).To(ContainSubstring("mongo-failover "))
-			Expect(shown).To(ContainSubstring("checkout-latency-re…"))
+			Expect(ansi.Strip(shown)).To(ContainSubstring("▍mongo-failover "))
+			Expect(ansi.Strip(shown)).To(ContainSubstring("▍checkout-latency-re…"))
 			Expect(shown).NotTo(MatchRegexp(`\x1b\[[0-9;]*\b(3[0-9]|4[0-9]|9[0-7])m`))
 		})
 
@@ -985,7 +1020,7 @@ var _ = Describe("the viewer", func() {
 			Expect(shown).To(MatchRegexp(`primaryelectionstorm0912 +23:13:30 +Checkout p99`))
 		})
 
-		It("names each timeline by its short name, in full at 80 columns, with at least 29 cells of text", func() {
+		It("names each timeline by its short name, in full at 80 columns, with at least 28 cells of text", func() {
 			snapshot := demoOverlay(incAll()...)
 			for i := range snapshot.Events {
 				snapshot.Events[i].Text = strings.Repeat("x", 300)
@@ -995,18 +1030,18 @@ var _ = Describe("the viewer", func() {
 			shown := screen(resize(open(snapshot, viewer.Match{}, l), 80, 400))
 
 			for _, name := range []string{"checkout", "ledger-db", "ledger-v4.12-rollout", "edge-tls", "customer-impact"} {
-				Expect(shown).To(MatchRegexp(`(?m)^(  |› )`+regexp.QuoteMeta(name)+` +[ ~]`), name)
+				Expect(shown).To(MatchRegexp(`(?m)^(  |› )▍`+regexp.QuoteMeta(name)+` +[ ~]`), name)
 			}
 			Expect(shown).NotTo(MatchRegexp(`(?m)^(  |› ).*inc-7314-`))
 			runs := regexp.MustCompile(`xxx+…?`).FindAllString(shown, -1)
 			Expect(runs).NotTo(BeEmpty())
 			for _, run := range runs {
-				Expect(lipgloss.Width(run)).To(BeNumerically(">=", 29))
+				Expect(lipgloss.Width(run)).To(BeNumerically(">=", 28))
 			}
 		})
 
 		It("matches the INC-7314 overlay's screen", func() {
-			m, _ := press(openOverlay(demoOverlay(incAll()...), "inc-7314-all", l), "@")
+			m, _ := press(openOverlay(demoOverlay(incAll()...), l), "@")
 			m, _ = press(typeText(m, "Nov 19 19:33"), "enter")
 
 			matchGolden("overlay-demo", screen(m))
@@ -1060,6 +1095,12 @@ var _ = Describe("the viewer", func() {
 
 		It("shows the whole event under its row on enter: its text, meta line, tags, annotations and attachments", func() {
 			matchGolden("detail", screen(opened(detailed(), 80, 20)))
+		})
+
+		It("starts the meta line with the event's timeline in full and its title when several timelines are open", func() {
+			m := expand22(resize(open(demoOverlay("inc-7314-checkout", "inc-7314-ledger-db"), viewer.Match{}, l), 120, 20))
+
+			Expect(lines(m)).To(ContainElement(HavePrefix("    inc-7314-checkout  Checkout 5xx storm during the Early Access email blast   📡 slack   👤 deshawn")))
 		})
 
 		It("wraps an expanded event once per width, not on every render", func() {
@@ -1889,14 +1930,36 @@ var _ = Describe("the viewer", func() {
 			Expect(trimmed(m)[2]).To(Equal("Overview"))
 		})
 
-		It("lists each timeline of an overlay with its short name and title", func() {
+		It("heads each timeline of an overlay's overview with its legend item, then its title", func() {
 			s := demoOverlay(incAll()...)
-			m, _ := press(resize(open(s, viewer.Match{}, l), 80, 400), "i")
+			m, _ := press(resize(openOverlay(s, l), 80, 400), "i")
+			shown := strings.Split(profiled(m, colorprofile.ANSI), "\n")
+			bars := regexp.MustCompile(`\x1b\[([0-9;]*)m▍`)
 
-			for i, short := range []string{"checkout", "ledger-db", "ledger-v4.12-rollout", "edge-tls", "customer-impact"} {
-				Expect(trimmed(m)).To(ContainElement(HavePrefix(short+"  "+s.Timelines[i].Title[:20])), short)
+			for i, item := range []string{"checkout 46", "ledger-db 22", "ledger-v4.12-rollout 17", "edge-tls 9", "customer-impact 16"} {
+				head := fmt.Sprintf("%d▍%s  %s", i+1, item, s.Timelines[i].Title[:20])
+				Expect(trimmed(m)).To(ContainElement(HavePrefix(head)), item)
+				at := slices.IndexFunc(shown, func(row string) bool { return strings.HasPrefix(row, fmt.Sprintf("  %d\x1b", i+1)) })
+				Expect(at).To(BeNumerically(">=", 0), item)
+				bar := bars.FindStringSubmatch(shown[at])
+				Expect(bar).NotTo(BeNil(), shown[at])
+				Expect(bar[1]).To(Equal(bars.FindAllStringSubmatch(shown[2], -1)[i][1]), item)
 			}
 		})
+
+		DescribeTable("shows a control character stored in a timeline's name or title as visible text in the overview and the meta line",
+			func(control, visible string, raw []string) {
+				s := demoOverlay("inc-7314-checkout", "inc-7314-ledger-db")
+				s.Timelines[0].Name = "inc-7314-checkout" + control
+				s.Timelines[0].Title = "Checkout" + control
+				overview, _ := press(resize(open(s, viewer.Match{}, l), 120, 400), "i")
+				expanded := expand22(resize(open(s, viewer.Match{}, l), 120, 20))
+
+				expectShownVisibly(overview, []string{"checkout", "Checkout"}, visible, raw)
+				expectShownVisibly(expanded, []string{"checkout", "Checkout"}, visible, raw)
+			},
+			controlCharacters,
+		)
 
 		DescribeTable("shows a control character in an annotation on the whole timeline, a ref or a title as visible text, never sending it",
 			func(control, visible string, raw []string) {
@@ -1967,7 +2030,7 @@ var _ = Describe("the viewer", func() {
 		})
 
 		It("names an overlay and fits each header line", func() {
-			m := openOverlay(demoOverlay(incAll()...), "inc-7314-all", l)
+			m := openOverlay(demoOverlay(incAll()...), l)
 			shown := lines(m)
 
 			Expect(shown[0]).To(SatisfyAll(HavePrefix("inc-7314-all"), HaveSuffix("times in America/New_York")))
@@ -1995,6 +2058,162 @@ var _ = Describe("the viewer", func() {
 			},
 			controlCharacters,
 		)
+	})
+
+	Describe("its legend", func() {
+		legend := func(m tea.Model) string {
+			return strings.TrimRight(lines(m)[2], " ")
+		}
+		// canary is inc-7314-all filtered to its three canary events, all the rollout's.
+		canary := func() viewer.Snapshot {
+			s := demoOverlay(incAll()...)
+			s.Unfiltered = s.Events
+			s.Events = slices.DeleteFunc(slices.Clone(s.Events), func(e timeline.Event) bool { return !slices.Contains(e.Tags, "canary") })
+			return s
+		}
+		openCanary := func() tea.Model {
+			return openOptions(viewer.Options{Snapshot: canary(), Overlay: "inc-7314-all", Match: viewer.Match{Tags: []string{"canary"}}}, l)
+		}
+		canaryLegend := "1▍checkout 0   2▍ledger-db 0   3▍ledger-v4.12-rollout 3   4▍edge-tls 0   5▍customer-impact 0"
+
+		It("counts each timeline's events in the legend of inc-7314-all", func() {
+			m := resize(openOverlay(demoOverlay(incAll()...), l), 120, 20)
+
+			Expect(legend(m)).To(Equal("1▍checkout 46   2▍ledger-db 22   3▍ledger-v4.12-rollout 17   4▍edge-tls 9   5▍customer-impact 16"))
+		})
+
+		It("counts only the events the filter keeps in the legend, 0 where none match", func() {
+			Expect(canary().Events).To(HaveLen(3))
+			m := resize(openCanary(), 120, 20)
+
+			Expect(legend(m)).To(Equal(canaryLegend))
+		})
+
+		It("lists a timeline with no events in the legend with 0", func() {
+			m := resize(open(demoOverlay("inc-7314-checkout", "inc-7350-search-latency"), viewer.Match{}, l), 120, 20)
+
+			Expect(legend(m)).To(Equal("1▍7314-checkout 46   2▍7350-search-latency 0"))
+		})
+
+		DescribeTable("fits the legend to the window, cutting names, then dropping them, then the counts",
+			func(width int, want string) {
+				m := resize(openOverlay(demoOverlay(incAll()...), l), width, 20)
+
+				Expect(legend(m)).To(Equal(want))
+				shown := lines(m)
+				// The key bar is left out: below 80 columns it overflows on its own.
+				for _, line := range shown[:len(shown)-1] {
+					Expect(lipgloss.Width(line)).To(BeNumerically("<=", width), line)
+				}
+			},
+			Entry("at 120", 120, "1▍checkout 46   2▍ledger-db 22   3▍ledger-v4.12-rollout 17   4▍edge-tls 9   5▍customer-impact 16"),
+			Entry("at 80", 80, "1▍checkout 46   2▍ledger-db 22   3▍ledger-v… 17   4▍edge-tls 9   5▍customer… 16"),
+			Entry("at 60", 60, "1▍che… 46   2▍led… 22   3▍led… 17   4▍edg… 9   5▍cus… 16"),
+			Entry("at 40", 40, "1▍46   2▍22   3▍17   4▍9   5▍16"),
+			Entry("at 30", 30, "1▍   2▍   3▍   4▍   5▍"),
+		)
+
+		It("fits the legend on one line at 60×20 with five timelines, the list keeping at least 12 rows", func() {
+			m := resize(openOverlay(demoOverlay(incAll()...), l), 60, 20)
+			m, _ = press(m, "@")
+			m, _ = press(typeText(m, "Nov 19 19:33"), "enter")
+
+			shown := lines(m)
+			Expect(shown).To(HaveLen(20))
+			for n := 1; n <= 5; n++ {
+				Expect(shown[2]).To(ContainSubstring(strconv.Itoa(n) + "▍"))
+			}
+			Expect(lipgloss.Width(shown[2])).To(BeNumerically("<=", 60))
+			barred := 0
+			for _, line := range shown {
+				if strings.HasPrefix(line, "  ▍") || strings.HasPrefix(line, "› ▍") {
+					barred++
+				}
+			}
+			Expect(barred).To(BeNumerically(">=", 12))
+		})
+
+		It("numbers the first nine of twelve timelines in the legend", func() {
+			var s viewer.Snapshot
+			for i := 1; i <= 12; i++ {
+				id := fmt.Sprintf("0199a1b2-0000-7000-8000-0000000002%02d", i)
+				s.Timelines = append(s.Timelines, timeline.Timeline{ID: id, Name: fmt.Sprintf("t%02d-a", i)})
+				s.Events = append(s.Events, timeline.Event{
+					ID: id + "e", TimelineID: id, Seq: 1, OccurredAt: utc(11, 3, i, 0), Precision: timeline.PrecisionSecond, Text: "x",
+				})
+			}
+			m := resize(open(s, viewer.Match{}, l), 200, 20)
+
+			line := legend(m)
+			Expect(line).To(ContainSubstring("9▍"))
+			Expect(line).NotTo(ContainSubstring("10▍"))
+			Expect(strings.Count(line, "▍")).To(Equal(12))
+			items := strings.Split(line, "   ")
+			for _, item := range items[len(items)-3:] {
+				Expect(item).To(HavePrefix("▍"))
+			}
+		})
+
+		It("keeps one-letter short names in the legend", func() {
+			var s viewer.Snapshot
+			for i := 1; i <= 2; i++ {
+				id := fmt.Sprintf("0199a1b2-0000-7000-8000-0000000003%02d", i)
+				s.Timelines = append(s.Timelines, timeline.Timeline{ID: id, Name: fmt.Sprintf("inc-%d", i)})
+				s.Events = append(s.Events, timeline.Event{
+					ID: id + "e", TimelineID: id, Seq: 1, OccurredAt: utc(11, 3, i, 0), Precision: timeline.PrecisionSecond, Text: "x",
+				})
+			}
+			m := resize(open(s, viewer.Match{}, l), 120, 20)
+
+			Expect(legend(m)).To(Equal("1▍1 1   2▍2 1"))
+		})
+
+		It("gives the legend the same colours each time the overlay opens, wrapping after five", func() {
+			sgrs := func() []string {
+				m := resize(openOverlay(demoOverlay(append(incAll(), "inc-7350-search-latency")...), l), 200, 20)
+				line := strings.Split(profiled(m, colorprofile.ANSI), "\n")[2]
+				var got []string
+				for _, match := range regexp.MustCompile(`\x1b\[([0-9;]*)m▍`).FindAllStringSubmatch(line, -1) {
+					got = append(got, match[1])
+				}
+				return got
+			}
+			want := []string{"34", "35", "36", "32", "33", "34"}
+
+			Expect(sgrs()).To(Equal(want))
+			Expect(sgrs()).To(Equal(want))
+		})
+
+		It("follows the legend's counts when r reloads", func() {
+			m := resize(openOverlay(demoOverlay(incAll()...), l), 120, 20)
+			l.next = canary()
+			m, cmd := press(m, "r")
+			m = settle(m, cmd)
+
+			Expect(legend(m)).To(Equal(canaryLegend))
+		})
+
+		It("shows no legend for one timeline", func() {
+			m := open(fixture(), viewer.Match{}, l)
+
+			Expect(screen(m)).NotTo(ContainSubstring("▍"))
+		})
+
+		DescribeTable("shows a control character stored in a timeline's name as visible text in the legend",
+			func(control, visible string, raw []string) {
+				s := overlay()
+				s.Timelines[0].Name = "mongo-failover" + control
+				m := open(s, viewer.Match{}, l)
+
+				Expect(lines(m)[2]).To(ContainSubstring("mongo-failover" + visible))
+				expectShownVisibly(m, []string{"mongo-failover"}, visible, raw)
+			},
+			controlCharacters,
+		)
+
+		It("matches the filtered legend's screen", func() {
+			matchGolden("overlay-filtered", screen(openCanary()))
+		})
 	})
 
 	Describe("leaving", func() {

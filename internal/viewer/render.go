@@ -28,20 +28,18 @@ type styles struct {
 	gap, evidence, comment lipgloss.Style
 	// plain paints every row but the cursor's, and the detail; cursor paints the cursor row.
 	plain, cursor paint
-	// timelineStyles are an overlay's timeline colors, taken in the order the timelines were selected
-	// and wrapping after the last.
+	// timelineStyles are an overlay's timeline bar colours, taken in the order the timelines were
+	// selected and wrapping after the last. Red is left out because it reads as failure, and the
+	// bright slots because many themes draw one as its normal twin.
 	timelineStyles []lipgloss.Style
 }
 
-// newStyles colors only glyphs, rules and an overlay's timeline names, in the 16 ANSI colors so the
+// newStyles colors only glyphs, rules and an overlay's timeline bars, in the 16 ANSI colors so the
 // terminal's theme picks the shades; words stay in the default foreground, only a loud gap is bold,
 // and the search's matches are underlined.
 func newStyles() styles {
 	s := lipgloss.NewStyle()
-	timelineColors := []color.Color{
-		lipgloss.Blue, lipgloss.Yellow, lipgloss.Green, lipgloss.Red,
-		lipgloss.BrightBlue, lipgloss.BrightYellow, lipgloss.BrightGreen, lipgloss.BrightRed,
-	}
+	timelineColors := []color.Color{lipgloss.Blue, lipgloss.Magenta, lipgloss.Cyan, lipgloss.Green, lipgloss.Yellow}
 	timelineStyles := make([]lipgloss.Style, 0, len(timelineColors))
 	for _, c := range timelineColors {
 		timelineStyles = append(timelineStyles, s.Foreground(c))
@@ -107,6 +105,11 @@ func (m Model) chip(head, text string, room int, p paint) string {
 	}
 
 	return p.words.Render(left) + p.chip.Render(body) + p.words.Render(right)
+}
+
+// timelineStyle is the colour of the timeline at index i of the snapshot's Timelines.
+func (m Model) timelineStyle(i int) lipgloss.Style {
+	return m.styles.timelineStyles[i%len(m.styles.timelineStyles)]
 }
 
 // block is where an event's lines sit in the event list: the lines above it, its row and its

@@ -471,7 +471,7 @@ var _ = Describe("The time strip", func() {
 			m = step(m)
 			row := strings.Fields(cursorLine(m))
 			label := lines(m)[marker(m)]
-			Expect(label).To(ContainSubstring(row[1]+row[len(row)-1]), cursorLine(m))
+			Expect(label).To(ContainSubstring(strings.TrimPrefix(row[1], "▍")+row[len(row)-1]), cursorLine(m))
 			Expect(label).NotTo(ContainSubstring("inc-7314-"))
 		}
 	})

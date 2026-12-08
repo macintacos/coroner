@@ -251,7 +251,5 @@ func (m Model) cursorLabel() string {
 		when += " " + r.Start.Offset
 	}
 
-	name := oneLine(m.shortNames[m.timelineIndex[e.TimelineID]])
-
-	return when + " " + name + seqText(e)
+	return when + " " + m.shortNames[m.timelineIndex[e.TimelineID]] + seqText(e)
 }

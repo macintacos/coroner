@@ -14,9 +14,91 @@ import (
 	"github.com/macintacos/coroner/internal/timetext"
 )
 
-// header is the name line over the facts line.
+// header is the name line over the facts line, then, with several timelines open, the legend.
 func (m Model) header() string {
-	return m.fit(m.nameLine()) + "\n" + m.fit(strings.Join(m.facts(), " · "))
+	header := m.fit(m.nameLine()) + "\n" + m.fit(strings.Join(m.facts(), " · "))
+	if len(m.snapshot.Timelines) > 1 {
+		header += "\n" + m.fit(m.legendText)
+	}
+
+	return header
+}
+
+const (
+	// legendSep is three spaces, so items read apart from the one space inside each.
+	legendSep = "   "
+	// minLegendName is the narrowest a legend name is cut to: a letter and the "…".
+	minLegendName = 2
+	// numberedTimelines is how many timelines the legend numbers: one digit each.
+	numberedTimelines = 9
+)
+
+// eventCounts is how many of events each of n timelines holds, by its index in index; a timeline
+// with none counts 0.
+func eventCounts(events []timeline.Event, index map[string]int, n int) []int {
+	counts := make([]int, n)
+	for _, e := range events {
+		counts[index[e.TimelineID]]++
+	}
+
+	return counts
+}
+
+// timelineMark is timeline i's number, for the first numberedTimelines, then its ▍ in its colour.
+func (m Model) timelineMark(i int) string {
+	number := ""
+	if i < numberedTimelines {
+		number = strconv.Itoa(i + 1)
+	}
+
+	return number + m.timelineStyle(i).Render(timelineBar)
+}
+
+// legendItem is timeline i's mark, then name and count a space apart, either left out when "".
+func (m Model) legendItem(i int, name, count string) string {
+	return m.timelineMark(i) + strings.TrimSpace(name+" "+count)
+}
+
+// legendLine joins each timeline's legend item.
+func (m Model) legendLine(names, counts []string) string {
+	items := make([]string, len(names))
+	for i := range names {
+		items[i] = m.legendItem(i, names[i], counts[i])
+	}
+
+	return strings.Join(items, legendSep)
+}
+
+// legend is header line 3 with several timelines open: each timeline's legend item, names cut to
+// one shared width until the line fits, then dropped, then the counts dropped; numbers and bars
+// show while the bare marks fit.
+func (m Model) legend() string {
+	n := len(m.snapshot.Timelines)
+	counts := make([]string, n)
+	widest := 0
+	for i := range n {
+		counts[i] = strconv.Itoa(m.counts[i])
+		widest = max(widest, lipgloss.Width(m.shortNames[i]))
+	}
+
+	for w := widest; w >= min(widest, minLegendName); w-- {
+		names := make([]string, n)
+		for i, name := range m.shortNames {
+			names[i] = ansi.Truncate(name, w, "…")
+		}
+		if line := m.legendLine(names, counts); lipgloss.Width(line) <= m.width {
+			return line
+		}
+	}
+
+	blank := make([]string, n)
+	if line := m.legendLine(blank, counts); lipgloss.Width(line) <= m.width {
+		return line
+	}
+
+	// ponytail: past about 13 timelines at 60 columns even the bare marks overflow and header()'s
+	// fit cuts them from the right; a second legend line is the upgrade.
+	return m.legendLine(blank, blank)
 }
 
 // nameLine is the timeline's name and title, cut to keep the zone, or the overlay's name or

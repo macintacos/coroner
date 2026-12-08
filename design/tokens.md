@@ -39,7 +39,8 @@ theme supplies every shade.
 - The viewer's styles: `newStyles()` in
   [`internal/viewer/render.go`](../internal/viewer/render.go), which assigns the slots to
   a loud gap's rule line, the shorter gaps' `┆` and the strip's silence dots, the evidence
-  mark and an overlay's timelines; words take the default foreground. A pill's chip is
+  mark and, in a view of several timelines, each timeline's `▍`, blue, magenta, cyan,
+  green and yellow in legend order; words take the default foreground. A pill's chip is
   reverse video of the default colours, with no slot as its ground.
 - The picker's list styles, `listStyles()`, and the help and prompt styles the picker and
   the viewer share, `helpStyles()` and `promptStyles()`, in
