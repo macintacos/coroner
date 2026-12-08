@@ -156,6 +156,38 @@ var _ = Describe("The time strip", func() {
 		Expect(lines(up)[marker(up)]).To(Equal(beforeRow))
 	})
 
+	It("keeps both ends of the bracket clear of the cursor's label", func() {
+		m, _ := press(resize(open(demo(), viewer.Match{}, l), 80, 24), "j", "j", "j")
+		Expect(lines(m)[marker(m)]).To(MatchRegexp(`^╰─*▲─*╯ .*#`))
+
+		last, _ := press(m, "G")
+		Expect(lines(last)[marker(last)]).To(MatchRegexp(`#[0-9]+ ╰─*▲$`))
+	})
+
+	It("labels the cursor at the right end of a full-width bracket", func() {
+		m, _ := press(resize(open(fixture(), viewer.Match{}, l), 80, 24), "G")
+		Expect(lines(m)[marker(m)]).To(And(ContainSubstring("mongo-outage#5"), HaveSuffix("▲")))
+	})
+
+	It("fits windows narrower than a day label", func() {
+		for _, s := range []viewer.Snapshot{demo(), fixture()} {
+			for width := 2; width <= 7; width++ {
+				var m tea.Model
+				Expect(func() { m = resize(open(s, viewer.Match{}, l), width, 24); screen(m) }).NotTo(Panic(), "width %d", width)
+				if at := marker(m); at >= 2 {
+					for _, row := range lines(m)[at-2 : at+1] {
+						Expect(lipgloss.Width(row)).To(BeNumerically("<=", width), "width %d: %q", width, row)
+					}
+				}
+			}
+		}
+	})
+
+	It("labels the last day, dropping an earlier label it would cover", func() {
+		m := resize(open(demo(), viewer.Match{}, l), 80, 24)
+		Expect(lines(m)[marker(m)-2]).To(MatchRegexp(`Nov 17 .*Nov 24$`))
+	})
+
 	It("moves the bracket with the page", func() {
 		m := openDemo()
 		paged, _ := press(m, "pgdown", "pgdown")

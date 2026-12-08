@@ -84,10 +84,12 @@ func eventColumns(n int, gaps []timeline.Gap, width int) []int {
 	return cols
 }
 
-// dayRow labels the column of each day's first event with the day, where the label fits.
+// dayRow labels the column of each day's first event with the day, where the label fits. The
+// last day always shows, in place of an earlier label it would cover.
 func dayRow(events []timeline.Event, zone *time.Location, cols []int, width int) string {
 	cells := []rune(strings.Repeat(" ", width))
-	day, end := "", -1
+	lastDay := timetext.Read(events[len(events)-1], zone).Day
+	day, start, end := "", 0, -1
 	for i, e := range events {
 		r := timetext.Read(e, zone)
 		if r.Day == day {
@@ -97,9 +99,13 @@ func dayRow(events []timeline.Event, zone *time.Location, cols []int, width int)
 		label := []rune(date(day).Format("Jan 2"))
 		// The last column always holds an event, so a label there ends at the edge instead.
 		at := min(cols[i], width-len(label))
+		if end >= 0 && at <= end && day == lastDay {
+			copy(cells[start:end], []rune(strings.Repeat(" ", end-start)))
+			end = -1
+		}
 		if at > end {
 			copy(cells[at:], label)
-			end = at + len(label)
+			start, end = at, at+len(label)
 		}
 	}
 
@@ -195,7 +201,13 @@ func (m Model) markerRow() string {
 	at := cols[m.cursor]
 	cells[at] = '▲'
 	label := []rune(m.cursorLabel())
+	// The label goes beside the bracket, never over it, so both ends stay readable.
+	right, left := max(at, cols[last]), min(at, cols[first])
 	switch {
+	case right+2+len(label) <= width:
+		copy(cells[right+2:], label)
+	case left-1-len(label) >= 0:
+		copy(cells[left-1-len(label):], label)
 	case at+2+len(label) <= width:
 		cells[at+1] = ' '
 		copy(cells[at+2:], label)

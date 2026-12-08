@@ -145,13 +145,13 @@ enter expand • s source • t tag • / text • @ jump • ? keys • q quit
 
 - The first row labels each day where its first event falls. A label that would run past
   the right edge ends at the edge, and one that would run into the label before it is left
-  out.
+  out, except the last day's, which replaces the label before it.
 - The second row counts the events in each column, with a taller block for more. A silence
   of 20 minutes or more draws as a dotted run carrying its length in one unit, `28m`, `8h`
   or `3d`, where it fits.
-- The third row brackets, `╰──╯`, the events on screen, and `▲` marks the cursor's event,
-  followed by its time and `timeline#seq`, or, near the right edge, preceded by them. The
-  label is written over the bracket where they meet.
+- The third row brackets, `╰──╯`, the events on screen, and `▲` marks the cursor's event.
+  Its time and `timeline#seq` follow the bracket, or, near the right edge, precede it.
+  When the bracket leaves room on neither side, they follow `▲` over the bracket.
 
 Under a filter the strip shows the matching events, and several timelines share its one
 row. A timeline with fewer than two events, or with no time between them, shows no strip.
