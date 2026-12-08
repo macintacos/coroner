@@ -75,10 +75,10 @@ func (m Model) matchesRow() string {
 		return keys
 	}
 
-	head := len(listHead(value))
+	headLen := len(listHead(value))
 	labels := make([]string, len(shown))
 	for i, s := range shown {
-		labels[i] = s[min(head, len(s)):]
+		labels[i] = s[min(headLen, len(s)):]
 	}
 	labels[current] = "›" + labels[current]
 	row := func(first, last int) string {

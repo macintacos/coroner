@@ -286,18 +286,18 @@ func readSnapshot(ctx context.Context, s *store.Store, timelines []timeline.Time
 		return snapshot, err
 	}
 
-	every := snapshot.Unfiltered
-	if every == nil {
-		every = snapshot.Events
+	allEvents := snapshot.Unfiltered
+	if allEvents == nil {
+		allEvents = snapshot.Events
 	}
-	snapshot.Sources, snapshot.Tags = names(every)
+	snapshot.Sources, snapshot.Tags = sourcesAndTags(allEvents)
 
 	return snapshot, nil
 }
 
-// names are the sources and tags events carry, each once, the latest event's first; events are
-// in timeline.CompareEvents order.
-func names(events []timeline.Event) ([]string, []string) {
+// sourcesAndTags are the sources and tags events carry, each once, the latest event's first;
+// events are in timeline.CompareEvents order.
+func sourcesAndTags(events []timeline.Event) ([]string, []string) {
 	var sources, tags []string
 	for _, e := range slices.Backward(events) {
 		if e.Source != nil {
