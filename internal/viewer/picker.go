@@ -91,7 +91,7 @@ type pickerKeyMap struct {
 }
 
 // overlayKeysMessage is what enter and space say on an overlay row.
-const overlayKeysMessage = "enter and space act on timelines; v views an overlay"
+const overlayKeysMessage = "enter and space act on timelines, not overlays"
 
 // NewPicker returns the picker listing opts.Rows, then opts.Overlays, with the cursor on the
 // current timeline, sized for an 80 by 24 terminal until the first window size arrives.
@@ -119,6 +119,10 @@ func NewPicker(opts PickOptions) Picker {
 	l.Help.Styles = helpStyles()
 	l.FilterInput.SetStyles(promptStyles())
 	l.KeyMap.Quit = key.NewBinding(key.WithKeys("q", "esc"), key.WithHelp("q", "quit"))
+	l.KeyMap.ClearFilter.SetHelp("esc", "clear")
+	l.KeyMap.AcceptWhileFiltering.SetHelp("enter", "apply")
+	l.KeyMap.ShowFullHelp.SetHelp("?", "keys")
+	l.KeyMap.CloseFullHelp.SetHelp("?", "close")
 	keys := pickerKeyMap{
 		interrupt: newKeyMap().interrupt,
 		use:       key.NewBinding(key.WithKeys("enter"), key.WithHelp("enter", "use")),
@@ -249,7 +253,7 @@ func (p Picker) viewed(item pickerItem) []timeline.Timeline {
 
 // View draws the notice, the header, the status line, the list, then the key bar.
 func (p Picker) View() tea.View {
-	content := indent + "Timelines\n" + p.statusView() + "\n" + p.list.View() + "\n" + p.keyBarView()
+	content := "Timelines\n" + p.statusView() + "\n" + p.list.View() + "\n" + p.keyBarView()
 	if notice := p.noticeView(); notice != "" {
 		content = notice + "\n" + content
 	}
@@ -292,14 +296,14 @@ func (p Picker) statusView() string {
 		status += fmt.Sprintf(" · %d marked", len(p.marked))
 	}
 
-	return ansi.Truncate(indent+status, p.list.Width(), "…")
+	return ansi.Truncate(status, p.list.Width(), "…")
 }
 
 // keyBarView is the key bar under a blank line: the picker's keys, the list's while a filter is
 // typed, or every key after ?.
 func (p Picker) keyBarView() string {
 	h := p.list.Help
-	h.SetWidth(max(p.width-len(indent), 1))
+	h.SetWidth(max(p.width, 1))
 	return p.list.Styles.HelpStyle.Render(h.View(pickerKeys{p}))
 }
 
@@ -327,7 +331,7 @@ func (p Picker) noticeView() string {
 		return ""
 	}
 
-	return lipgloss.NewStyle().PaddingLeft(len(indent)).Width(p.list.Width()).Render(oneLine(p.notice))
+	return lipgloss.NewStyle().Width(p.list.Width()).Render(oneLine(p.notice))
 }
 
 // pickerColumns are the fields of a timeline's row.
@@ -444,10 +448,11 @@ func (d pickerDelegate) Render(w io.Writer, m list.Model, index int, item list.I
 	if it.members == nil && d.marked[it.timeline.ID] {
 		mark = markGlyph
 	}
-	row := mark + c.marker + "  " + name + "  " + c.title
+	row := mark + " " + c.marker + " " + name + "  " + c.title
 	bottom := fit(indent + "      " + details)
 	if index == m.Index() {
-		_, _ = io.WriteString(w, d.selected.Render(fit("› "+row))+"\n"+d.selected.Render(bottom))
+		band := func(line string) string { return d.selected.Render(pad(fit(line), m.Width())) }
+		_, _ = io.WriteString(w, band("› "+row)+"\n"+band(bottom))
 		return
 	}
 
@@ -459,12 +464,12 @@ func (d pickerDelegate) Render(w io.Writer, m list.Model, index int, item list.I
 func listStyles() list.Styles {
 	plain := lipgloss.NewStyle()
 	return list.Styles{
-		TitleBar:                    plain.PaddingLeft(len(indent)),
+		TitleBar:                    plain,
 		Title:                       plain,
 		Spinner:                     plain,
 		DefaultFilterCharacterMatch: plain.Underline(true),
 		NoItems:                     plain,
-		HelpStyle:                   plain.Padding(1, 0, 0, len(indent)),
+		HelpStyle:                   plain.PaddingTop(1),
 		DividerDot:                  plain.SetString(" • "),
 	}
 }

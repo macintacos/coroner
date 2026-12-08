@@ -1,11 +1,11 @@
-  CORONER_TIMELINE="mongo-outage" selects the timeline commands act on          
-  Timelines
-  2 of 4
+CORONER_TIMELINE="mongo-outage" selects the timeline commands act on            
+Timelines
+2 of 4
                                                                                 
       mongo-outage       Primary election storm                                 
         5 events  last 2026-09-12             INC-4821, https://jira.example.co…
                                                                                 
-›  *  db-2-disk-full     -                                                      
+›   * db-2-disk-full     -                                                      
         0 events  -                           -                                 
                                                                                 
       checkout-rollback  Checkout deploy rolled back                            
@@ -16,5 +16,5 @@
                                                                                 
                                                                                 
                                                                                 
-                                                              
-  enter use • v view • space mark • / filter • ? more • q quit
+                                                            
+enter use • v view • space mark • / filter • ? keys • q quit

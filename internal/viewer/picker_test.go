@@ -10,6 +10,7 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 	"charm.land/lipgloss/v2"
+	"github.com/charmbracelet/x/ansi"
 	. "github.com/onsi/ginkgo/v2"
 	. "github.com/onsi/gomega"
 
@@ -118,6 +119,12 @@ func filtered(m tea.Model, text string) tea.Model {
 	return m
 }
 
+// keyBar is the picker's key bar, its last line.
+func keyBar(m tea.Model) string {
+	lines := strings.Split(screen(m), "\n")
+	return lines[len(lines)-1]
+}
+
 // statusLine is the picker's status line, under its header.
 func statusLine(m tea.Model) string {
 	return strings.TrimSpace(strings.Split(screen(m), "\n")[1])
@@ -223,7 +230,7 @@ var _ = Describe("the timeline picker", func() {
 
 			Expect(messages(cmd)).NotTo(ContainElement(BeAssignableToTypeOf(tea.QuitMsg{})))
 			expectChoice(m, viewer.PickNone)
-			Expect(statusLine(m)).To(Equal("enter and space act on timelines; v views an overlay"))
+			Expect(statusLine(m)).To(Equal("enter and space act on timelines, not overlays"))
 			m, _ = press(m, "k")
 			Expect(statusLine(m)).To(Equal("3 of 4"))
 		},
@@ -245,7 +252,38 @@ var _ = Describe("the timeline picker", func() {
 		for _, line := range lines {
 			Expect(lipgloss.Width(line)).To(BeNumerically("<=", 60), line)
 		}
-		Expect(s).To(SatisfyAll(ContainSubstring("v view"), ContainSubstring("space mark")))
+		Expect(lines[len(lines)-1]).To(SatisfyAll(
+			ContainSubstring("v view"), ContainSubstring("space mark"), ContainSubstring("? keys"), HaveSuffix("q quit"),
+		))
+	})
+
+	It("names each filter key beside a one-word action", func() {
+		typing := filtered(openPicker(""), "election")
+		Expect(keyBar(typing)).To(ContainSubstring("enter apply"))
+
+		applied, _ := press(typing, "enter")
+		Expect(keyBar(applied)).To(SatisfyAll(ContainSubstring("esc clear"), HaveSuffix("q quit")))
+	})
+
+	It("draws the cursor row in reverse video across the window on both its lines", func() {
+		var band []string
+		for line := range strings.SplitSeq(openPicker("").View().Content, "\n") {
+			if _, reversed, found := strings.Cut(line, "\x1b[7m"); found {
+				run, _, _ := strings.Cut(reversed, "\x1b[m")
+				band = append(band, run)
+			}
+		}
+
+		Expect(band).To(HaveLen(2))
+		for _, run := range band {
+			Expect(ansi.StringWidth(run)).To(Equal(80), run)
+		}
+	})
+
+	It("sets a mark apart from the current timeline's *", func() {
+		m, _ := press(openPicker(""), " ")
+
+		Expect(cursorLine(m)).To(HavePrefix("› ◆ * db-2-disk-full"))
 	})
 
 	It("shows every row's title, refs, event count and last event, however long a name", func() {
