@@ -144,11 +144,11 @@ func (s *strip) countRow(gaps []timeline.Gap, silenceStyle lipgloss.Style) strin
 	for _, c := range s.cols {
 		counts[c]++
 	}
-	most := slices.Max(counts)
+	fullest := slices.Max(counts)
 	marks := []rune(countLevels)
 	for c, n := range counts {
 		if n > 0 {
-			cells[c] = marks[(len(marks)*n+most-1)/most-1]
+			cells[c] = marks[(len(marks)*n+fullest-1)/fullest-1]
 		}
 	}
 
@@ -197,25 +197,25 @@ func (m Model) markerRow() string {
 	}
 	cells[cols[first]], cells[cols[last]] = '╰', '╯'
 
-	at := cols[m.cursor]
-	cells[at] = '▲'
+	cursorCol := cols[m.cursor]
+	cells[cursorCol] = '▲'
 	label := []rune(m.cursorLabel())
 	// Beside the bracket where there is room, so both ends stay readable; over it only when neither
 	// side has room.
-	right, left := max(at, cols[last]), min(at, cols[first])
+	right, left := max(cursorCol, cols[last]), min(cursorCol, cols[first])
 	switch {
 	case right+2+len(label) <= width:
 		copy(cells[right+2:], label)
 	case left-1-len(label) >= 0:
 		copy(cells[left-1-len(label):], label)
-	case at+2+len(label) <= width:
-		cells[at+1] = ' '
-		copy(cells[at+2:], label)
-	case at-1-len(label) >= 0:
-		cells[at-1] = ' '
-		copy(cells[at-1-len(label):], label)
+	case cursorCol+2+len(label) <= width:
+		cells[cursorCol+1] = ' '
+		copy(cells[cursorCol+2:], label)
+	case cursorCol-1-len(label) >= 0:
+		cells[cursorCol-1] = ' '
+		copy(cells[cursorCol-1-len(label):], label)
 	default:
-		return m.fit(string(cells[:at+1]) + " " + string(label))
+		return m.fit(string(cells[:cursorCol+1]) + " " + string(label))
 	}
 
 	// A wide character in the label takes two cells but one rune.
@@ -242,16 +242,16 @@ func (m Model) onScreen() (int, int) {
 func (m Model) cursorLabel() string {
 	e := m.snapshot.Events[m.cursor]
 	r := timetext.Read(e, m.opts.Location)
-	text := ""
+	when := ""
 	if r.Approximate {
-		text = "~"
+		when = "~"
 	}
-	text += date(r.Start.Date).Format("Mon") + " " + cmp.Or(r.Start.Clock, "all day")
+	when += date(r.Start.Date).Format("Mon") + " " + cmp.Or(r.Start.Clock, "all day")
 	if r.Start.OwnOffset {
-		text += " " + r.Start.Offset
+		when += " " + r.Start.Offset
 	}
 
 	name := oneLine(m.snapshot.Timelines[m.timelineIndex[e.TimelineID]].Name)
 
-	return text + " " + name + seqText(e)
+	return when + " " + name + seqText(e)
 }
