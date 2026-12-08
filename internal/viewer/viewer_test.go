@@ -16,6 +16,7 @@ import (
 	tea "charm.land/bubbletea/v2"
 	"charm.land/lipgloss/v2"
 	"github.com/charmbracelet/colorprofile"
+	"github.com/charmbracelet/x/ansi"
 	. "github.com/onsi/ginkgo/v2"
 	. "github.com/onsi/gomega"
 
@@ -276,15 +277,21 @@ func (l *loader) load(match viewer.Match) (viewer.Snapshot, error) {
 }
 
 func open(snapshot viewer.Snapshot, match viewer.Match, l *loader) tea.Model {
-	m := viewer.New(viewer.Options{
-		Snapshot:  snapshot,
-		Match:     match,
-		Load:      l.load,
-		Location:  newYork(),
-		ZoneLabel: "America/New_York",
-		Now:       func() time.Time { return utc(12, 21, 30, 0) },
-	})
-	next, _ := m.Update(tea.WindowSizeMsg{Width: 80, Height: 20})
+	return openOptions(viewer.Options{Snapshot: snapshot, Match: match}, l)
+}
+
+// openOverlay opens snapshot as the saved overlay named overlay.
+func openOverlay(snapshot viewer.Snapshot, overlay string, l *loader) tea.Model {
+	return openOptions(viewer.Options{Snapshot: snapshot, Overlay: overlay}, l)
+}
+
+// openOptions opens opts at 80×20 in America/New_York at a fixed clock, loading through l.
+func openOptions(opts viewer.Options, l *loader) tea.Model {
+	opts.Load = l.load
+	opts.Location = newYork()
+	opts.ZoneLabel = "America/New_York"
+	opts.Now = func() time.Time { return utc(12, 21, 30, 0) }
+	next, _ := viewer.New(opts).Update(tea.WindowSizeMsg{Width: 80, Height: 20})
 	return next
 }
 
@@ -780,7 +787,7 @@ var _ = Describe("the viewer", func() {
 		})
 
 		It("matches the INC-7314 overlay's screen", func() {
-			m, _ := press(open(demoOverlay(incAll()...), viewer.Match{}, l), "@")
+			m, _ := press(openOverlay(demoOverlay(incAll()...), "inc-7314-all", l), "@")
 			m, _ = press(typeText(m, "Nov 19 19:33"), "enter")
 
 			matchGolden("overlay-demo", screen(m))
@@ -1650,6 +1657,67 @@ var _ = Describe("the viewer", func() {
 			m, _ = press(m, "enter")
 			Expect(bar(m)).To(SatisfyAll(ContainSubstring("n/N match"), Not(ContainSubstring("i overview")), HaveSuffix("q quit")))
 		})
+	})
+
+	Describe("its header", func() {
+		It("names the timeline and cuts its title to keep the zone", func() {
+			m := open(demoTimeline("inc-7314-checkout"), viewer.Match{}, l)
+
+			Expect(lines(m)[0]).To(Equal("inc-7314-checkout  Checkout 5xx storm during the Ear…  times in America/New_York"))
+		})
+
+		It("shows the span, the first two refs and the timeline annotations", func() {
+			want := "46 events · Tue Nov 17 → Tue Nov 24 · INC-7314 · PD-88412 · +2 refs · 4 timeline annotations (i)"
+			m := resize(open(demoOverlay("inc-7314-checkout"), viewer.Match{}, l), 120, 20)
+			Expect(strings.TrimRight(lines(m)[1], " ")).To(Equal(want))
+
+			m = resize(m, 80, 20)
+			Expect(lines(m)[1]).To(Equal(ansi.Truncate(want, 80, "…")))
+		})
+
+		It("keeps the span under a filter", func() {
+			s := demoOverlay("inc-7314-checkout")
+			l.next = s
+			l.next.Unfiltered, l.next.Events = s.Events, s.Events[:3]
+			m, _ := press(open(s, viewer.Match{}, l), "f")
+			m = typeText(m, "x")
+			m, cmd := press(m, "enter")
+			m = settle(m, cmd)
+
+			Expect(lines(m)[1]).To(SatisfyAll(HavePrefix("3 events"), ContainSubstring("Tue Nov 17 → Tue Nov 24")))
+		})
+
+		It("names an overlay and fits each header line", func() {
+			m := openOverlay(demoOverlay(incAll()...), "inc-7314-all", l)
+			shown := lines(m)
+
+			Expect(shown[0]).To(SatisfyAll(HavePrefix("inc-7314-all"), HaveSuffix("times in America/New_York")))
+			Expect(lipgloss.Width(shown[0])).To(BeNumerically("<=", 80))
+			Expect(lipgloss.Width(shown[1])).To(BeNumerically("<=", 80))
+			Expect(shown[1]).To(ContainSubstring("INC-7314 · PD-88412 · +6 refs"))
+		})
+
+		It("counts the timelines of an unnamed overlay", func() {
+			m := open(demoOverlay(incAll()...), viewer.Match{}, l)
+
+			Expect(lines(m)[0]).To(HavePrefix("5 timelines "))
+		})
+
+		DescribeTable("shows a control character in a title or ref as visible text, never sending it",
+			func(control, visible string, raw []string) {
+				s := demoOverlay("inc-7314-checkout")
+				s.Timelines[0].Title = "title" + control
+				s.Timelines[0].Refs = []string{"ref" + control}
+				m := resize(open(s, viewer.Match{}, l), 200, 20)
+
+				Expect(lines(m)[0]).To(ContainSubstring("title" + visible))
+				Expect(lines(m)[1]).To(ContainSubstring("ref" + visible))
+				for _, r := range raw {
+					Expect(m.View().Content).NotTo(ContainSubstring(r))
+				}
+			},
+			controlCharacters,
+		)
 	})
 
 	Describe("leaving", func() {

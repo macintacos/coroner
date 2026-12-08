@@ -1,5 +1,5 @@
-inc-7314-checkout  Checkout failures times in America/New_Y…
-2 events
+inc-7314-checkout  Checkout fail…  times in America/New_York
+2 events · Thu Nov 19 → Fri Nov 20
   ── Thu 2026-11-19 ────────────────────────────────────────
 ›  20:18:30 ↦1h36m cause:root pg_stat…  slack   ▌1 │1 ▣1 #22
     pg_stat_statements: the top query is the tax_adjustments

@@ -1,29 +1,90 @@
 package viewer
 
 import (
+	"cmp"
 	"fmt"
+	"slices"
 	"strconv"
 	"strings"
 
 	"charm.land/lipgloss/v2"
+	"github.com/charmbracelet/x/ansi"
+
+	"github.com/macintacos/coroner/internal/timeline"
+	"github.com/macintacos/coroner/internal/timetext"
 )
 
-// header names the timeline, by its name and title, or an overlay, by its timelines' names, and
-// the zone times show in, then counts the events the filter keeps.
+// header names the timeline, by its name and title cut to keep the zone, or an overlay, by its name
+// or its timelines' count, and the zone times show in; then counts the events the filter keeps,
+// and gives the span, the refs and the timeline-wide annotations.
 func (m Model) header() string {
 	timelines := m.snapshot.Timelines
-	names := make([]string, 0, len(timelines))
-	for _, t := range timelines {
-		names = append(names, t.Name)
-	}
-	left := strings.Join(names, " + ")
-	if len(timelines) == 1 && timelines[0].Title != "" {
-		left += "  " + oneLine(timelines[0].Title)
-	}
 	right := "times in " + m.opts.ZoneLabel
+	left := cmp.Or(m.opts.Overlay, count(len(timelines), "timeline"))
+	if len(timelines) == 1 {
+		left = timelines[0].Name
+		if room := m.width - lipgloss.Width(left) - lipgloss.Width(right) - 4; timelines[0].Title != "" && room > 0 {
+			left += "  " + ansi.Truncate(oneLine(timelines[0].Title), room, "…")
+		}
+	}
 	space := max(m.width-lipgloss.Width(left)-lipgloss.Width(right), 1)
 
-	return m.fit(left+strings.Repeat(" ", space)+right) + "\n" + m.fit(m.summary())
+	segments := []string{m.summary()}
+	if span := m.span(); span != "" {
+		segments = append(segments, span)
+	}
+	segments = append(segments, m.refs()...)
+	n := 0
+	for _, as := range m.timelineAnnotations {
+		n += len(as)
+	}
+	if n > 0 {
+		segments = append(segments, count(n, "timeline annotation")+" (i)")
+	}
+
+	return m.fit(left+strings.Repeat(" ", space)+right) + "\n" + m.fit(strings.Join(segments, " · "))
+}
+
+// span is the first and last day the event list files events under, whatever the filter keeps.
+func (m Model) span() string {
+	events := m.snapshot.measured()
+	if len(events) == 0 {
+		return ""
+	}
+	day := func(e timeline.Event) string {
+		return date(timetext.Read(e, m.opts.Location).Day).Format("Mon Jan 2")
+	}
+	first, last := day(events[0]), day(events[len(events)-1])
+	if first == last {
+		return first
+	}
+
+	return first + " → " + last
+}
+
+// refs are the timelines' first two distinct refs, then how many more there are.
+func (m Model) refs() []string {
+	var refs []string
+	for _, t := range m.snapshot.Timelines {
+		for _, r := range t.Refs {
+			if !slices.Contains(refs, r) {
+				refs = append(refs, r)
+			}
+		}
+	}
+	shown := make([]string, 0, 3)
+	for _, r := range refs[:min(2, len(refs))] {
+		shown = append(shown, oneLine(r))
+	}
+	if len(refs) > 2 {
+		shown = append(shown, "+"+count(len(refs)-2, "ref"))
+	}
+
+	return shown
+}
+
+func count(n int, noun string) string {
+	return strconv.Itoa(n) + " " + plural(n, noun)
 }
 
 // summary counts the events and says what the filter keeps.
