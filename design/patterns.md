@@ -275,9 +275,7 @@ view were picked.
   arrows. The punctuation and symbols `·`, `•`, `›` and `≡` qualify too.
 - Icons come from the one table in `internal/icons` the forms read too
   ([`tokens.md`](tokens.md#icons)): a Nerd Font glyph where coroner can tell the terminal
-  draws it, otherwise the emoji. Until
-  [EXC-2562](https://linear.app/macintacos/issue/EXC-2562/show-nerd-font-glyphs-where-the-terminal-has-them)
-  lands, the viewer always draws emoji.
+  draws it, otherwise the emoji.
 - A column of icons takes its width from the set in use: the badge column is as wide as
   the badges it renders.
 

@@ -84,6 +84,8 @@ pill's rounded caps, in [`internal/icons/icons.go`](../internal/icons/icons.go).
 - The timeline mark in a form's frame: `FormFrame.Edges()` in
   [`internal/cli/clikit/add_form.go`](../internal/cli/clikit/add_form.go).
 - The viewer takes its set through `viewer.Options.Icons`.
-- Still literals: the suggestions mark, `SuggestionsLabel` in
-  [`internal/cli/clikit/form_match.go`](../internal/cli/clikit/form_match.go), and the
-  emoji in form titles.
+- The forms' marks and titles: `SuggestionsLabel` in
+  [`internal/cli/clikit/form_match.go`](../internal/cli/clikit/form_match.go), the More
+  options confirm, Add another, New and Existing, and each form's title.
+- Which set draws: `icons.Detect` reads the terminal, and the `icons` config key or
+  `CORONER_ICONS` overrides it.
