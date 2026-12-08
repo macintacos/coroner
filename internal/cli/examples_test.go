@@ -11,8 +11,10 @@ import (
 	"slices"
 	"strings"
 	"testing/fstest"
+	"time"
 	"unicode"
 
+	tea "charm.land/bubbletea/v2"
 	. "github.com/onsi/ginkgo/v2"
 	. "github.com/onsi/gomega"
 	"github.com/spf13/cobra"
@@ -21,6 +23,8 @@ import (
 	"github.com/macintacos/coroner/internal/cli"
 	"github.com/macintacos/coroner/internal/cli/clikit"
 	"github.com/macintacos/coroner/internal/cli/help"
+	"github.com/macintacos/coroner/internal/timeline"
+	"github.com/macintacos/coroner/internal/viewer"
 )
 
 var _ = Describe("exampleLines", func() {
@@ -218,6 +222,22 @@ var _ = Describe("checkInvocation", func() {
 		Entry("-t twice to a one-timeline command", "coroner event add x -t a -t b", "-t"),
 		Entry("-t beside a positional timeline", "coroner timeline view mongo -t other", "-t"),
 	)
+
+	It("parses the command the viewer suggests for an empty timeline", func(ctx SpecContext) {
+		m, _ := viewer.New(viewer.Options{
+			Snapshot: viewer.Snapshot{Timelines: []timeline.Timeline{{Name: "inc-7350-search-latency"}}},
+			Location: time.UTC,
+		}).Update(tea.WindowSizeMsg{Width: 80, Height: 24})
+		var line string
+		for row := range strings.Lines(m.View().Content) {
+			if trimmed := strings.TrimSpace(row); strings.HasPrefix(trimmed, "coroner ") {
+				line = trimmed
+			}
+		}
+
+		Expect(splitWords(line)).To(HaveExactElements("coroner", "event", "add", "-t", "inc-7350-search-latency", "<text>"))
+		Expect(check(ctx, line)).To(Succeed())
+	})
 
 	DescribeTable("rejects a command line its commands' declarations forbid, saying why",
 		func(line, reason string) {

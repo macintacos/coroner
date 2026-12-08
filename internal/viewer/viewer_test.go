@@ -605,6 +605,18 @@ var _ = Describe("the viewer", func() {
 			matchGolden("empty", screen(open(empty, viewer.Match{}, l)))
 		})
 
+		It("suggests adding an event to the timeline on screen", func() {
+			Expect(screen(open(demoTimeline("inc-7350-search-latency"), viewer.Match{}, l))).To(ContainSubstring("coroner event add -t 'inc-7350-search-latency' '<text>'"))
+		})
+
+		It("quotes a timeline name holding ' as one POSIX word in the command it suggests", func() {
+			empty := fixture()
+			empty.Events, empty.Annotations = nil, nil
+			empty.Timelines[0].Name = "it's"
+
+			Expect(screen(open(empty, viewer.Match{}, l))).To(ContainSubstring(`-t 'it'\''s'`))
+		})
+
 		It("keeps the evidence mark on each line of a body with carriage returns", func() {
 			crlf := fixture()
 			crlf.Annotations[0].Body = "replSetStepDown called\r\nterm 12 -> 13\r"
