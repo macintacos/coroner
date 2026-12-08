@@ -79,6 +79,7 @@ rules say what a line holds; a new or changed line also updates that page.
      them.
    - `zone`: a time zone's name: `local`, `UTC` or an IANA name such as
      `America/New_York`.
+   - `icons`: the icon set the forms and the viewer draw, `glyphs` or `emoji`.
    - `flag`: the name of the one flag a line is about, spelled as `flags` spells it, such
      as `at`.
    - `input`: the text typed into a time flag.

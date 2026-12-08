@@ -326,8 +326,8 @@ func openOptions(opts viewer.Options, l *loader) tea.Model {
 }
 
 // openIcons is open drawing set's icons.
-func openIcons(snapshot viewer.Snapshot, match viewer.Match, l *loader, set icons.Set) tea.Model {
-	return openOptions(viewer.Options{Snapshot: snapshot, Match: match, Icons: set}, l)
+func openIcons(snapshot viewer.Snapshot, l *loader, set icons.Set) tea.Model {
+	return openOptions(viewer.Options{Snapshot: snapshot, Icons: set}, l)
 }
 
 func keyPress(name string) tea.KeyPressMsg {
@@ -600,14 +600,58 @@ var _ = Describe("the viewer", func() {
 		It("gives the badge column the width of the set in use", func() {
 			Expect(eventRows(open(wide(), viewer.Match{}, l), "xxx")[1]).To(HaveSuffix("🧾1 💬1 📎1 #12"))
 
-			glyphs := eventRows(openIcons(wide(), viewer.Match{}, l, icons.Glyphs), "xxx")[1]
+			glyphs := eventRows(openIcons(wide(), l, icons.Glyphs), "xxx")[1]
 			evidence := icons.Glyphs.Icon(icons.Evidence)
 			_, badges, _ := strings.Cut(glyphs, evidence)
 			Expect(lipgloss.Width(evidence+strings.TrimSuffix(badges, " #12"))).To(Equal(8), glyphs)
 		})
 
+		iconScreens := []TableEntry{
+			Entry("emoji at 80 columns", icons.Emoji, 80, 24),
+			Entry("emoji at 60 columns", icons.Emoji, 60, 20),
+			Entry("glyphs at 80 columns", icons.Glyphs, 80, 24),
+			Entry("glyphs at 60 columns", icons.Glyphs, 60, 20),
+		}
+
+		DescribeTable("keeps rows, badges and seq aligned in either set at 60 and 80 columns",
+			func(set icons.Set, w, h int) {
+				m := resize(openIcons(demoOverlay("inc-7314-checkout"), l, set), w, h)
+
+				// The strip's caption ends in timeline#seq too; a row's seq stands apart.
+				seq := regexp.MustCompile(` #\d+$`)
+				widths := map[int]bool{}
+				rows := 0
+				for line := range strings.Lines(screen(m)) {
+					line = strings.TrimRight(line, " \n")
+					if seq.MatchString(line) {
+						rows++
+						widths[lipgloss.Width(line)] = true
+					}
+				}
+
+				Expect(rows).To(BeNumerically(">=", 5))
+				Expect(widths).To(HaveLen(1))
+				for width := range widths {
+					Expect(width).To(BeNumerically("<=", w))
+				}
+			},
+			iconScreens,
+		)
+
+		DescribeTable("draws the checkout incident with #22 expanded in either set",
+			func(set icons.Set, w, h int) {
+				m := expand22(resize(openIcons(demoOverlay("inc-7314-checkout"), l, set), w, h))
+
+				matchGolden(fmt.Sprintf("icons-%s-%d", set, w), screen(m))
+				if set == icons.Glyphs {
+					expectFloors(profiled(m, colorprofile.ANSI))
+				}
+			},
+			iconScreens,
+		)
+
 		It("draws pills with rounded caps where glyphs draw", func() {
-			row := eventRows(openIcons(fixture(), viewer.Match{}, l, icons.Glyphs), "Replica lag")[0]
+			row := eventRows(openIcons(fixture(), l, icons.Glyphs), "Replica lag")[0]
 			left, right := icons.Glyphs.Caps()
 
 			Expect(row).To(ContainSubstring(left + "mongod" + right))
@@ -630,7 +674,7 @@ var _ = Describe("the viewer", func() {
 		It("draws every icon from the set it is given", func() {
 			kinds := []icons.Kind{icons.Source, icons.Tag, icons.Link, icons.Evidence, icons.Comment, icons.Attachment, icons.Author, icons.URL}
 			for set, other := range map[icons.Set]icons.Set{icons.Emoji: icons.Glyphs, icons.Glyphs: icons.Emoji} {
-				m := resize(openIcons(detailedLinked(), viewer.Match{}, l, set), 120, 40)
+				m := resize(openIcons(detailedLinked(), l, set), 120, 40)
 				m, _ = press(m, "enter")
 				shown := screen(m)
 				for _, k := range kinds {

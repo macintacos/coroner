@@ -121,6 +121,8 @@ Under `--debug` or `CORONER_DEBUG`, debug lines are written too, such as:
   `default time zone resolved`, with the `zone` and `by`, `file` (`default_timezone`) or
   `default`; and, when `--tz` is given, `time zone resolved`, with the `zone` it names and
   `by` `flag`;
+- `icons resolved`, with `icons`, `glyphs` or `emoji`, and `by`: `env` (`CORONER_ICONS`),
+  `file` (`icons`) or `default` (read from `TERM_PROGRAM`);
 - `timelines selected`, each time a command selects them, with `by`, the setting that
   selected them: `flag` for `-t`, `overlay` for `--overlay`, `name` for a timeline
   argument, `env` for `CORONER_TIMELINE` or `use` for `coroner timeline use`, and
