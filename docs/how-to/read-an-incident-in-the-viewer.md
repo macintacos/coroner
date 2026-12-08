@@ -128,6 +128,35 @@ to 00:40; #3 starts at 00:42:30, so no gap row separates them.
 
 A day row, such as `── Thu 2026-09-10 ───`, starts each day in the viewer's zone.
 
+## Find your place in the incident
+
+When the terminal has at least 24 rows, a time strip sits between the events and the
+status line. It draws every event the viewer has loaded on one axis that gives a long
+silence more room than a short one, without scaling to it, so a week-long incident and its
+busiest hour both fit:
+
+```text
+Sep 10                 Sep 11                                             Sep 12
+█·········46m··········█          █     █·················23h··················█
+▲ Thu 23:14:07 mongo-outage#2──────────────────────────────────────────────────╯
+
+enter expand • s source • t tag • / text • @ jump • ? keys • q quit
+```
+
+- The first row labels each day where its first event falls. A label that would run past
+  the right edge ends at the edge, and one that would run into the label before it is left
+  out.
+- The second row counts the events in each column, with a taller block for more. A silence
+  of 20 minutes or more draws as a dotted run carrying its length in one unit, `28m`, `8h`
+  or `3d`, where it fits.
+- The third row brackets, `╰──╯`, the events on screen, and `▲` marks the cursor's event,
+  followed by its time and `timeline#seq`, or, near the right edge, preceded by them. The
+  label is written over the bracket where they meet.
+
+Under a filter the strip shows the matching events, and several timelines share its one
+row. A timeline with fewer than two events, or with no time between them, shows no strip.
+`b` hides or shows it.
+
 ## Expand an event
 
 `enter` expands the event under the cursor, and `enter` again collapses it. An expanded
@@ -203,6 +232,7 @@ lists it.
 | `t`            | Filter by tag.                                                       |
 | `/`            | Filter by text.                                                      |
 | `@`            | Jump to a time.                                                      |
+| `b`            | Show or hide the time strip.                                         |
 | `r`            | Refresh.                                                             |
 | `?`            | Show every key; `?` or `esc` closes the list, and `q` quits from it. |
 | `esc`          | Close a prompt or the key list.                                      |
@@ -216,8 +246,8 @@ Keys
 
 ↑/k    up/scroll    enter expand          s filter by source    ?      keys
 ↓/j    dn/scroll    @     jump to time    t filter by tag       esc    close
-pgup   page up      r     refresh         / filter by text      q      quit
-pgdn   page down                                                ctrl+c interrupt
+pgup   page up      b     strip           / filter by text      q      quit
+pgdn   page down    r     refresh                               ctrl+c interrupt
 g/home first
 G/end  last
 ```

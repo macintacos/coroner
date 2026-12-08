@@ -15,16 +15,17 @@
    flags. Never filter or sort events in memory. The picker's `/` narrows its timeline
    rows in memory, which filters no events.
 3. **Order and gaps come from the domain:** events arrive in `timeline.CompareEvents`
-   order, and gap rows come from `timeline.Gaps`. Never compute either in the view. Day
-   headings come from `timetext`'s `Reading.Day`, the day an event's instant falls on, so
-   they follow domain order.
+   order, and gap rows and the strip's silences come from `timeline.Gaps`. Never compute
+   either in the view. Day headings come from `timetext`'s `Reading.Day`, the day an
+   event's instant falls on, so they follow domain order.
 4. **Color never carries meaning alone:** evidence and comments, gaps, day breaks, the
    current timeline, an overlay's timelines and the cursor each have a glyph or word as
    well, so `NO_COLOR` and `--no-color` lose nothing. Use the 16 ANSI colors, which the
    terminal's theme picks shades for.
-5. **The screen is pinned by goldens:** `testdata/*.golden` hold `View()` at 80×20 in
-   America/New_York, with a fixed clock and escape sequences stripped. Rewrite them only
-   with `go test ./internal/viewer -update`, and read the diff before committing it.
+5. **The screen is pinned by goldens:** `testdata/*.golden` hold `View()` at 80×20, except
+   the strip's, `strip*.golden`, at 80×24, in America/New_York, with a fixed clock and
+   escape sequences stripped. Rewrite them only with `go test ./internal/viewer -update`,
+   and read the diff before committing it.
 6. **Images leave only through `tea.Raw`, and only once the terminal has answered:** the
    renderer drops escape sequences in `View()`. `graphics.Transmit` and `graphics.Place`
    go out through `tea.Raw`, and the image then shows through `graphics.Cells`,

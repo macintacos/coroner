@@ -35,9 +35,6 @@ Open items first, then the log, newest first.
   under reduced motion.
 - **Keys on the export page.** `viewer.js` gains `j`/`k`, `/`, `?` and `esc`, shows each
   control's key on the control, hides the hints behind a setting and on touch screens.
-- **Time strip ([EXC-2546](https://linear.app/macintacos/issue/EXC-2546)).** The viewer
-  draws strip 1 in 3 lines between the list and the status line, and `b` shows or hides
-  it.
 - **Detail ([EXC-2548](https://linear.app/macintacos/issue/EXC-2548)).** The expanded
   event shows its full text wrapped, the meta line, the tags and the links, and
   `annotationLines()` wraps each comment and keeps evidence's lines, ending a cut line in
