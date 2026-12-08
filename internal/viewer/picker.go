@@ -279,11 +279,16 @@ func (p Picker) View() tea.View {
 func (p Picker) resize(width, height int) Picker {
 	p.width, p.height = width, height
 	p.list.SetWidth(width)
-	height -= lipgloss.Height(p.headerView()) + lipgloss.Height(p.keyBarView())
+	height -= lipgloss.Height(p.headerView())
 	if notice := p.noticeView(); notice != "" {
 		height -= lipgloss.Height(notice)
 	}
-	p.list.SetHeight(max(height, 1))
+
+	// The full key list grows by the page keys once the list's height splits it into pages, so it is
+	// measured again after the list takes its height.
+	p.list.SetHeight(max(height-lipgloss.Height(p.keyBarView()), 1))
+	p.list.SetHeight(max(height-lipgloss.Height(p.keyBarView()), 1))
+
 	return p
 }
 

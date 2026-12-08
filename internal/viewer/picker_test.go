@@ -5,6 +5,7 @@ import (
 	"io"
 	"reflect"
 	"regexp"
+	"slices"
 	"strings"
 	"time"
 
@@ -14,6 +15,7 @@ import (
 	. "github.com/onsi/ginkgo/v2"
 	. "github.com/onsi/gomega"
 
+	"github.com/macintacos/coroner/internal/export"
 	"github.com/macintacos/coroner/internal/timeline"
 	"github.com/macintacos/coroner/internal/viewer"
 )
@@ -56,6 +58,45 @@ func pickerOverlays() []timeline.Overlay {
 		ID: "0199a1b2-0000-7000-8000-000000000040", Name: "both",
 		TimelineIDs: []string{rows[2].Timeline.ID, rows[0].Timeline.ID},
 	}}
+}
+
+// pickerFromDemo lists the demo's timelines, inc-7314-checkout current, and its two overlays.
+func pickerFromDemo() ([]viewer.TimelineRow, []timeline.Overlay) {
+	records := demoRecords()
+	var rows []viewer.TimelineRow
+	for _, r := range records {
+		t, ok := r.(export.Timeline)
+		if !ok {
+			continue
+		}
+		row := viewer.TimelineRow{Timeline: t.Domain(), Current: t.Name == "inc-7314-checkout"}
+		var evs []timeline.Event
+		for _, r := range records {
+			if e, ok := r.(export.Event); ok && e.TimelineID == t.ID {
+				evs = append(evs, e.Domain())
+			}
+		}
+		slices.SortFunc(evs, timeline.CompareEvents)
+		row.EventCount = len(evs)
+		if len(evs) > 0 {
+			row.Last = &evs[len(evs)-1]
+		}
+		rows = append(rows, row)
+	}
+
+	ids := map[string]string{}
+	for _, r := range rows {
+		ids[r.Timeline.Name] = r.Timeline.ID
+	}
+	var all []string
+	for _, n := range incAll() {
+		all = append(all, ids[n])
+	}
+
+	return rows, []timeline.Overlay{
+		{ID: "0199a1b2-0000-7000-8000-0000000000f1", Name: "inc-7314", TimelineIDs: []string{all[0], all[1], all[2], all[4]}},
+		{ID: "0199a1b2-0000-7000-8000-0000000000f2", Name: "inc-7314-all", TimelineIDs: all},
+	}
 }
 
 func openPicker(notice string) tea.Model {
@@ -271,6 +312,20 @@ var _ = Describe("the timeline picker", func() {
 		Expect(lines[len(lines)-1]).To(SatisfyAll(
 			ContainSubstring("v view"), ContainSubstring("space mark"), ContainSubstring("? keys"), HaveSuffix("q quit"),
 		))
+	})
+
+	It("keeps the window's height with the full key list open at 120×36", func() {
+		rows, overlays := pickerFromDemo()
+		m, _ := viewer.NewPicker(viewer.PickOptions{Rows: rows, Overlays: overlays, Location: newYork()}).
+			Update(tea.WindowSizeMsg{Width: 120, Height: 36})
+
+		m, _ = press(m, "?")
+
+		Expect(lines(m)).To(HaveLen(36))
+		for _, line := range lines(m) {
+			Expect(lipgloss.Width(line)).To(BeNumerically("<=", 120), line)
+		}
+		Expect(screen(m)).To(SatisfyAll(ContainSubstring("go to start"), ContainSubstring("? close")))
 	})
 
 	It("names each filter key beside a one-word action", func() {
