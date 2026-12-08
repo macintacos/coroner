@@ -90,7 +90,10 @@ Settled while letting a combined view show one timeline alone
   The bar reads `1–5 solo` after `enter expand`; `0 all` shows only while a timeline is
   hidden, as `bksp back` does only while there is a way back, so at 80 columns `/ search`
   keeps its place. `?` lists both. Chosen over a key per timeline in the bar, which would
-  crowd out the other hints.
+  crowd out the other hints. At 60 columns the timeline hints keep their place and
+  `s/t/f filter` and `/ search` yield, chosen over ranking the bar's hints to drop in an
+  order other than their position, which would change the shared drop rule of
+  [movement keys and key bars](#2026-12-08-movement-keys-and-key-bars).
 - **Fold key:** `=` is offered only when folding changes the rows, so a solo view, or a
   filter that hides every copy's twin, does not offer it. Chosen over offering `=`
   whenever copies are loaded, under which `=` did nothing visible but flipped the next

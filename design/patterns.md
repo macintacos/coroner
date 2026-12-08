@@ -147,7 +147,9 @@ view were picked.
   submitted search until esc or a blank search clears it, `n/N match` stands in for
   `/ search`. After `@ jump` the bar shows `l link`, or `bksp back` in its place while
   there is a way back. At 80 columns `@ jump`, `l link`, `bksp back` and `i overview`
-  yield as needed, while `/ search` or `n/N match` keeps its place.
+  yield as needed, while `/ search` or `n/N match` keeps its place. At 60 columns with
+  several timelines open, `s/t/f filter` and `/ search` yield to `1–5 solo` and `0 all`,
+  and `= unfold` where copies fold, while `?` lists every key.
 - A bar too wide for the window drops the hint before its last two until it fits, so
   `i overview` goes first and the list's `? keys • q quit` last.
 - The time zone shows once, in the header.
