@@ -104,19 +104,25 @@ func viewTimelines(ctx context.Context, cmd *cobra.Command, app clikit.App) erro
 		return writeTimelineView(o, z, snapshot)
 	}
 
+	return openViewer(ctx, app, inv, z, viewer.Options{
+		Snapshot: snapshot,
+		Match:    viewer.Match{Sources: filter.Sources, Tags: filter.Tags, Contains: filter.Contains},
+	})
+}
+
+// openViewer shows opts.Snapshot, under opts.Match, in the viewer on app's terminal, with times in
+// z, filling in the rest of opts.
+func openViewer(ctx context.Context, app clikit.App, inv clikit.Invocation, z clikit.Zone, opts viewer.Options) error {
 	logger, flush := ViewerDiagnostics(app.Log, app.Err)
 	term := viewer.Terminal{
 		In: app.In, Out: app.Out, NoColor: !inv.OutColor, Graphics: graphics.Detect(app.LookupEnv), Env: terminalEnv(app.LookupEnv),
 	}
-	err = viewer.Run(ctx, term, viewer.Options{
-		Snapshot: snapshot,
-		Match:    viewer.Match{Sources: filter.Sources, Tags: filter.Tags, Contains: filter.Contains},
-		Load:     Loader(ctx, OpenLoggingTo(app.OpenStoreReadOnly, logger), cfg.DBPath, clikit.TimelineIDs(snapshot.Timelines)),
-		Image:    BlobReader(app.ReadFile, cfg.DBPath),
-		Log:      logger,
-		Location: z.Loc, ZoneLabel: z.Label, Now: app.Now,
-	})
-	err = errors.Join(err, flush())
+	opts.Load = Loader(ctx, OpenLoggingTo(app.OpenStoreReadOnly, logger), inv.Cfg.DBPath, clikit.TimelineIDs(opts.Snapshot.Timelines))
+	opts.Image = BlobReader(app.ReadFile, inv.Cfg.DBPath)
+	opts.Log = logger
+	opts.Location, opts.ZoneLabel, opts.Now = z.Loc, z.Label, app.Now
+
+	err := errors.Join(viewer.Run(ctx, term, opts), flush())
 	if errors.Is(err, viewer.ErrInterrupted) {
 		return &clikit.Error{Kind: clikit.KindInterrupted, Message: "interrupted", Err: err}
 	}

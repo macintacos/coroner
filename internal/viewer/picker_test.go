@@ -48,9 +48,22 @@ func approximate(e timeline.Event) *timeline.Event {
 	return &e
 }
 
+// pickerOverlays saves one overlay, both, over checkout-rollback then mongo-outage.
+func pickerOverlays() []timeline.Overlay {
+	rows := pickerRows()
+	return []timeline.Overlay{{
+		ID: "0199a1b2-0000-7000-8000-000000000040", Name: "both",
+		TimelineIDs: []string{rows[2].Timeline.ID, rows[0].Timeline.ID},
+	}}
+}
+
 func openPicker(notice string) tea.Model {
-	m, _ := viewer.NewPicker(viewer.PickOptions{Rows: pickerRows(), Notice: notice, Location: newYork()}).
-		Update(tea.WindowSizeMsg{Width: 80, Height: 20})
+	return openPickerAt(notice, 80, 20)
+}
+
+func openPickerAt(notice string, width, height int) tea.Model {
+	m, _ := viewer.NewPicker(viewer.PickOptions{Rows: pickerRows(), Overlays: pickerOverlays(), Notice: notice, Location: newYork()}).
+		Update(tea.WindowSizeMsg{Width: width, Height: height})
 	return m
 }
 
@@ -73,13 +86,41 @@ func messages(cmd tea.Cmd) []tea.Msg {
 	return msgs
 }
 
-// pickedName is the name of the timeline m picked, or "" when it picked none.
-func pickedName(m tea.Model) string {
+// chosen is how m was left: its action and the names of the timelines it acts on.
+func chosen(m tea.Model) (viewer.PickAction, []string) {
 	GinkgoHelper()
 	p, ok := m.(viewer.Picker)
 	Expect(ok).To(BeTrue())
-	t, _ := p.Picked()
-	return t.Name
+	c := p.Choice()
+	var names []string
+	for _, t := range c.Timelines {
+		names = append(names, t.Name)
+	}
+	return c.Action, names
+}
+
+// expectChoice fails unless m was left with action on the timelines named.
+func expectChoice(m tea.Model, action viewer.PickAction, names ...string) {
+	GinkgoHelper()
+	got, gotNames := chosen(m)
+	Expect(got).To(Equal(action))
+	Expect(gotNames).To(Equal(names))
+}
+
+// filtered types "/" then text into m's filter.
+func filtered(m tea.Model, text string) tea.Model {
+	m, cmd := press(m, "/")
+	m, _ = drainMsgs(m, cmd)
+	for _, r := range text {
+		m, cmd = m.Update(tea.KeyPressMsg{Code: r, Text: string(r)})
+	}
+	m, _ = drainMsgs(m, cmd)
+	return m
+}
+
+// statusLine is the picker's status line, under its header.
+func statusLine(m tea.Model) string {
+	return strings.TrimSpace(strings.Split(screen(m), "\n")[1])
 }
 
 var _ = Describe("the timeline picker", func() {
@@ -121,6 +162,90 @@ var _ = Describe("the timeline picker", func() {
 		It("says which layer selects the timeline commands act on", func() {
 			matchGolden("picker-notice", screen(openPicker(`CORONER_TIMELINE="mongo-outage" selects the timeline commands act on`)))
 		})
+
+		It("marks the timelines to view together", func() {
+			m, _ := press(openPicker(""), "up", " ", "down", "down", " ")
+			matchGolden("picker-marked", screen(m))
+		})
+
+		It("lays the picker out at 60×20", func() {
+			matchGolden("picker-60", screen(openPickerAt("", 60, 20)))
+		})
+	})
+
+	It("views the timeline under the cursor with v", func() {
+		m, cmd := press(openPicker(""), "v")
+
+		Expect(cmd()).To(BeAssignableToTypeOf(tea.QuitMsg{}))
+		expectChoice(m, viewer.PickView, "db-2-disk-full")
+	})
+
+	It("marks timelines with space and views the marked ones together with v, in list order", func() {
+		m, cmd := press(openPicker(""), "down", " ", "up", "up", " ", "v")
+
+		Expect(cmd()).To(BeAssignableToTypeOf(tea.QuitMsg{}))
+		expectChoice(m, viewer.PickView, "mongo-outage", "checkout-rollback")
+	})
+
+	It("unmarks a marked timeline with space", func() {
+		m, _ := press(openPicker(""), "down", " ", "up", " ", "down", " ", "v")
+
+		expectChoice(m, viewer.PickView, "db-2-disk-full")
+	})
+
+	It("keeps marks through a filter", func() {
+		m, _ := press(openPicker(""), " ")
+		m, _ = press(filtered(m, "election"), "enter", " ", "v")
+
+		expectChoice(m, viewer.PickView, "mongo-outage", "db-2-disk-full")
+	})
+
+	It("types v and space into the filter while filtering", func() {
+		m, cmd := press(filtered(openPicker(""), ""), "v", " ")
+
+		Expect(messages(cmd)).NotTo(ContainElement(BeAssignableToTypeOf(tea.QuitMsg{})))
+		expectChoice(m, viewer.PickNone)
+		Expect(screen(m)).To(ContainSubstring("Filter: v "))
+	})
+
+	It("lists saved overlays after the timelines and views one with v", func() {
+		m, _ := press(openPicker(""), "G")
+		Expect(cursorLine(m)).To(MatchRegexp(`both\s+overlay of checkout-rollback, mongo-outage`))
+
+		m, cmd := press(m, "v")
+		Expect(cmd()).To(BeAssignableToTypeOf(tea.QuitMsg{}))
+		expectChoice(m, viewer.PickView, "checkout-rollback", "mongo-outage")
+	})
+
+	DescribeTable("says enter and space act on timelines on an overlay row",
+		func(key string) {
+			m, cmd := press(openPicker(""), "G", key)
+
+			Expect(messages(cmd)).NotTo(ContainElement(BeAssignableToTypeOf(tea.QuitMsg{})))
+			expectChoice(m, viewer.PickNone)
+			Expect(statusLine(m)).To(Equal("enter and space act on timelines; v views an overlay"))
+			m, _ = press(m, "k")
+			Expect(statusLine(m)).To(Equal("3 of 4"))
+		},
+		Entry("on enter", "enter"),
+		Entry("on space", " "),
+	)
+
+	It("counts the marked timelines", func() {
+		m, _ := press(openPicker(""), " ", "down", " ")
+
+		Expect(statusLine(m)).To(Equal("3 of 4 · 2 marked"))
+	})
+
+	It("fits 60×20", func() {
+		s := screen(openPickerAt("", 60, 20))
+
+		lines := strings.Split(s, "\n")
+		Expect(lines).To(HaveLen(20))
+		for _, line := range lines {
+			Expect(lipgloss.Width(line)).To(BeNumerically("<=", 60), line)
+		}
+		Expect(s).To(SatisfyAll(ContainSubstring("v view"), ContainSubstring("space mark")))
 	})
 
 	It("shows every row's title, refs, event count and last event, however long a name", func() {
@@ -170,19 +295,12 @@ var _ = Describe("the timeline picker", func() {
 
 	It("says how many rows match a filter", func() {
 		// Typing filters through a command; enter on a filter matching nothing drops it.
-		typeFilter := func(text string) tea.Model {
-			m, cmd := press(openPicker(""), "/")
-			m, _ = drainMsgs(m, cmd)
-			for _, r := range text {
-				m, cmd = m.Update(tea.KeyPressMsg{Code: r, Text: string(r)})
-			}
-			m, _ = drainMsgs(m, cmd)
-			return m
-		}
+		typeFilter := func(text string) tea.Model { return filtered(openPicker(""), text) }
 
 		applied, _ := press(typeFilter("election"), "enter")
 		Expect(screen(applied)).To(ContainSubstring("1 of 1 matching “election”"))
 		Expect(screen(typeFilter("zzz"))).To(ContainSubstring("nothing matches “zzz”"))
+		Expect(statusLine(typeFilter(""))).To(Equal("1 of 4"))
 	})
 
 	It("cuts a title only at the window's edge", func() {
@@ -206,7 +324,7 @@ var _ = Describe("the timeline picker", func() {
 		m, cmd := press(openPicker(""), "down", "enter")
 
 		Expect(cmd()).To(BeAssignableToTypeOf(tea.QuitMsg{}))
-		Expect(pickedName(m)).To(Equal("checkout-rollback"))
+		expectChoice(m, viewer.PickUse, "checkout-rollback")
 	})
 
 	It("narrows the rows to the name or title typed after /", func() {
@@ -220,7 +338,7 @@ var _ = Describe("the timeline picker", func() {
 
 		Expect(screen(m)).NotTo(ContainSubstring("db-2-disk-full"))
 		m, _ = press(m, "enter")
-		Expect(pickedName(m)).To(Equal("mongo-outage"))
+		expectChoice(m, viewer.PickUse, "mongo-outage")
 	})
 
 	It("types q into the filter rather than quitting", func() {
@@ -236,7 +354,7 @@ var _ = Describe("the timeline picker", func() {
 			m, cmd := press(openPicker(""), key)
 
 			Expect(cmd()).To(BeAssignableToTypeOf(want))
-			Expect(pickedName(m)).To(BeEmpty())
+			expectChoice(m, viewer.PickNone)
 		},
 		Entry("on q", "q", tea.QuitMsg{}),
 		Entry("on esc", "esc", tea.QuitMsg{}),
@@ -244,7 +362,7 @@ var _ = Describe("the timeline picker", func() {
 	)
 
 	Describe("running on a terminal", func() {
-		pick := func(keys string) (timeline.Timeline, bool, error) {
+		pick := func(keys string) (viewer.Choice, error) {
 			in, typed := io.Pipe()
 			DeferCleanup(typed.Close)
 			go func() { _, _ = typed.Write([]byte(keys)) }()
@@ -253,23 +371,25 @@ var _ = Describe("the timeline picker", func() {
 				viewer.PickOptions{Rows: pickerRows(), Location: time.UTC})
 		}
 
-		It("returns the timeline picked with enter", func() {
-			t, ok, err := pick("\r")
+		DescribeTable("returns how the picker was left",
+			func(keys string, action viewer.PickAction, names ...string) {
+				c, err := pick(keys)
 
-			Expect(err).NotTo(HaveOccurred())
-			Expect(ok).To(BeTrue())
-			Expect(t.Name).To(Equal("db-2-disk-full"))
-		})
-
-		It("returns nothing picked on q", func() {
-			_, ok, err := pick("q")
-
-			Expect(err).NotTo(HaveOccurred())
-			Expect(ok).To(BeFalse())
-		})
+				Expect(err).NotTo(HaveOccurred())
+				Expect(c.Action).To(Equal(action))
+				got := []string{}
+				for _, t := range c.Timelines {
+					got = append(got, t.Name)
+				}
+				Expect(got).To(Equal(names))
+			},
+			Entry("using the timeline under the cursor on enter", "\r", viewer.PickUse, "db-2-disk-full"),
+			Entry("viewing the timeline under the cursor on v", "v", viewer.PickView, "db-2-disk-full"),
+			Entry("with nothing on q", "q", viewer.PickNone),
+		)
 
 		It("returns ErrInterrupted on ctrl+c", func() {
-			_, _, err := pick("\x03")
+			_, err := pick("\x03")
 			Expect(err).To(MatchError(viewer.ErrInterrupted))
 		})
 	})

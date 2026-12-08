@@ -433,6 +433,14 @@ var _ = Describe("the viewer", func() {
 		Entry("the picker with a notice", func(*loader) tea.Model {
 			return openPicker(`CORONER_TIMELINE="mongo-outage" selects the timeline commands act on`)
 		}),
+		Entry("the picker with marked rows", func(*loader) tea.Model {
+			m, _ := press(openPicker(""), "up", " ", "down", "down", " ")
+			return m
+		}),
+		Entry("the picker with an overlay row", func(*loader) tea.Model {
+			m, _ := press(openPicker(""), "G")
+			return m
+		}),
 	)
 
 	Describe("its screen", func() {

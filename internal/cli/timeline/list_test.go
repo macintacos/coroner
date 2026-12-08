@@ -6,7 +6,9 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"regexp"
 	"sync/atomic"
+	"time"
 
 	. "github.com/onsi/ginkgo/v2"
 	. "github.com/onsi/gomega"
@@ -55,6 +57,40 @@ var _ = Describe("timeline list on a terminal", func() {
 		a := app
 		a.In, a.InIsTTY, a.OutIsTTY = in, true, true
 		return run(ctx, a, append([]string{"timeline", "list"}, args...)...)
+	}
+
+	// pickThenRepeat runs timeline list under --debug on a terminal that types keys, then types again
+	// every 20 ms until the command returns: the picker's input goroutine may swallow the first byte
+	// typed after it quits, so the viewer that opens next is sent its key until it reads one. A pipe
+	// sends no window size, so the viewer draws nothing; the diagnostic log says what it read.
+	pickThenRepeat := func(ctx SpecContext, keys, again string, args ...string) int {
+		GinkgoHelper()
+		in, typed := io.Pipe()
+		DeferCleanup(typed.Close)
+		done := make(chan struct{})
+		go func() {
+			_, err := typed.Write([]byte(keys))
+			if err != nil {
+				return
+			}
+			for {
+				select {
+				case <-done:
+					return
+				case <-time.After(20 * time.Millisecond):
+					_, err = typed.Write([]byte(again))
+					if err != nil {
+						return
+					}
+				}
+			}
+		}()
+		a := app
+		a.In, a.InIsTTY, a.OutIsTTY = in, true, true
+
+		code := run(ctx, a, append([]string{"timeline", "list", "--debug"}, args...)...)
+		close(done)
+		return code
 	}
 
 	current := func(ctx SpecContext) string {
@@ -162,6 +198,54 @@ var _ = Describe("timeline list on a terminal", func() {
 	It("exits 130 and changes nothing on ctrl+c", func(ctx SpecContext) {
 		Expect(pick(ctx, "j\x03")).To(Equal(130))
 		Expect(current(ctx)).To(Equal("mongo-outage"))
+	})
+
+	Describe("viewing with v", func() {
+		BeforeEach(func(ctx SpecContext) {
+			Expect(run(ctx, app, "event", "add", "Election storm began", "--at", "2026-09-11T03:10:00Z", "-t", "mongo-outage")).
+				To(Equal(0), errOut.String())
+		})
+
+		// viewed is the diagnostic log's line for the snapshot the viewer opened on: its counts.
+		viewed := func() string {
+			GinkgoHelper()
+			logged, err := os.ReadFile(config.DiagnosticLogPath(env["CORONER_DB"]))
+			Expect(err).NotTo(HaveOccurred())
+			return regexp.MustCompile(`"counts":\{"timelines":\d+,"events":\d+`).FindString(string(logged))
+		}
+
+		It("opens the viewer on the timeline under the cursor with v and changes nothing", func(ctx SpecContext) {
+			Expect(pickThenRepeat(ctx, "jv", "q")).To(Equal(0), errOut.String())
+
+			Expect(viewed()).To(HaveSuffix(`"timelines":1,"events":1`))
+			Expect(current(ctx)).To(Equal("mongo-outage"))
+		}, NodeTimeout(10*time.Second))
+
+		It("opens the marked timelines as one view with v", func(ctx SpecContext) {
+			Expect(pickThenRepeat(ctx, " j v", "q")).To(Equal(0), errOut.String())
+
+			Expect(viewed()).To(HaveSuffix(`"timelines":2,"events":2`))
+		}, NodeTimeout(10*time.Second))
+
+		It("opens a saved overlay with v", func(ctx SpecContext) {
+			Expect(run(ctx, app, "overlay", "create", "both", "-t", "mongo-outage", "-t", "db-2-disk-full")).To(Equal(0), errOut.String())
+
+			Expect(pickThenRepeat(ctx, "Gv", "q")).To(Equal(0), errOut.String())
+
+			Expect(viewed()).To(HaveSuffix(`"timelines":2,"events":2`))
+		}, NodeTimeout(10*time.Second))
+
+		It("exits 130 on ctrl+c in the viewer it opened", func(ctx SpecContext) {
+			Expect(pickThenRepeat(ctx, "jv", "\x03")).To(Equal(130))
+		}, NodeTimeout(10*time.Second))
+
+		It("logs the timelines picked to view under --debug", func(ctx SpecContext) {
+			Expect(pickThenRepeat(ctx, " j v", "q")).To(Equal(0), errOut.String())
+
+			logged, err := os.ReadFile(config.DiagnosticLogPath(env["CORONER_DB"]))
+			Expect(err).NotTo(HaveOccurred())
+			Expect(string(logged)).To(ContainSubstring(`"msg":"timelines picked to view","command":"coroner timeline list","timelines":["mongo-outage","db-2-disk-full"]`))
+		}, NodeTimeout(10*time.Second))
 	})
 
 	DescribeTable("prints the plain list without reading keys when a format is asked for or input is turned off",
