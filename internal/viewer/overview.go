@@ -19,19 +19,19 @@ func (m Model) overviewLines() []string {
 		lines = append(lines, "")
 	}
 
-	tags, sources := map[string]int{}, map[string]int{}
+	tagCounts, sourceCounts := map[string]int{}, map[string]int{}
 	for _, e := range m.snapshot.allEvents() {
 		for _, t := range e.Tags {
-			tags[t]++
+			tagCounts[t]++
 		}
 		if e.Source != nil {
-			sources[*e.Source]++
+			sourceCounts[*e.Source]++
 		}
 	}
-	lines = append(lines, m.countsBlock("Tags", "No tags.", tagItems(slices.Sorted(maps.Keys(tags))), tags)...)
+	lines = append(lines, m.countsBlock("Tags", "No tags.", tagItems(slices.Sorted(maps.Keys(tagCounts))), tagCounts)...)
 	lines = append(lines, "")
 
-	return append(lines, m.countsBlock("Sources", "No sources.", slices.Sorted(maps.Keys(sources)), sources)...)
+	return append(lines, m.countsBlock("Sources", "No sources.", slices.Sorted(maps.Keys(sourceCounts)), sourceCounts)...)
 }
 
 // timelineBlock is timeline i's short name and title, its refs, then its annotations on the whole
@@ -62,8 +62,8 @@ func (m Model) countsBlock(heading, empty string, names []string, counts map[str
 		return []string{indent + heading, expandedIndent + empty}
 	}
 	items := make([]string, len(names))
-	for i, n := range names {
-		items[i] = n + " " + strconv.Itoa(counts[n])
+	for i, name := range names {
+		items[i] = name + " " + strconv.Itoa(counts[name])
 	}
 
 	return append([]string{indent + heading}, m.packed(items, "  ")...)
