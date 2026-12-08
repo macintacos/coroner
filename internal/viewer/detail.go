@@ -60,8 +60,8 @@ func (m Model) detailLines(e timeline.Event) []string {
 // indent.
 func (m Model) eventBlock(e timeline.Event) []string {
 	lines := m.wrapped(expandedIndent, printable(e.Text), lipgloss.NewStyle())
-	lines = append(lines, m.packed(expandedIndent, m.metaItems(e), " · ")...)
-	lines = append(lines, m.packed(expandedIndent, tagItems(e.Tags), "  ")...)
+	lines = append(lines, m.packed(m.metaItems(e), " · ")...)
+	lines = append(lines, m.packed(tagItems(e.Tags), "  ")...)
 
 	return append(lines, m.linkLines(e)...)
 }
@@ -186,11 +186,11 @@ func (m Model) wrapped(prefix, text string, style lipgloss.Style) []string {
 	return lines
 }
 
-// packed puts items on lines that fit the window after prefix, sep between them, splitting only an
-// item wider than that on its own, each line after prefix. A split item ends its line, so its tail
-// never reads as part of the next item.
-func (m Model) packed(prefix string, items []string, sep string) []string {
-	limit := max(m.width-lipgloss.Width(prefix), 1)
+// packed puts items on lines that fit the window after the detail's indent, sep between them,
+// splitting only an item wider than that on its own, each line after the indent. A split item ends
+// its line, so its tail never reads as part of the next item.
+func (m Model) packed(items []string, sep string) []string {
+	limit := max(m.width-lipgloss.Width(expandedIndent), 1)
 	var lines []string
 	lastItemSplit := false
 	for _, item := range items {
@@ -205,7 +205,7 @@ func (m Model) packed(prefix string, items []string, sep string) []string {
 	}
 
 	for i, line := range lines {
-		lines[i] = prefix + line
+		lines[i] = expandedIndent + line
 	}
 
 	return lines

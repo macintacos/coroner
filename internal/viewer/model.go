@@ -106,6 +106,8 @@ type Model struct {
 	shortNames []string
 	// annotations holds the snapshot's annotations by event id.
 	annotations map[string][]timeline.Annotation
+	// timelineAnnotations holds the snapshot's annotations on no event by timeline id.
+	timelineAnnotations map[string][]timeline.Annotation
 	// links holds the snapshot's links by the id of each event they join, oldest first, each read
 	// from that event's end.
 	links map[string][]linkView
@@ -137,6 +139,8 @@ type Model struct {
 	prompt        prompt
 	input         textinput.Model
 	showHelp      bool
+	showOverview  bool
+	overview      viewport.Model
 	status        statusMessage
 	keys          keyMap
 	help          help.Model
@@ -161,6 +165,7 @@ func New(opts Options) Model {
 		keys:     newKeyMap(),
 		help:     h,
 		body:     viewport.New(),
+		overview: viewport.New(),
 		width:    80,
 		height:   24,
 		styles:   s,
@@ -219,6 +224,8 @@ func (m Model) keyPressed(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
 		return m.promptKey(msg)
 	case m.showHelp:
 		return m.helpKey(msg)
+	case m.showOverview:
+		return m.overviewKey(msg)
 	}
 
 	return m.listKey(msg)
@@ -230,6 +237,30 @@ func (m Model) helpKey(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
 		return m, tea.Quit
 	case key.Matches(msg, m.keys.help, m.keys.cancel):
 		m.showHelp = false
+	}
+
+	return m, nil
+}
+
+func (m Model) overviewKey(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
+	switch {
+	case key.Matches(msg, m.keys.quit):
+		return m, tea.Quit
+	case key.Matches(msg, m.keys.overview, m.keys.cancel):
+		m.showOverview = false
+		return m, nil
+	case key.Matches(msg, m.keys.top):
+		m.overview.GotoTop()
+	case key.Matches(msg, m.keys.bottom):
+		m.overview.GotoBottom()
+	case key.Matches(msg, m.keys.up):
+		m.overview.ScrollUp(1)
+	case key.Matches(msg, m.keys.down):
+		m.overview.ScrollDown(1)
+	case key.Matches(msg, m.keys.pageUp):
+		m.overview.PageUp()
+	case key.Matches(msg, m.keys.pageDown):
+		m.overview.PageDown()
 	}
 
 	return m, nil
@@ -265,6 +296,10 @@ func (m Model) listKey(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
 	case key.Matches(msg, m.keys.help):
 		m.showHelp = true
 		return m, nil
+	case key.Matches(msg, m.keys.overview):
+		m.showOverview = true
+		m.overview.GotoTop()
+		return m.render(), nil
 	case key.Matches(msg, m.keys.strip):
 		m.stripHidden = !m.stripHidden
 		return m.placeImages()
@@ -541,10 +576,13 @@ func (m Model) show(snapshot Snapshot, match Match) Model {
 	}
 	m.shortNames = shortNames(names)
 	m.annotations = map[string][]timeline.Annotation{}
+	m.timelineAnnotations = map[string][]timeline.Annotation{}
 	for _, a := range snapshot.Annotations {
-		if a.EventID != nil {
-			m.annotations[*a.EventID] = append(m.annotations[*a.EventID], a)
+		if a.EventID == nil {
+			m.timelineAnnotations[a.TimelineID] = append(m.timelineAnnotations[a.TimelineID], a)
+			continue
 		}
+		m.annotations[*a.EventID] = append(m.annotations[*a.EventID], a)
 	}
 	m.links = map[string][]linkView{}
 	for _, l := range snapshot.Links {
@@ -583,6 +621,9 @@ func (m Model) render() Model {
 		m.details = newDetailCache(m.width)
 	}
 	m.lines, m.blocks = m.bodyLines()
+	if m.showOverview {
+		m.overview.SetContentLines(m.overviewLines())
+	}
 	if m.strip == nil || m.strip.width != m.width {
 		m.strip = newStrip(m.snapshot.Events, m.opts.Location, m.width, m.styles.gap.UnsetBold())
 	}
@@ -614,6 +655,8 @@ func (m Model) scroll() Model {
 	m.body.SetWidth(m.width)
 	m.body.SetHeight(m.bodyHeight())
 	m.body.SetContentLines(m.lines)
+	m.overview.SetWidth(m.width)
+	m.overview.SetHeight(m.body.Height())
 
 	var cursor block
 	if len(m.blocks) > 0 {
@@ -739,8 +782,11 @@ func (m Model) gridFor(a timeline.Attachment, img graphics.Image) graphics.Grid 
 // line and the short help.
 func (m Model) View() tea.View {
 	body := m.body.View()
-	if m.showHelp {
+	switch {
+	case m.showHelp:
 		body = m.keyHelp()
+	case m.showOverview:
+		body = m.overview.View()
 	}
 
 	parts := []string{m.header(), body}

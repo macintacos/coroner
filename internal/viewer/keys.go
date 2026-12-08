@@ -8,6 +8,7 @@ type keyMap struct {
 	search, nextMatch, previousMatch, clearSearch key.Binding
 	link, back                                    key.Binding
 	strip                                         key.Binding
+	overview                                      key.Binding
 	refresh, help, submit, cancel, quit           key.Binding
 	interrupt                                     key.Binding
 }
@@ -32,6 +33,7 @@ func newKeyMap() keyMap {
 		link:          key.NewBinding(key.WithKeys("l"), key.WithHelp("l", "link")),
 		back:          key.NewBinding(key.WithKeys("backspace"), key.WithHelp("bksp", "back")),
 		strip:         key.NewBinding(key.WithKeys("b"), key.WithHelp("b", "strip")),
+		overview:      key.NewBinding(key.WithKeys("i"), key.WithHelp("i", "overview")),
 		refresh:       key.NewBinding(key.WithKeys("r"), key.WithHelp("r", "refresh")),
 		help:          key.NewBinding(key.WithKeys("?"), key.WithHelp("?", "keys")),
 		submit:        key.NewBinding(key.WithKeys("enter")),
@@ -53,7 +55,7 @@ func (k keyMap) SearchHelp() []key.Binding {
 // footer enables one.
 func (k keyMap) bar(searchHint key.Binding) []key.Binding {
 	filters := key.NewBinding(key.WithKeys("s", "t", "f"), key.WithHelp("s/t/f", "filter"))
-	return []key.Binding{k.expand, filters, searchHint, k.jump, k.link, k.back, k.help, k.quit}
+	return []key.Binding{k.expand, filters, searchHint, k.jump, k.link, k.back, k.overview, k.help, k.quit}
 }
 
 // FullHelp spells out the descriptions ShortHelp keeps to one word so the line fits 80 columns.
@@ -73,7 +75,7 @@ func (k keyMap) FullHelp() [][]key.Binding {
 
 	return [][]key.Binding{
 		{up, down, k.pageUp, k.pageDown, k.top, k.bottom},
-		{k.expand, jump, k.search, k.nextMatch, k.previousMatch, k.clearSearch, link, back, k.strip, k.refresh},
+		{k.expand, k.overview, jump, k.search, k.nextMatch, k.previousMatch, k.clearSearch, link, back, k.strip, k.refresh},
 		{source, tag, contains},
 		{k.help, k.cancel, k.quit, k.interrupt},
 	}

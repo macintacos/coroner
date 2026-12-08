@@ -3,16 +3,16 @@ mongo-outage  Primary election storm                   times in America/New_York
 Keys
 
 ↑/k    up/scroll    enter expand          s filter by source    ?      keys     
-↓/j    dn/scroll    @     jump to time    t filter by tag       esc    close    
-pgup   page up      /     search          f filter by text      q      quit     
-pgdn   page down    n     next match                            ctrl+c interrupt
-g/home first        N     prev match                                            
-G/end  last         esc   clear search                                          
+↓/j    dn/scroll    i     overview        t filter by tag       esc    close    
+pgup   page up      @     jump to time    f filter by text      q      quit     
+pgdn   page down    /     search                                ctrl+c interrupt
+g/home first        n     next match                                            
+G/end  last         N     prev match                                            
+                    esc   clear search                                          
                     l     follow link                                           
                     bksp  go back                                               
                     b     strip                                                 
                     r     refresh                                               
-
 
 
 

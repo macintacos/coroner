@@ -63,14 +63,16 @@ func (m Model) footer() string {
 	keys.link.SetEnabled(len(m.back) == 0)
 	keys.back.SetEnabled(len(m.back) > 0)
 
-	h := m.help
-	h.SetWidth(m.width)
-	bar := keys.ShortHelp()
+	// i shows only where it pushes no other key off the bar.
+	bar := keyMap.ShortHelp
 	if m.search.query != "" {
-		bar = keys.SearchHelp()
+		bar = keyMap.SearchHelp
 	}
+	h := m.help
+	keys.overview.SetEnabled(lipgloss.Width(h.ShortHelpView(bar(keys))) <= m.width)
+	h.SetWidth(m.width)
 
-	return line + "\n" + h.ShortHelpView(bar)
+	return line + "\n" + h.ShortHelpView(bar(keys))
 }
 
 // keyHelp lists every key, filling the space the event list takes.

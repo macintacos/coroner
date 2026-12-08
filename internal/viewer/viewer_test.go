@@ -417,6 +417,10 @@ var _ = Describe("the viewer", func() {
 			m, _ := press(open(fixture(), viewer.Match{}, l), "?")
 			return m
 		}),
+		Entry("the i overview", func(l *loader) tea.Model {
+			m, _ := press(resize(open(demoOverlay("inc-7314-checkout"), viewer.Match{}, l), 80, 400), "i")
+			return m
+		}),
 		Entry("an overlay", func(l *loader) tea.Model { return open(overlay(), viewer.Match{}, l) }, "mongo-failover", "checkout-latency-re…"),
 		Entry("a failed load", func(l *loader) tea.Model {
 			l.err = errors.New("the database is busy")
@@ -1519,6 +1523,132 @@ var _ = Describe("the viewer", func() {
 
 			Expect(err).To(MatchError(context.Canceled))
 			Expect(err).NotTo(MatchError(viewer.ErrInterrupted))
+		})
+	})
+
+	Describe("the overview", func() {
+		checkout := func() tea.Model { return open(demoOverlay("inc-7314-checkout"), viewer.Match{}, l) }
+		trimmed := func(m tea.Model) []string {
+			var out []string
+			for _, line := range lines(m) {
+				out = append(out, strings.TrimSpace(line))
+			}
+			return out
+		}
+
+		It("opens the timeline's overview on i", func() {
+			m, _ := press(checkout(), "i")
+			matchGolden("overview", screen(m))
+		})
+
+		It("shows every timeline-wide annotation with its author, every ref, the tags and the sources", func() {
+			m, _ := press(resize(checkout(), 80, 400), "i")
+			shown := screen(m)
+
+			for _, head := range []string{"comment · deshawn", "comment · priya", "evidence · bridge-call · deshawn", "comment · claude"} {
+				Expect(regexp.MustCompile(`(?m)[│▌] `+regexp.QuoteMeta(head)+` *$`).FindAllString(shown, -1)).To(HaveLen(1), head)
+			}
+			for _, ref := range []string{"INC-7314", "PD-88412", "https://example.slack.com/archives/C07INC7314", "https://status.example.com/incidents/7314"} {
+				Expect(shown).To(ContainSubstring(ref))
+			}
+			all := trimmed(m)
+			start := slices.Index(all, "Tags") + 1
+			tags := strings.Join(all[start:start+slices.Index(all[start:], "")], "  ")
+			Expect(tags).To(MatchRegexp(`^(cause:\S+ \d+  )+(phase:\S+ \d+  )+[^cp]`))
+			Expect(tags).To(ContainSubstring("  db 2"))
+			Expect(trimmed(m)).To(ContainElement("Sources"))
+		})
+
+		It("closes on esc and on i, and quits on q", func() {
+			before := screen(checkout())
+			for _, closing := range []string{"esc", "i"} {
+				m, _ := press(checkout(), "i", closing)
+				Expect(screen(m)).To(Equal(before), closing)
+			}
+
+			_, cmd := press(checkout(), "i", "q")
+			Expect(cmd()).To(BeAssignableToTypeOf(tea.QuitMsg{}))
+		})
+
+		It("scrolls to its last line on G and back to Overview on g", func() {
+			tall, _ := press(resize(checkout(), 80, 400), "i")
+			all := trimmed(tall)
+			last := ""
+			for _, line := range all[slices.Index(all, "Sources"):] {
+				if line == "" {
+					break
+				}
+				last = line
+			}
+
+			m, _ := press(checkout(), "i", "G")
+			Expect(trimmed(m)).To(ContainElement(last))
+			Expect(trimmed(m)[2]).NotTo(Equal("Overview"))
+
+			m, _ = press(m, "g")
+			Expect(trimmed(m)[2]).To(Equal("Overview"))
+		})
+
+		It("lists each timeline of an overlay with its short name and title", func() {
+			s := demoOverlay(incAll()...)
+			m, _ := press(resize(open(s, viewer.Match{}, l), 80, 400), "i")
+
+			for i, short := range []string{"checkout", "ledger-db", "ledger-v4.12-rollout", "edge-tls", "customer-impact"} {
+				Expect(trimmed(m)).To(ContainElement(HavePrefix(short+"  "+s.Timelines[i].Title[:20])), short)
+			}
+		})
+
+		DescribeTable("shows a control character in a timeline-wide annotation, ref or title as visible text, never sending it",
+			func(control, visible string, raw []string) {
+				s := demoOverlay("inc-7314-checkout")
+				s.Timelines[0].Title = "title" + control
+				s.Timelines[0].Refs = []string{"ref" + control}
+				i := slices.IndexFunc(s.Annotations, func(a timeline.Annotation) bool { return a.EventID == nil })
+				s.Annotations[i].Body, s.Annotations[i].Author = "body"+control, new("author"+control)
+				m, _ := press(resize(open(s, viewer.Match{}, l), 80, 400), "i")
+
+				for _, word := range []string{"title", "ref", "body", "author"} {
+					Expect(screen(m)).To(ContainSubstring(word + visible))
+				}
+				for _, r := range raw {
+					Expect(m.View().Content).NotTo(ContainSubstring(r))
+				}
+			},
+			controlCharacters,
+		)
+
+		It("fits 60 by 20", func() {
+			m, _ := press(resize(checkout(), 60, 20), "i")
+			shown := lines(m)
+
+			Expect(shown).To(HaveLen(20))
+			for _, line := range shown[:len(shown)-1] {
+				Expect(lipgloss.Width(line)).To(BeNumerically("<=", 60), line)
+			}
+		})
+
+		It("offers i in the key bar only when the whole bar fits with it", func() {
+			bar := func(m tea.Model) string {
+				shown := lines(m)
+				return strings.TrimRight(shown[len(shown)-1], " ")
+			}
+
+			Expect(bar(resize(checkout(), 120, 20))).To(ContainSubstring("i overview • ? keys"))
+			Expect(bar(checkout())).To(SatisfyAll(Not(ContainSubstring("i overview")), HaveSuffix("q quit")))
+		})
+
+		It("measures the search bar, not the plain one, while a search is set", func() {
+			bar := func(m tea.Model) string {
+				shown := lines(m)
+				return strings.TrimRight(shown[len(shown)-1], " ")
+			}
+			m := resize(checkout(), 87, 20)
+			Expect(bar(m)).To(ContainSubstring("i overview"))
+
+			m, _ = press(m, "/")
+			m = typeText(m, "ledger")
+			m, _ = press(m, "enter")
+			Expect(bar(m)).To(SatisfyAll(ContainSubstring("n/N match"), Not(ContainSubstring("i overview")), HaveSuffix("q quit")))
 		})
 	})
 
