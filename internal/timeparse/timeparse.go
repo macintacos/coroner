@@ -61,16 +61,43 @@ func (e *ParseError) Unwrap() error {
 	return e.Err
 }
 
-type layer func(text string, now time.Time, loc *time.Location) (Resolved, error)
+// reading is how a reference instant reads an input that leaves part of a time out.
+type reading int
+
+const (
+	// asOfNow reads it as the latest time it can name that is not after the reference.
+	asOfNow reading = iota
+	// aroundAnchor takes what it leaves out from the reference, and may name a later time.
+	aroundAnchor
+)
+
+// reference is the instant a typed time is read against, and how.
+type reference struct {
+	at      time.Time
+	reading reading
+}
+
+type layer func(text string, ref reference, loc *time.Location) (Resolved, error)
 
 // Parse resolves input as of now. A leading ~ or around marks it approximate. A naive
 // input is read in loc; an input that states an offset or zone is read in that. Every
 // error is a *ParseError.
 func Parse(input string, now time.Time, loc *time.Location) (Resolved, error) {
+	return parseFrom(input, reference{at: now, reading: asOfNow}, loc)
+}
+
+// ParseAround resolves input as Parse does, but against anchor rather than now: a time of
+// day falls on anchor's day in loc, a date with no year in anchor's year, and a duration
+// counts from anchor, so the result may be after anchor and after now.
+func ParseAround(input string, anchor time.Time, loc *time.Location) (Resolved, error) {
+	return parseFrom(input, reference{at: anchor, reading: aroundAnchor}, loc)
+}
+
+func parseFrom(input string, ref reference, loc *time.Location) (Resolved, error) {
 	text, approximate := cutApproximate(strings.TrimSpace(input))
 
 	for _, parse := range []layer{parseEpoch, parseLayout, parseNaive, parseSyslog, parseNatural} {
-		got, err := parse(text, now, loc)
+		got, err := parse(text, ref, loc)
 		if errors.Is(err, errNoMatch) {
 			continue
 		}
@@ -111,7 +138,7 @@ func cutApproximate(text string) (string, bool) {
 // parseEpoch reads an epoch, optionally after GNU date's @, whose unit its digit count
 // gives: 10 seconds, 13 milliseconds, 16 microseconds or 19 nanoseconds. Epoch seconds may
 // carry a fraction.
-func parseEpoch(text string, _ time.Time, _ *time.Location) (Resolved, error) {
+func parseEpoch(text string, _ reference, _ *time.Location) (Resolved, error) {
 	whole, fraction, fractional := strings.Cut(strings.TrimPrefix(text, "@"), ".")
 	// Four digits or fewer is a year for natural language.
 	if len(whole) <= 4 || !isDigits(whole) {
@@ -150,7 +177,7 @@ func isDigits(text string) bool {
 // parseLayout reads the standard library layouts that state an offset. time.Parse accepts a
 // fractional second after the seconds field, with a dot or a comma, even where the layout
 // shows none.
-func parseLayout(text string, _ time.Time, _ *time.Location) (Resolved, error) {
+func parseLayout(text string, _ reference, _ *time.Location) (Resolved, error) {
 	// RFC 3339 allows a lowercase t and z.
 	text = strings.ToUpper(text)
 
@@ -182,7 +209,7 @@ var exactShape = regexp.MustCompile(`^\d{4}-\d{2}-\d{2}[T ]\d+:\d+(:\d+([.,]\d*)
 
 // parseNaive reads a date and time with no offset as a wall clock in loc, and rejects an
 // input of exactShape that neither it nor parseLayout read.
-func parseNaive(text string, _ time.Time, loc *time.Location) (Resolved, error) {
+func parseNaive(text string, _ reference, loc *time.Location) (Resolved, error) {
 	text = strings.ToUpper(text)
 
 	for _, layout := range []string{time.DateTime, "2006-01-02T15:04:05", "2006-01-02 15:04", "2006-01-02T15:04"} {
@@ -200,8 +227,9 @@ func parseNaive(text string, _ time.Time, loc *time.Location) (Resolved, error) 
 }
 
 // parseSyslog reads a yearless syslog stamp as a wall clock in loc, in the latest year that
-// puts it on a real date no later than now.
-func parseSyslog(text string, now time.Time, loc *time.Location) (Resolved, error) {
+// puts it on a real date no later than now. Read around an anchor, it takes the latest year
+// not after the anchor's in which the date exists.
+func parseSyslog(text string, ref reference, loc *time.Location) (Resolved, error) {
 	stamp, err := time.ParseInLocation(time.Stamp, text, time.UTC)
 	// A stamp with an impossible value, such as Feb 30, is syslog's to reject.
 	failed, ok := errors.AsType[*time.ParseError](err)
@@ -213,12 +241,12 @@ func parseSyslog(text string, now time.Time, loc *time.Location) (Resolved, erro
 		return Resolved{}, errNoMatch
 	}
 
-	nowWall := wallClock(now.In(loc)).t
-	for year := nowWall.Year(); ; year-- {
+	refWall := wallClock(ref.at.In(loc)).t
+	for year := refWall.Year(); ; year-- {
 		wall := time.Date(year, stamp.Month(), stamp.Day(),
 			stamp.Hour(), stamp.Minute(), stamp.Second(), stamp.Nanosecond(), time.UTC)
 		// time.Date moves February 29 to March 1 outside a leap year.
-		if wall.Day() == stamp.Day() && !wall.After(nowWall) {
+		if wall.Day() == stamp.Day() && (ref.reading == aroundAnchor || !wall.After(refWall)) {
 			return resolveLocal(wallClock(wall), loc, precisionOf(fractionDigits(text)))
 		}
 	}

@@ -16,13 +16,13 @@ const (
 	futureHint = "natural language reads past times; give a later time in RFC 3339"
 )
 
-// parseNatural reads natural language through go-dateparser as the latest matching time not
-// after now. Unlike the other layers its results may change when the library does.
-func parseNatural(text string, now time.Time, loc *time.Location) (Resolved, error) {
+// parseNatural reads natural language through go-dateparser against the reference. Unlike
+// the other layers its results may change when the library does.
+func parseNatural(text string, ref reference, loc *time.Location) (Resolved, error) {
 	// On a clock without DST, go-dateparser keeps a wall time as typed and counts durations
 	// in real time.
-	_, offset := now.In(loc).Zone()
-	clock := now.In(time.FixedZone("", offset))
+	_, offset := ref.at.In(loc).Zone()
+	clock := ref.at.In(time.FixedZone("", offset))
 
 	got, err := dateparse(text, clock, dateparser.CurrentPeriod)
 	if err != nil {
@@ -36,29 +36,29 @@ func parseNatural(text string, now time.Time, loc *time.Location) (Resolved, err
 
 	// A stated zone comes back as a new fixed zone, a naive input in the clock's.
 	if got.Time.Location() != clock.Location() {
-		return parseZoned(text, now, got.Time.Location())
+		return parseZoned(text, ref, got.Time.Location())
 	}
 
 	// A duration from now is the same instant on any clock; a wall time moves with the offset.
-	shifted, err := dateparse(text, now.In(time.FixedZone("", offset+60*60)), dateparser.CurrentPeriod)
+	shifted, err := dateparse(text, ref.at.In(time.FixedZone("", offset+60*60)), dateparser.CurrentPeriod)
 	if err != nil {
 		return Resolved{}, err
 	}
 
 	if shifted.Time.Equal(got.Time) {
-		return resolveDuration(got, now, loc)
+		return resolveDuration(got, ref, loc)
 	}
 
-	return parseWall(text, clock, now, loc)
+	return parseWall(text, clock, ref, loc)
 }
 
-func resolveDuration(got date.Date, now time.Time, loc *time.Location) (Resolved, error) {
+func resolveDuration(got date.Date, ref reference, loc *time.Location) (Resolved, error) {
 	precision, err := datePrecision(got)
 	if err != nil {
 		return Resolved{}, err
 	}
 
-	if got.Time.After(now) {
+	if ref.reading == asOfNow && got.Time.After(ref.at) {
 		return Resolved{}, &ParseError{Err: ErrFuture, Hint: futureHint}
 	}
 
@@ -67,9 +67,10 @@ func resolveDuration(got date.Date, now time.Time, loc *time.Location) (Resolved
 	return resolve(t, OffsetIn(t, loc), precision), nil
 }
 
-// parseWall reads a naive wall time on clock, a fixed-offset now, and resolves it in loc.
-func parseWall(text string, clock, now time.Time, loc *time.Location) (Resolved, error) {
-	got, err := latestPast(text, clock, now)
+// parseWall reads a naive wall time on clock, the reference at a fixed offset, and resolves
+// it in loc.
+func parseWall(text string, clock time.Time, ref reference, loc *time.Location) (Resolved, error) {
+	got, err := ref.read(text, clock)
 	if err != nil {
 		return Resolved{}, err
 	}
@@ -102,8 +103,8 @@ func resolveDay(wall wallTime, loc *time.Location) Resolved {
 }
 
 // parseZoned reads an input that stated zone entirely in that zone.
-func parseZoned(text string, now time.Time, zone *time.Location) (Resolved, error) {
-	got, err := latestPast(text, now.In(zone), now)
+func parseZoned(text string, ref reference, zone *time.Location) (Resolved, error) {
+	got, err := ref.read(text, ref.at.In(zone))
 	if err != nil {
 		return Resolved{}, err
 	}
@@ -120,6 +121,15 @@ func parseZoned(text string, now time.Time, zone *time.Location) (Resolved, erro
 	}
 
 	return resolve(got.Time, offset, precision), nil
+}
+
+// read reads text on clock, the reference in the zone text is read in.
+func (r reference) read(text string, clock time.Time) (date.Date, error) {
+	if r.reading == aroundAnchor {
+		return dateparse(text, clock, dateparser.CurrentPeriod)
+	}
+
+	return latestPast(text, clock, r.at)
 }
 
 // latestPast reads text on clock as the latest time it can name that is not after now.

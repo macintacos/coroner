@@ -42,6 +42,15 @@ func parseAt(now time.Time, zone, input string) (resolved, error) {
 	return resolved{timeline.FormatInstant(got.Instant), got.Offset, got.Precision, got.Approximate}, err
 }
 
+func parseAround(anchor time.Time, zone, input string) (resolved, error) {
+	loc, err := time.LoadLocation(zone)
+	Expect(err).NotTo(HaveOccurred())
+
+	got, err := timeparse.ParseAround(input, anchor, loc)
+
+	return resolved{timeline.FormatInstant(got.Instant), got.Offset, got.Precision, got.Approximate}, err
+}
+
 func utc(instant string) time.Time {
 	t, err := time.Parse(time.RFC3339, instant)
 	Expect(err).NotTo(HaveOccurred())
@@ -50,7 +59,7 @@ func utc(instant string) time.Time {
 }
 
 // The corpus pins what each input means at 2026-09-12T21:30:00-04:00 unless a row states
-// its own now. A row that changes after a dependency upgrade is a behaviour change to
+// its own now; rows read around an anchor pin ParseAround. A row that changes after a dependency upgrade is a behaviour change to
 // decide on, not a row to update.
 var _ = Describe("Parse golden corpus", func() {
 	const (
@@ -325,6 +334,56 @@ var _ = Describe("Parse golden corpus", func() {
 		// Now is 04:30 EDT; two hours earlier was 01:30 EST, before the skipped hour.
 		Entry(nil, utc("2026-03-08T08:30:00Z"), "America/New_York", "2 hours ago",
 			at("2026-03-08T06:00:00.000000000Z", new(est), timeline.PrecisionHour)),
+	)
+
+	DescribeTable("resolves around its anchor",
+		func(anchor time.Time, zone, input string, want resolved) {
+			got, err := parseAround(anchor, zone, input)
+			Expect(err).NotTo(HaveOccurred())
+			Expect(got).To(Equal(want))
+		},
+		func(anchor time.Time, zone, input string, _ resolved) string {
+			return input + " in " + zone + " around " + anchor.Format(time.RFC3339)
+		},
+		// The anchor is 10:05:12 EST; a time of day falls on its day, even after it.
+		Entry(nil, utc("2026-11-19T15:05:12Z"), "America/New_York", "20:18",
+			at("2026-11-20T01:18:00.000000000Z", new(est), timeline.PrecisionMinute)),
+		// The anchor's day is its day in the zone, 2026-11-19, not in UTC.
+		Entry(nil, utc("2026-11-20T01:18:30Z"), "America/New_York", "20:18",
+			at("2026-11-20T01:18:00.000000000Z", new(est), timeline.PrecisionMinute)),
+		Entry(nil, utc("2026-11-20T01:18:30Z"), "America/New_York", "-2h",
+			at("2026-11-19T23:00:00.000000000Z", new(est), timeline.PrecisionHour)),
+		Entry(nil, utc("2026-11-20T01:18:30Z"), "America/New_York", "2 hours ago",
+			at("2026-11-19T23:00:00.000000000Z", new(est), timeline.PrecisionHour)),
+		// A duration may count forward.
+		Entry(nil, utc("2026-11-19T15:05:12Z"), "America/New_York", "+2h",
+			at("2026-11-19T17:00:00.000000000Z", new(est), timeline.PrecisionHour)),
+		// A date with no year takes the anchor's, even when later.
+		Entry(nil, utc("2026-11-19T15:05:12Z"), "America/New_York", "Dec 1",
+			at("2026-12-01T05:00:00.000000000Z", new(est), timeline.PrecisionDay)),
+		Entry(nil, utc("2026-11-19T15:05:12Z"), "America/New_York", "Nov 19 14:05:03",
+			at("2026-11-19T19:05:03.000000000Z", new(est), timeline.PrecisionSecond)),
+		Entry(nil, utc("2026-11-19T15:05:12Z"), "America/New_York", "yesterday 20:18",
+			at("2026-11-19T01:18:00.000000000Z", new(est), timeline.PrecisionMinute)),
+		// A stated zone wins: the anchor's day there.
+		Entry(nil, utc("2026-11-19T15:05:12Z"), "America/New_York", "20:18 UTC",
+			at("2026-11-19T20:18:00.000000000Z", nil, timeline.PrecisionMinute)),
+		// An exact format ignores the anchor.
+		Entry(nil, utc("2026-11-19T15:05:12Z"), "America/New_York", "2026-09-12T14:05:03Z",
+			at("2026-09-12T14:05:03.000000000Z", nil, timeline.PrecisionSecond)),
+	)
+
+	DescribeTable("rejects around its anchor",
+		func(anchor time.Time, input string, kind error) {
+			_, err := parseAround(anchor, "America/New_York", input)
+			Expect(err).To(MatchError(kind))
+		},
+		func(anchor time.Time, input string, _ error) string {
+			return input + " around " + anchor.Format(time.RFC3339)
+		},
+		Entry(nil, utc("2026-11-01T12:00:00Z"), "01:30", timeparse.ErrDSTFold),
+		Entry(nil, utc("2026-03-08T12:00:00Z"), "02:30", timeparse.ErrDSTGap),
+		Entry(nil, utc("2026-11-19T15:05:12Z"), "last week", timeparse.ErrTooCoarse),
 	)
 
 	DescribeTable("hints at a fix",
