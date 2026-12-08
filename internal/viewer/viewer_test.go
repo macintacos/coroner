@@ -507,18 +507,28 @@ var _ = Describe("the viewer", func() {
 			m, _ := press(open(crlf, viewer.Match{}, l), "enter")
 
 			Expect(screen(m)).To(ContainSubstring("▌ evidence  replSetStepDown called  (from mongod, by julian)"))
-			Expect(screen(m)).To(ContainSubstring("▌           term 12 -> 13  "))
+			Expect(screen(m)).To(ContainSubstring(`▌           term 12 -> 13\r  `))
 		})
 
-		It("never sends a control sequence stored in event text to the terminal", func() {
-			hostile := fixture()
-			hostile.Events[0].Text = "Primary stepped down\x1b]52;c;aGk=\x07\x1b[2J"
-			m := open(hostile, viewer.Match{}, l)
+		DescribeTable("shows a control character stored in a row as visible text, never sending it to the terminal",
+			func(control, visible string, raw []string) {
+				hostile := fixture()
+				hostile.Events[0].Text = "text" + control
+				hostile.Timelines[0].Title = "title" + control
+				m, _ := open(hostile, viewer.Match{}, l).Update(tea.WindowSizeMsg{Width: 120, Height: 20})
 
-			Expect(m.View().Content).NotTo(ContainSubstring("\x1b]52"))
-			Expect(m.View().Content).NotTo(ContainSubstring("\x1b[2J"))
-			Expect(cursorLine(m)).To(ContainSubstring("Primary stepped down "))
-		})
+				Expect(screen(m)).To(ContainSubstring("text" + visible))
+				Expect(screen(m)).To(ContainSubstring("title" + visible))
+				for _, r := range raw {
+					Expect(m.View().Content).NotTo(ContainSubstring(r))
+				}
+			},
+			Entry("CSI", "\x1b[2J", `\x1b[2J`, []string{"\x1b[2J"}),
+			Entry("OSC", "\x1b]52;c;aGk=\x07", `\x1b]52;c;aGk=\x07`, []string{"\x1b]52"}),
+			Entry("C0", "\b", `\x08`, []string{"\b"}),
+			Entry("C1", "\u009b", `\u009b`, []string{"\u009b"}),
+			Entry("DEL", "\x7f", `\x7f`, []string{"\x7f"}),
+		)
 
 		It("draws its key help in the 16 ANSI colors, which the terminal's theme picks shades for", func() {
 			Expect(open(fixture(), viewer.Match{}, l).View().Content).NotTo(ContainSubstring("38;2;"))

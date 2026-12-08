@@ -4,9 +4,6 @@ import (
 	"fmt"
 	"math"
 	"strings"
-	"unicode"
-
-	"github.com/charmbracelet/x/ansi"
 )
 
 // Caption describes an attachment in words.
@@ -23,7 +20,7 @@ type Caption struct {
 // String is the filename, the width×height when known, and the size in bytes, as in
 // "p99.png · 1280×720 · 184 KB".
 func (c Caption) String() string {
-	parts := []string{strings.Map(dropControl, ansi.Strip(c.Filename))}
+	parts := []string{Visible(c.Filename)}
 	if c.Width > 0 && c.Height > 0 {
 		parts = append(parts, fmt.Sprintf("%d×%d", c.Width, c.Height))
 	}
@@ -42,12 +39,29 @@ func (c Caption) Placeholder() string {
 	return "[" + kind + ": " + c.String() + "]"
 }
 
-func dropControl(r rune) rune {
-	if unicode.IsControl(r) {
-		return -1
+// Visible is s with tab, LF and CR as \t, \n and \r, every other C0 control and DEL as \xNN and
+// every C1 control as \uNNNN, so stored text shows an escape sequence or a control as text and
+// never moves the cursor or sends the terminal a sequence.
+func Visible(s string) string {
+	var b strings.Builder
+	for _, r := range s {
+		switch {
+		case r == '\t':
+			b.WriteString(`\t`)
+		case r == '\n':
+			b.WriteString(`\n`)
+		case r == '\r':
+			b.WriteString(`\r`)
+		case r < 0x20 || r == 0x7f:
+			fmt.Fprintf(&b, `\x%02x`, r)
+		case r >= 0x80 && r <= 0x9f:
+			fmt.Fprintf(&b, `\u%04x`, r)
+		default:
+			b.WriteRune(r)
+		}
 	}
 
-	return r
+	return b.String()
 }
 
 // ByteSize renders n in the largest of B, KB, MB and GB whose rounded value stays under 1000, with
