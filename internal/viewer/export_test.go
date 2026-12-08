@@ -9,8 +9,8 @@ import (
 	"github.com/charmbracelet/colorprofile"
 )
 
-// Styles returns every style the viewer and the picker draw with, keyed by where it is set, and
-// how many fields styles has, so a spec can tell when Styles misses one.
+// Styles returns the styles newStyles and the list, help and prompt style builders set, keyed by
+// where each is set, and how many fields styles has, so a spec can tell when Styles misses one.
 func Styles() (map[string]lipgloss.Style, int) {
 	s := newStyles()
 	all := map[string]lipgloss.Style{"gap": s.gap, "evidence": s.evidence, "comment": s.comment, "selected": s.selected}
@@ -19,7 +19,7 @@ func Styles() (map[string]lipgloss.Style, int) {
 	}
 	addStyles(all, "list.Styles", reflect.ValueOf(listStyles()))
 	addStyles(all, "help.Styles", reflect.ValueOf(helpStyles()))
-	addStyles(all, "textinput.Styles", reflect.ValueOf(filterStyles()))
+	addStyles(all, "textinput.Styles", reflect.ValueOf(promptStyles()))
 
 	return all, reflect.TypeFor[styles]().NumField()
 }

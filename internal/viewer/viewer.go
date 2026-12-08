@@ -88,7 +88,7 @@ type Terminal struct {
 	// In must be the terminal: the viewer reads raw keys from it.
 	In  io.Reader
 	Out io.Writer
-	// NoColor drops colors but keeps bold, faint and reverse, so the cursor still shows.
+	// NoColor drops colors but keeps bold, italic and reverse, so the cursor still shows.
 	NoColor bool
 	// Graphics is how the terminal shows images. NoColor shows none: Kitty graphics name an image
 	// by the color of the cells it shows through.

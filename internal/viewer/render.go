@@ -176,11 +176,11 @@ func (m Model) emptyMessage() string {
 	return "No events yet. Add one with: coroner event add <text>"
 }
 
-// rule is a full-width line carrying label, such as a gap or a date.
+// rule is a full-width line carrying label, such as a gap or a date: style draws the line, and the
+// label takes style without its foreground.
 func (m Model) rule(label string, style lipgloss.Style) string {
-	width := lipgloss.Width(indent + "── " + label + " ")
-	line := strings.Repeat("─", max(m.width-width, 2))
-	return m.fit(indent + style.Render("──") + " " + style.UnsetForeground().Render(label) + " " + style.Render(line))
+	head := indent + style.Render("──") + " " + style.UnsetForeground().Render(label) + " "
+	return m.fit(head + style.Render(strings.Repeat("─", max(m.width-lipgloss.Width(head), 2))))
 }
 
 // widths are the event list's column widths.
@@ -258,16 +258,16 @@ func (m Model) row(e timeline.Event, selected bool) string {
 		count = "  (" + strings.Join(counts, ", ") + ")"
 	}
 
-	cells := fields
+	tinted := fields
 	if name, tint := m.timelineCell(e); name != "" {
-		fields, cells = append([]string{name}, fields...), append([]string{tint.Render(name)}, fields...)
+		fields, tinted = append([]string{name}, fields...), append([]string{tint.Render(name)}, fields...)
 	}
 
 	if selected {
 		return m.styles.selected.Render(m.fit("› " + strings.Join(fields, "  ") + count))
 	}
 
-	return m.fit(indent + strings.Join(cells, "  ") + count)
+	return m.fit(indent + strings.Join(tinted, "  ") + count)
 }
 
 // timelineCell is e's timeline name padded to the timeline column, or "" when there is no timeline
@@ -298,8 +298,9 @@ func (m Model) annotationLines(eventID string) []string {
 			mark, label, markStyle, textStyle = "│", "comment", m.styles.comment, m.styles.comment
 		}
 
-		head := markStyle.Render(mark) + textStyle.Render(annotationHead("", label))
-		under := expandedIndent + annotationIndent(markStyle.Render(mark))
+		styledMark := markStyle.Render(mark)
+		head := styledMark + textStyle.Render(annotationHead(label))
+		under := expandedIndent + annotationIndent(styledMark)
 		body := strings.Split(printable(a.Body), "\n")
 		lines = append(lines, m.fit(expandedIndent+head+textStyle.Render(body[0])+attribution(a)))
 		for _, line := range body[1:] {
@@ -311,15 +312,14 @@ func (m Model) annotationLines(eventID string) []string {
 	return lines
 }
 
-// annotationHead is an annotation's mark and kind, padded to where its body starts.
-func annotationHead(mark, label string) string {
-	return fmt.Sprintf("%s %-8s  ", mark, label)
-}
+// annotationHead is the space after an annotation's mark, then its kind, padded to where its body
+// starts.
+func annotationHead(label string) string { return fmt.Sprintf(" %-8s  ", label) }
 
 // annotationIndent is what starts an annotation's lines under its head: its mark, then blanks to
 // where its body starts, which is as far for every kind.
 func annotationIndent(mark string) string {
-	return mark + strings.Repeat(" ", lipgloss.Width(annotationHead("", "")))
+	return mark + strings.Repeat(" ", lipgloss.Width(annotationHead("")))
 }
 
 // attachmentLines are attachments, each after prefix: an image sent to the terminal as its

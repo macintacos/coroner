@@ -8,6 +8,7 @@ import (
 	"time"
 
 	tea "charm.land/bubbletea/v2"
+	"charm.land/lipgloss/v2"
 	. "github.com/onsi/ginkgo/v2"
 	. "github.com/onsi/gomega"
 
@@ -139,7 +140,7 @@ var _ = Describe("the timeline picker", func() {
 		column := func(prefix string) int {
 			for _, line := range lines {
 				if before, _, found := strings.Cut(line, prefix); found {
-					return len([]rune(before))
+					return lipgloss.Width(before)
 				}
 			}
 			Fail("no line holds " + prefix)

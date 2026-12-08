@@ -64,7 +64,6 @@ type Picker struct {
 // NewPicker returns the picker listing opts.Rows with the cursor on the current timeline, sized
 // for an 80 by 24 terminal until the first window size arrives.
 func NewPicker(opts PickOptions) Picker {
-	s := newStyles()
 	items := make([]list.Item, 0, len(opts.Rows))
 	columns := make([]pickerColumns, 0, len(opts.Rows))
 	for _, row := range opts.Rows {
@@ -73,12 +72,12 @@ func NewPicker(opts PickOptions) Picker {
 		columns = append(columns, c)
 	}
 
-	l := list.New(items, pickerDelegate{widths: measureColumns(columns), styles: s}, 0, 0)
+	l := list.New(items, pickerDelegate{widths: measureColumns(columns), selected: newStyles().selected}, 0, 0)
 	l.Title = "Timelines"
 	l.SetStatusBarItemName("timeline", "timelines")
 	l.Styles = listStyles()
 	l.Help.Styles = helpStyles()
-	l.FilterInput.SetStyles(filterStyles())
+	l.FilterInput.SetStyles(promptStyles())
 	// list.New copied the dots from its default styles.
 	l.Paginator.ActiveDot = l.Styles.ActivePaginationDot.String()
 	l.Paginator.InactiveDot = l.Styles.InactivePaginationDot.String()
@@ -221,8 +220,8 @@ func (i pickerItem) FilterValue() string {
 // pickerDelegate draws each timeline on two lines, in aligned columns: its marker, name and title,
 // then, under the name, its event count, last event and refs.
 type pickerDelegate struct {
-	widths pickerWidths
-	styles styles
+	widths   pickerWidths
+	selected lipgloss.Style
 }
 
 func (d pickerDelegate) Height() int { return 2 }
@@ -237,13 +236,13 @@ func (d pickerDelegate) Render(w io.Writer, m list.Model, index int, item list.I
 		return
 	}
 
-	c, s := it.columns, d.styles
+	c := it.columns
 	name, title := pad(c.name, d.widths.name), ansi.Truncate(c.title, maxTitleWidth, "…")
 	details := pad(c.events, d.widths.events) + "  " + pad(c.last, d.widths.last) + "  " + c.refs
 	fit := func(line string) string { return ansi.Truncate(line, m.Width(), "…") }
 	if index == m.Index() {
 		top, bottom := fit("› "+c.marker+"  "+name+"  "+title), fit("›      "+details)
-		_, _ = io.WriteString(w, s.selected.Render(top)+"\n"+s.selected.Render(bottom))
+		_, _ = io.WriteString(w, d.selected.Render(top)+"\n"+d.selected.Render(bottom))
 		return
 	}
 
@@ -288,18 +287,16 @@ func helpStyles() help.Styles {
 	}
 }
 
-// filterStyles styles the picker's filter and the viewer's prompts: the prompt in the default
-// foreground, a placeholder or suggestion in italic.
-func filterStyles() textinput.Styles {
-	f := textinput.DefaultStyles(true)
-	f.Focused.Prompt = lipgloss.NewStyle()
-	f.Blurred.Prompt = f.Focused.Prompt
-	f.Focused.Placeholder = lipgloss.NewStyle().Italic(true)
-	f.Blurred.Placeholder = f.Focused.Placeholder
-	f.Focused.Suggestion = f.Focused.Placeholder
-	f.Blurred.Suggestion = f.Focused.Placeholder
-	f.Blurred.Text = lipgloss.NewStyle()
-	f.Cursor.Color = lipgloss.NoColor{}
+// promptStyles styles the picker's filter and the viewer's prompts: the prompt in the default
+// foreground, a placeholder or suggestion in italic, and the cursor in reverse video of the default
+// colours, which every theme shows.
+func promptStyles() textinput.Styles {
+	italic := lipgloss.NewStyle().Italic(true)
+	state := textinput.StyleState{Placeholder: italic, Suggestion: italic}
 
-	return f
+	return textinput.Styles{
+		Focused: state,
+		Blurred: state,
+		Cursor:  textinput.CursorStyle{Color: lipgloss.NoColor{}, Shape: tea.CursorBlock, Blink: true},
+	}
 }

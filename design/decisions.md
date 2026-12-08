@@ -110,6 +110,26 @@ Open items first, then the log, newest first.
   pages that show this output under a `console` prompt change with it.
 - **Docs site.** `zensical.toml` takes its palette from the export's tokens.
 
+## 2026-12-08: contrast floors in the viewer
+
+Measured on `rex capture --format=vt` captures of the INC-7314 demo against Catppuccin
+Latte, GitHub Light Default and Catppuccin Mocha: words in the default foreground read at
+7.06:1, 15.80:1 and 11.34:1. The conventions are in
+[`patterns.md`](patterns.md#terminal).
+
+- **Words:** the terminal's default foreground, and colour marks only glyphs and rules.
+  Chosen over coloured sources, tags and labels, which read at whatever shade the theme
+  gives the slot: on Catppuccin Latte's `#eff1f5`, cyan at 3.31:1, magenta at 2.34:1 and
+  yellow at 2.31:1 ([EXC-2545](https://linear.app/macintacos/issue/EXC-2545)).
+- **Comments:** head and text in italic; evidence stays roman. Chosen over a faint italic
+  head.
+- **Picker:** the page shown `•` and the others `·`; details two cells in from the name.
+  Chosen over bold and faint, which the floors rule out.
+- **Prompt cursor:** reverse video of the default colours, which reads at the theme's own
+  foreground contrast. Chosen over the slot-7 block, 1.79–1.92:1 in light themes such as
+  Dayfox, Atom One Light, Ayu Light, Everforest Light Med, iTerm2 Solarized Light and
+  Tango Light.
+
 ## 2026-12-07: viewer redesign
 
 Chosen through mockups of the terminal viewer on the INC-7314 demo data, beside today's
@@ -154,9 +174,8 @@ The conventions these picks set are in [`patterns.md`](patterns.md#terminal-view
   one line at a time: on the canvas, enter on a meanwhile line opens what it holds.
 - **Viewer emphasis:** bold on the loud gaps alone, now that gaps come in three tiers, and
   nothing that carries information faint. It narrows 2026-10-24's bold on every gap; faint
-  text reads at 1.6–3.9:1 in most terminal themes. Words take the terminal's default
-  foreground and colour marks only glyphs and rules, since the theme picks each slot's
-  shade ([EXC-2545](https://linear.app/macintacos/issue/EXC-2545)).
+  text reads at 1.6–3.9:1 in most terminal themes
+  ([EXC-2545](https://linear.app/macintacos/issue/EXC-2545)).
 - **Timeline colours:** blue, magenta, cyan, green, yellow. Chosen over today's list,
   which gives a timeline red, the failure colour, and bright slots many themes draw as
   their normal twins: in Catppuccin Mocha slots 4 and 12 are both `#89b4fa`

@@ -114,8 +114,6 @@ view were picked.
   next key clears.
 - The time zone shows once, in the header.
 - The screen works down to 60×20, where the list keeps at least 12 rows.
-- The picker marks the page shown `•` and the others `·`, and sets each timeline's details
-  two cells in from its name.
 
 ### Strip
 
@@ -239,6 +237,11 @@ With several timelines open, the list also takes these:
 | `1`–`9` | list | show that timeline alone | [EXC-2565](https://linear.app/macintacos/issue/EXC-2565/show-one-timeline-alone-in-a-combined-view) |
 | `0` | list | show every timeline | [EXC-2565](https://linear.app/macintacos/issue/EXC-2565/show-one-timeline-alone-in-a-combined-view) |
 | `=` | list | fold or unfold copies | [EXC-2564](https://linear.app/macintacos/issue/EXC-2564/fold-copies-across-timelines-into-one-row) |
+
+### Picker
+
+- The picker marks the page shown `•` and the others `·`, and sets each timeline's details
+  two cells in from its name.
 
 ## Docs site
 

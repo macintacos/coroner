@@ -125,7 +125,7 @@ func New(opts Options) Model {
 	h := help.New()
 	h.Styles = helpStyles()
 	input := textinput.New()
-	input.SetStyles(filterStyles())
+	input.SetStyles(promptStyles())
 	m := Model{
 		opts:     opts,
 		expanded: map[string]bool{},
