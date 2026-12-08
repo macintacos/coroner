@@ -35,6 +35,8 @@ Open items first, then the log, newest first.
   under reduced motion.
 - **Keys on the export page.** `viewer.js` gains `j`/`k`, `/`, `?` and `esc`, shows each
   control's key on the control, hides the hints behind a setting and on touch screens.
+- **Strip under a filter.** The strip under a filter still labels the matches' silences,
+  which the list no longer shows; whether it should follow the list is undecided.
 - **Links ([EXC-2549](https://linear.app/macintacos/issue/EXC-2549)).** The viewer loads
   links, lists them in the detail and counts them in the `⇄n` badge; `l` follows one and
   backspace comes back.
@@ -103,17 +105,18 @@ The conventions are in [`patterns.md`](patterns.md#gaps).
   first cell, with `›` winning on the cursor row. Chosen over a glyph per tier, and apart
   from the comment badge's `│`.
 - **Quiet line:** `┆  13m`, its length starting in the clock's column. Chosen over the
-  recorded `┆ 13m`.
+  `┆ 13m` patterns.md recorded before.
 - **A silence across an all-day row:** the gap's line stays right above the event that
   ends it, below the all-day row. Chosen over a line above the day's rule, which would put
   a quiet line directly above a day rule or merge a loud one into it.
 - **Day-precision events:** a silence passes over them. Chosen over their stored midnight,
   which drew silences that never happened. In the strip such an event takes the column of
-  the event before it, so a timeline of them alone shows no strip, and a jump past the end
-  is measured from the last event with a time of day.
+  the event before it and labels no day of its own, so a timeline of them alone shows no
+  strip, and a jump past the end is measured from the last event with a time of day or,
+  when no event has one, from the last event's day.
 - **Filter:** the list shows no gaps under a filter, and the strip keeps the matches'
   silences. Chosen over gaps measured between the matches, which say nothing of the
-  timeline.
+  timeline. Whether the strip follows the list is an open item.
 
 ## 2026-12-08: event detail
 

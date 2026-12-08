@@ -13,7 +13,7 @@
    bold, code spans, `–` or `to`, `~` or `approximately`, `Jan 02` or `2006-01-02`,
    padding and widths. Never add a time rule to a surface. The one exception is the
    viewer: its row fits a time into 9 cells, cutting the clock to the second and showing
-   an interval's length as `↦1h36m`, as its gap rows show a silence's, and its row and the
+   an interval's length as `↦1h36m`, as its gaps show a silence's, and its row and the
    strip's cursor label read a day as `all day`. The detail's meta line shows the rest —
    the date, the clock to its precision and the recorded offset — from `ReadExact`.
 3. **Its table spec is the behaviour contract for people-facing time text:** a row in

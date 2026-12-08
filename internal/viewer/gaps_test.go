@@ -2,7 +2,10 @@ package viewer_test
 
 import (
 	"regexp"
+	"slices"
 	"strings"
+	"time"
+	"unicode/utf8"
 
 	"charm.land/lipgloss/v2"
 	. "github.com/onsi/ginkgo/v2"
@@ -62,8 +65,7 @@ var _ = Describe("The gap rows", func() {
 
 	It("fits every tier in 60×20", func() {
 		m := resize(open(gapTiers(), viewer.Match{}, l), 60, 20)
-		all := lines(m)
-		for _, line := range all[:len(all)-1] {
+		for _, line := range lines(m)[2 : 2+listRows(m)] {
 			Expect(lipgloss.Width(line)).To(BeNumerically("<=", 60), line)
 		}
 		shown := screen(m)
@@ -158,5 +160,38 @@ var _ = Describe("The gap rows", func() {
 			}
 			Expect(found).To(BeTrue(), name)
 		}
+	})
+})
+
+var _ = Describe("The gap tiers' boundaries", func() {
+	It("marks a gap of 5m, puts 10m on a quiet line under the day's rule, and 20m on a rule", func() {
+		at := func(id string, seq int64, t time.Time) timeline.Event {
+			return timeline.Event{ID: "0199a1b2-0000-7000-8000-0000000000" + id, Seq: seq, OccurredAt: t, Precision: timeline.PrecisionSecond, Text: "Event " + id}
+		}
+		s := gapTiers()
+		s.Events = []timeline.Event{
+			at("e1", 1, utc(11, 3, 55, 0)),
+			at("e2", 2, utc(11, 4, 5, 0)),
+			at("e3", 3, utc(11, 4, 10, 0)),
+			at("e4", 4, utc(11, 4, 30, 0)),
+		}
+		shown := screen(resize(open(s, viewer.Match{}, &loader{next: s}), 80, 24))
+		Expect(shown).To(MatchRegexp(`(?m)^  ── Fri 2026-09-11 ─+\n┆  10m *\n  [ ~]00:05:00 `))
+		Expect(shown).To(MatchRegexp(`(?m)^┆  00:10:00 `))
+		Expect(shown).To(MatchRegexp(`── 20m · nothing recorded ─+\n  [ ~]00:30:00 `))
+	})
+
+	It("starts a quiet line's length in the clock's column in an overlay", func() {
+		s := overlay()
+		s.Events[3].OccurredAt = utc(11, 3, 29, 7)
+		all := strings.Split(screen(resize(open(s, viewer.Match{}, &loader{next: s}), 80, 24)), "\n")
+		i := slices.IndexFunc(all, func(line string) bool { return regexp.MustCompile(`^┆ +15m *$`).MatchString(line) })
+		Expect(i).To(BeNumerically(">=", 0))
+		column := func(line, sub string) int {
+			before, _, found := strings.Cut(line, sub)
+			Expect(found).To(BeTrue(), line)
+			return utf8.RuneCountInString(before)
+		}
+		Expect(column(all[i], "15m")).To(Equal(column(all[i+1], "23:29:07")))
 	})
 })

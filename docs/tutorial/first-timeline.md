@@ -107,12 +107,13 @@ Open the timeline in the viewer:
 coroner timeline view
 ```
 
-The viewer lists the events in the order they happened, grouped by day, with a line
-marking each silence of five minutes or more between events. Those are the stretches your
-timeline does not explain yet. Move with the arrow keys, press `enter` on event 2 to see
-its evidence, press `?` to list every key, and press `q` to quit. When an event's evidence
-is taller than the screen, the arrow keys scroll through it a line at a time before moving
-to the next event, and `pgup` and `pgdn` move to the first event off screen.
+The viewer lists the events in the order they happened, grouped by day, marking each
+silence of five minutes or more between events, and the longer the silence, the louder the
+mark. Those are the stretches your timeline does not explain yet. Move with the arrow
+keys, press `enter` on event 2 to see its evidence, press `?` to list every key, and press
+`q` to quit. When an event's evidence is taller than the screen, the arrow keys scroll
+through it a line at a time before moving to the next event, and `pgup` and `pgdn` move to
+the first event off screen.
 [Read an incident in the viewer](../how-to/read-an-incident-in-the-viewer.md) covers every
 key, the filters, and viewing several timelines at once.
 

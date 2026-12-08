@@ -26,7 +26,8 @@ func listGaps(events []timeline.Event, match Match) map[string]time.Duration {
 
 // breaks are the lines above an event: newDay's rule when the event starts a day, and the gap that
 // ends at it. A loud gap is a rule of its own, or shares the day's rule when both fall there; a
-// quiet gap is a line under the day's rule; a shorter gap is a mark in the row's gutter.
+// quiet gap is a line of its own, below the day's rule when both fall there, its length in the
+// clock's column; a shorter gap is a mark in the row's gutter.
 func (m Model) breaks(gap time.Duration, newDay string) []string {
 	if gap >= loudGap {
 		label := m.styles.gap.UnsetForeground().Render(formatGap(gap) + " · nothing recorded")
@@ -41,7 +42,11 @@ func (m Model) breaks(gap time.Duration, newDay string) []string {
 		lines = append(lines, m.rule(newDay, lipgloss.NewStyle()))
 	}
 	if gap >= quietGap {
-		lines = append(lines, m.fit(m.gapMark()+"  "+formatGap(gap)))
+		lead := ""
+		if m.columns.timeline > 0 {
+			lead = strings.Repeat(" ", m.columns.timeline+2)
+		}
+		lines = append(lines, m.fit(m.gapMark()+"  "+lead+formatGap(gap)))
 	}
 
 	return lines

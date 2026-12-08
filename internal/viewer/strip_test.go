@@ -21,7 +21,7 @@ import (
 
 // demo is the inc-7314-checkout timeline of the INC-7314 demo dataset, without its annotations and
 // attachments, as the strip goldens draw it. Specs below pin its shape
-// (the 19:50 → 20:18 silence, Nov 17–24); regenerating the dataset may update them.
+// (the 19:50 → 20:18 silence, the days its strip labels); regenerating the dataset may update them.
 func demo() viewer.Snapshot {
 	GinkgoHelper()
 	return demoTimeline("inc-7314-checkout")
@@ -240,8 +240,8 @@ var _ = Describe("The time strip", func() {
 	})
 
 	It("labels the last day, dropping an earlier label it would cover", func() {
-		m := resize(open(demo(), viewer.Match{}, l), 80, 24)
-		Expect(lines(m)[marker(m)-2]).To(MatchRegexp(`Nov 17 .*Nov 24$`))
+		m := resize(open(demo(), viewer.Match{}, l), 48, 24)
+		Expect(lines(m)[marker(m)-2]).To(MatchRegexp(`^Nov 19 +Nov 23$`))
 	})
 
 	It("moves the bracket with the page", func() {
@@ -254,7 +254,7 @@ var _ = Describe("The time strip", func() {
 		Expect(countLine(openDemo())).To(ContainSubstring("28m"))
 	})
 
-	It("draws nothing for fewer than two events or no time between them, leaving the list those rows", func() {
+	It("draws nothing for fewer than two events with a time of day, or no time between them, leaving the list those rows", func() {
 		twin := fixture().Events[0]
 		twin.ID, twin.Seq = "twin", 9
 		for _, events := range [][]timeline.Event{nil, fixture().Events[:1], {fixture().Events[0], twin}, days().Events} {
@@ -305,6 +305,28 @@ var _ = Describe("The time strip", func() {
 
 		m := resize(open(snapshot, viewer.Match{}, l), 60, 24)
 		Expect(lines(m)[marker(m)-2]).To(MatchRegexp(` Jan 11$`))
+	})
+
+	It("labels a day at its first event with a time of day, after the silence leading into it", func() {
+		snapshot := fixture()
+		at := func(seq int64, day, hour, minute int, precision timeline.Precision) timeline.Event {
+			return timeline.Event{
+				ID: "e" + strconv.FormatInt(seq, 10), Seq: seq, OccurredAt: time.Date(2026, 9, day, hour, minute, 0, 0, newYork()).UTC(),
+				Precision: precision, Text: "E",
+			}
+		}
+		snapshot.Events = []timeline.Event{
+			at(1, 10, 0, 0, timeline.PrecisionDay),
+			at(2, 10, 23, 0, timeline.PrecisionMinute),
+			at(3, 10, 23, 40, timeline.PrecisionMinute),
+			at(4, 12, 0, 0, timeline.PrecisionDay),
+			at(5, 12, 23, 0, timeline.PrecisionMinute),
+		}
+
+		m := resize(open(snapshot, viewer.Match{}, l), 80, 24)
+		days := lines(m)[marker(m)-2]
+		Expect(days).To(HavePrefix("Sep 10 "))
+		Expect(strings.Index(days, "Sep 12")).To(Equal(80-len("Sep 12")), days)
 	})
 
 	It("labels the cursor with the weekday of its time in the event's own offset", func() {

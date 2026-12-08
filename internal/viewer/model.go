@@ -403,14 +403,23 @@ func (m Model) jump(value string) Model {
 }
 
 // outside says how far t falls outside events, which are in timeline.CompareEvents order and not
-// empty: before the first event's time, or past the latest time an event covers, as a gap row
-// measures it. It is false for a time among the events or under a minute outside them.
+// empty: before the first event's stored time, or past the latest time a timed event covers, as
+// timeline.Gaps measures it, or past the last event's stored time when none has a time of day. It
+// is false for a time among the events or under a minute outside them.
 func outside(events []timeline.Event, t time.Time) (string, bool) {
 	if d := events[0].OccurredAt.Sub(t); d >= time.Minute {
 		return formatGap(d) + " before the start", true
 	}
 
 	if !t.After(events[len(events)-1].OccurredAt) {
+		return "", false
+	}
+
+	timed := func(e timeline.Event) bool { return e.Precision != timeline.PrecisionDay }
+	if !slices.ContainsFunc(events, timed) {
+		if d := t.Sub(events[len(events)-1].OccurredAt); d >= time.Minute {
+			return formatGap(d) + " past the end", true
+		}
 		return "", false
 	}
 
@@ -559,7 +568,7 @@ func (m Model) moveTo(i int) Model {
 	return m.scroll()
 }
 
-// scroll sizes the event list to the window and scrolls it so the cursor event, the rules above
+// scroll sizes the event list to the window and scrolls it so the cursor event, the lines above
 // it and its detail show, or, for an event taller than the list, so the list shows nothing but its
 // lines.
 func (m Model) scroll() Model {

@@ -52,7 +52,7 @@ func newStyles() styles {
 	}
 }
 
-// block is where an event's lines sit in the event list: the rules above it, its row and its
+// block is where an event's lines sit in the event list: the lines above it, its row and its
 // detail.
 type block struct {
 	top, row, bottom int

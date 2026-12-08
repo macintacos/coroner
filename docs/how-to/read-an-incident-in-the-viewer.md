@@ -117,7 +117,8 @@ Each row reads, left to right:
 
 Below 60 columns a row drops its source. A row whose text would get fewer than 25 cells
 drops its source, then its badges, before its text shrinks. The viewer cuts text too long
-for its row with `…`. The cursor row starts with `›` and is highlighted.
+for its row with `…`. The cursor row starts with `›` and is highlighted, and a row after a
+short silence starts with `┆` ([Spot the gaps and the days](#spot-the-gaps-and-the-days)).
 
 The time column holds at most 9 cells, and the zone is named only in the header:
 
@@ -143,7 +144,7 @@ earlier events end: at the latest end time, or the latest start for an event wit
 It stops at the next event's start. An event recorded to the day says nothing about the
 time of day, so a silence passes over it and neither starts nor ends at it. Lengths read
 `46m`, `3h17m` or `2d03h`, and the longer the silence, the louder the viewer marks it,
-always right above the event that ends it:
+always at the event that ends it:
 
 - 20 minutes or more: a rule reading `── 28m · nothing recorded ───`, its line in yellow
   and the screen's only bold. When a day starts at the same event, the day's rule carries
@@ -190,16 +191,17 @@ silence more room than a short one, without scaling to it, so a week-long incide
 busiest hour both fit:
 
 ```text
-Sep 10                                     Sep 11                         Sep 12
+Sep 10                                     Sep 11
 ▄···················46m····················▄                      ▄            █
 ▲ Thu 23:14:07 mongo-outage#2──────────────────────────────────────────────────╯
 
 enter expand • s source • t tag • / text • @ jump • ? keys • q quit
 ```
 
-- The first row labels each day where its first event falls. A label that would run past
-  the right edge ends at the edge. The last day's always shows, and an earlier one is left
-  out where it would run into the label before it or into the last day's.
+- The first row labels each day where its first event with a time of day falls. A label
+  that would run past the right edge ends at the edge. The last day's always shows, and an
+  earlier one is left out where it would run into the label before it or into the last
+  day's.
 - The second row counts the events in each column, with a taller block for more. A silence
   of 20 minutes or more draws as a dotted run carrying its length in one unit, `28m`, `8h`
   or `3d`, where it fits.
@@ -210,9 +212,9 @@ enter expand • s source • t tag • / text • @ jump • ? keys • q quit
   the rows do.
 
 Under a filter the strip shows the matching events, and several timelines share its one
-row. An event recorded to the day takes the column of the event before it. A timeline
-shows no strip when fewer than two of its events have a time of day, or when no time
-passes between them. `b` hides or shows it.
+row. An event recorded to the day takes the column of the event before it and labels no
+day of its own. A timeline shows no strip when fewer than two of its events have a time of
+day, or when no time passes between them. `b` hides or shows it.
 
 ## Expand an event
 
@@ -286,8 +288,9 @@ last event when every event is earlier. It moves only the cursor and filters not
 
 When the time falls before the first event, or past the latest time the events cover, the
 status line also says how far outside it falls, as `Sep 20 is 8d23h past the end`,
-measured as a gap is, so from the last event with a time of day. A time coroner cannot
-read shows its error and hint under the events. Either message clears at the next key.
+measured as a gap is, so from the last event with a time of day or, when no event has one,
+from the last event's day. A time coroner cannot read shows its error and hint under the
+events. Either message clears at the next key.
 
 ## Refresh
 

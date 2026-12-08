@@ -159,7 +159,7 @@ func (m Model) row(e timeline.Event, selected bool) string {
 	return m.fit(m.gutter(e) + line)
 }
 
-// gutter is the two cells before an unselected row's time: a short gap's mark when one ends at e.
+// gutter is the two cells an unselected row starts with: a short gap's mark when one ends at e.
 func (m Model) gutter(e timeline.Event) string {
 	if d, ok := m.gaps[e.ID]; ok && d < quietGap {
 		return m.gapMark() + " "

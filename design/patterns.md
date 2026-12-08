@@ -124,8 +124,8 @@ view were picked.
 - Row 2: how many events fall in each column, on an axis where each silence takes width in
   proportion to log(1 + its minutes), so a burst spreads out while a silence of days still
   reads longer than one of minutes. Silences of 20 minutes or more are labelled with their
-  length (`28m`, `3d`). A day-precision event takes the column of the event before it, so
-  a timeline of them alone shows no strip.
+  length (`28m`, `3d`). A day-precision event takes the column of the event before it and
+  labels no day of its own, so a timeline of them alone shows no strip.
 - Row 3: a bracket under the events whose row shows in the list, and `▲` under the cursor
   with its time and the timeline's short name and `#seq`. The cursor label goes after the
   bracket's right end, else before its left end, so both ends stay readable; only when

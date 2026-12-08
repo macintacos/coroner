@@ -1310,6 +1310,14 @@ var _ = Describe("the viewer", func() {
 			Expect(screen(m)).To(ContainSubstring("Sep 20 is 8d23h past the end"))
 		})
 
+		It("says how far past the end a later time falls in a timeline of day-precision events", func() {
+			m, _ := press(open(days(), viewer.Match{}, l), "@")
+			m, _ = press(typeText(m, "Sep 30"), "enter")
+
+			Expect(cursorLine(m)).To(ContainSubstring("#3"))
+			Expect(screen(m)).To(ContainSubstring("Sep 30 is 14d00h past the end"))
+		})
+
 		It("says how far before the start an earlier time falls", func() {
 			m, _ := press(open(fixture(), viewer.Match{}, l), "G", "@")
 			m, _ = press(typeText(m, "Sep 10 20:00"), "enter")
