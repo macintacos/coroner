@@ -1,6 +1,9 @@
 package store_test
 
 import (
+	"fmt"
+	"strconv"
+	"strings"
 	"time"
 
 	. "github.com/onsi/ginkgo/v2"
@@ -64,6 +67,54 @@ var _ = Describe("Links", func() {
 	It("lists a link under the timeline of the event it leaves", func(ctx SpecContext) {
 		Expect(s.TimelineLinks(ctx, failover.ID)).To(Equal([]timeline.Link{ledTo, sameAs}))
 		Expect(s.TimelineLinks(ctx, latency.ID)).To(BeEmpty())
+	})
+
+	It("lists the links from and to a timeline's events, each with both its ends, oldest first", func(ctx SpecContext) {
+		s = openStore(ctx)
+		ts := map[string]timeline.Timeline{}
+		events := map[string]timeline.Event{}
+		for i, name := range []string{"a", "b", "c"} {
+			t := timeline.Timeline{ID: uuid(30 + i), Name: name, Refs: []string{}, CreatedAt: created, UpdatedAt: created}
+			Expect(s.CreateTimeline(ctx, t)).To(Succeed())
+			ts[name] = t
+			for seq := 1; seq <= 2; seq++ {
+				e := newEvent(40+i*2+seq, t, fmt.Sprintf("%s#%d happened", name, seq))
+				Expect(s.AddEvent(ctx, e, "")).Error().NotTo(HaveOccurred())
+				events[fmt.Sprintf("%s#%d", name, seq)] = e
+			}
+		}
+		end := func(ref string) timeline.LinkEnd {
+			e := events[ref]
+			name, seq, _ := strings.Cut(ref, "#")
+			n, _ := strconv.ParseInt(seq, 10, 64)
+			return timeline.LinkEnd{EventID: e.ID, TimelineID: ts[name].ID, TimelineName: name, Seq: n, Text: e.Text}
+		}
+		var want []timeline.LinkEnds
+		for i, l := range []struct {
+			from, to string
+			kind     timeline.LinkKind
+		}{
+			{"a#1", "b#1", timeline.LinkLedTo},
+			{"c#1", "a#2", timeline.LinkSameAs},
+			{"a#1", "a#2", timeline.LinkLedTo},
+			{"b#1", "b#2", timeline.LinkCopiedFrom},
+		} {
+			link := newLink(50+i, events[l.from], events[l.to], l.kind)
+			Expect(s.AddLink(ctx, link)).To(Succeed())
+			want = append(want, timeline.LinkEnds{Link: link, From: end(l.from), To: end(l.to)})
+		}
+
+		read := func(name string) []timeline.LinkEnds {
+			var got []timeline.LinkEnds
+			Expect(s.Read(ctx, func(tx *store.Tx) error {
+				var err error
+				got, err = tx.TimelineLinkEnds(ctx, ts[name].ID)
+				return err
+			})).To(Succeed())
+			return got
+		}
+		Expect(read("a")).To(Equal(want[:3]))
+		Expect(read("b")).To(Equal([]timeline.LinkEnds{want[0], want[3]}))
 	})
 
 	It("deletes a link, and reports one that does not exist", func(ctx SpecContext) {

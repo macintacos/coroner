@@ -37,6 +37,20 @@ type Link struct {
 	Author *string
 }
 
+// LinkEnd is the event at one end of a link as a reader names it: its id, its timeline's id and
+// name, its seq and its text.
+type LinkEnd struct {
+	EventID, TimelineID, TimelineName string
+	Seq                               int64
+	Text                              string
+}
+
+// LinkEnds is a link with the events at both its ends.
+type LinkEnds struct {
+	Link     Link
+	From, To LinkEnd
+}
+
 // Validate reports every way l breaks the domain rules, or nil.
 func (l Link) Validate() error {
 	var errs []error

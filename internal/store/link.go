@@ -89,6 +89,20 @@ func (tx *Tx) TimelineLinks(ctx context.Context, timelineID string) ([]timeline.
 	})
 }
 
+// TimelineLinkEnds returns the links from or to events in the timeline with timelineID, each
+// with the events at both its ends, oldest first. A link between two timelines is listed under
+// each, so a caller reading several lists it once per timeline it touches.
+func (tx *Tx) TimelineLinkEnds(ctx context.Context, timelineID string) ([]timeline.LinkEnds, error) {
+	return translated(func() ([]timeline.LinkEnds, error) {
+		rows, err := tx.q.ListTimelineLinkEnds(ctx, timelineID)
+		if err != nil {
+			return nil, err
+		}
+
+		return loadAll(rows, linkEndsFromRow)
+	})
+}
+
 // DeleteLink is Tx.DeleteLink in its own Change.
 func (s *Store) DeleteLink(ctx context.Context, id string) error {
 	return s.change(ctx, Commit, func(tx *Tx) error { return tx.DeleteLink(ctx, id) })
@@ -130,4 +144,16 @@ func linkFromRow(row sqlcgen.EventLink) (timeline.Link, error) {
 	}
 
 	return l, p.err
+}
+
+func linkEndsFromRow(row sqlcgen.ListTimelineLinkEndsRow) (timeline.LinkEnds, error) {
+	l, err := linkFromRow(sqlcgen.EventLink{
+		ID: row.ID, FromEventID: row.FromEventID, ToEventID: row.ToEventID, Kind: row.Kind, CreatedAt: row.CreatedAt, Author: row.Author,
+	})
+
+	return timeline.LinkEnds{
+		Link: l,
+		From: timeline.LinkEnd{EventID: row.FromEventID, TimelineID: row.FromTimelineID, TimelineName: row.FromTimelineName, Seq: row.FromSeq, Text: row.FromText},
+		To:   timeline.LinkEnd{EventID: row.ToEventID, TimelineID: row.ToTimelineID, TimelineName: row.ToTimelineName, Seq: row.ToSeq, Text: row.ToText},
+	}, err
 }
