@@ -505,7 +505,7 @@ func (m Model) show(snapshot Snapshot, match Match) Model {
 // render keeps the cursor on an event and rebuilds the event list's lines.
 func (m Model) render() Model {
 	m.cursor = max(min(m.cursor, len(m.snapshot.Events)-1), 0)
-	m.widths = measure(m.snapshot.Events, m.opts.Location)
+	m.widths = measure(m.snapshot.measured(), m.opts.Location)
 	m.widths.timeline = timelineWidth(m.snapshot.Timelines)
 	m.lines, m.blocks = m.bodyLines()
 

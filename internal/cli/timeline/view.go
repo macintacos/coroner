@@ -242,6 +242,15 @@ func readSnapshot(ctx context.Context, s *store.Store, timelines []timeline.Time
 			return err
 		}
 		snapshot.Events = page.Events
+
+		if len(filter.Sources) > 0 || len(filter.Tags) > 0 || filter.Contains != "" {
+			page, err = tx.ListEvents(ctx, store.EventFilter{TimelineIDs: filter.TimelineIDs})
+			if err != nil {
+				return err
+			}
+			snapshot.Unfiltered = page.Events
+		}
+
 		snapshot.Annotations, err = clikit.ReadEach(timelines, func(id string) ([]timeline.Annotation, error) { return tx.Annotations(ctx, id) })
 		if err != nil {
 			return err

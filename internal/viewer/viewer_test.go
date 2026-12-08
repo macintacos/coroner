@@ -696,6 +696,59 @@ var _ = Describe("the viewer", func() {
 
 			Expect(l.matches).To(HaveExactElements(HaveField("Sources", BeEmpty())))
 		})
+
+		Describe("keeps its columns when a filter is applied and cleared", func() {
+			// columns are the display columns where #1's seq and text start.
+			columns := func(m tea.Model) [2]int {
+				GinkgoHelper()
+				for line := range strings.SplitSeq(screen(m), "\n") {
+					beforeText, _, ok := strings.Cut(line, "Pager fires for db-2")
+					if !ok {
+						continue
+					}
+					beforeSeq, _, _ := strings.Cut(line, "#1")
+					return [2]int{lipgloss.Width(beforeSeq), lipgloss.Width(beforeText)}
+				}
+				Fail("no row for #1")
+				return [2]int{}
+			}
+			slackOnly := func() viewer.Snapshot {
+				s := fixture()
+				s.Unfiltered, s.Events = s.Events, s.Events[1:2]
+				return s
+			}
+			unfilter := func(m tea.Model) tea.Model {
+				GinkgoHelper()
+				m, _ = press(m, "s")
+				for range len("slack") {
+					m, _ = m.Update(tea.KeyPressMsg{Code: tea.KeyBackspace})
+				}
+				l.next = fixture()
+				_, cmd := press(m, "enter")
+				return settle(m, cmd)
+			}
+
+			It("opened unfiltered", func() {
+				m := open(fixture(), viewer.Match{}, l)
+				want := columns(m)
+
+				m, _ = press(m, "s")
+				l.next = slackOnly()
+				m, cmd := press(typeText(m, "slack"), "enter")
+				m = settle(m, cmd)
+				Expect(columns(m)).To(Equal(want))
+
+				Expect(columns(unfilter(m))).To(Equal(want))
+			})
+
+			It("opened under a match", func() {
+				want := columns(open(fixture(), viewer.Match{}, l))
+				m := open(slackOnly(), viewer.Match{Sources: []string{"slack"}}, l)
+				Expect(columns(m)).To(Equal(want))
+
+				Expect(columns(unfilter(m))).To(Equal(want))
+			})
+		})
 	})
 
 	Describe("loading", func() {

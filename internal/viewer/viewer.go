@@ -25,10 +25,21 @@ type Snapshot struct {
 	Timelines []timeline.Timeline
 	// Events are in timeline.CompareEvents order.
 	Events []timeline.Event
+	// Unfiltered is every event of the timelines, whatever the match kept, which the event list sizes
+	// its columns by so a filter never moves them; nil when the match kept every event.
+	Unfiltered []timeline.Event
 	// Annotations are every annotation in the timelines, each timeline's oldest first.
 	Annotations []timeline.Annotation
 	// Attachments are every attachment on the timelines' events and annotations.
 	Attachments []timeline.Attachment
+}
+
+// measured are the events the event list sizes its columns by.
+func (s Snapshot) measured() []timeline.Event {
+	if s.Unfiltered == nil {
+		return s.Events
+	}
+	return s.Unfiltered
 }
 
 // Counts is the log group of how many records of each kind s holds.
