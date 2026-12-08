@@ -83,7 +83,7 @@ func (m Model) measure(events []timeline.Event) widths {
 	for _, e := range events {
 		w.seq = max(w.seq, lipgloss.Width(seqText(e)))
 		if s := sourceText(e); s != "" {
-			w.source = max(w.source, lipgloss.Width(oneLine(s))+pillCells)
+			w.source = max(w.source, lipgloss.Width(oneLine(s))+labelCells)
 		}
 		w.badges = max(w.badges, lipgloss.Width(m.badges(e)))
 	}
@@ -92,16 +92,20 @@ func (m Model) measure(events []timeline.Event) widths {
 }
 
 // fit is the columns a row takes in a window width wide: the source pill as wide as the widest, up
-// to a quarter of the window less 8 plus pillCells, and never so wide that the text gets fewer than
-// half the window's cells or minTextWidth; it goes below minSourceScreen, or when that would cut its
-// name to fewer than minSourceName cells. Then the badges, dropped while the text would get fewer
-// than minTextWidth cells.
+// to a quarter of the window less 8 plus labelCells, and never so wide that the text gets fewer
+// than half the cells left after the timeline column or minTextWidth; it goes below
+// minSourceScreen, or when that would cut its name to fewer than minSourceName cells. Then the
+// badges, dropped while the text would get fewer than minTextWidth cells.
 func (w widths) fit(width int) columns {
 	c := columns{timeline: w.timeline, badges: w.badges, seq: w.seq}
 	if width >= minSourceScreen {
-		spare := width - c.fixed() - 1 - max(minTextWidth, width/2)
-		c.source = min(w.source, width/4-8+pillCells, spare)
-		if c.source < min(w.source, pillCells+minSourceName) {
+		timelineCells := 0
+		if c.timeline > 0 {
+			timelineCells = c.timeline + 2
+		}
+		spare := width - c.fixed() - 1 - max(minTextWidth, (width-timelineCells)/2)
+		c.source = min(w.source, width/4-8+labelCells, spare)
+		if c.source < min(w.source, labelCells+minSourceName) {
 			c.source = 0
 		}
 	}
@@ -161,7 +165,7 @@ func (m Model) row(e timeline.Event, selected bool) string {
 	line += p.words.Render(timeCell(e, m.opts.Location)+" ") + m.textCell(e, selected, p)
 	tail := "  "
 	if c.source > 0 {
-		source := m.pill(icons.Source, sourceText(e), c.source, p)
+		source := m.label(sourceText(e), c.source, p)
 		line += p.spaces(2) + source
 		tail = strings.Repeat(" ", c.source-lipgloss.Width(source)+1)
 	}
@@ -200,21 +204,11 @@ func timeCell(e timeline.Event, loc *time.Location) string {
 }
 
 // textCell is the text column of e's row: an interval's length, then its text on one line, cut and
-// padded so that e's cause: tags, as pills cut together to half the column, end at its right edge.
-// A search match is underlined in the text, never in a pill, and not on the cursor row.
+// padded so that e's cause pills, in a third of the column, end at its right edge. A search match
+// is underlined in the text, never in a pill, and not on the cursor row.
 func (m Model) textCell(e timeline.Event, selected bool, p paint) string {
 	width := m.columns.text
-
-	var pills []string
-	for _, tag := range e.Tags {
-		if strings.HasPrefix(tag, "cause:") {
-			pills = append(pills, m.pill(icons.Tag, tag, width/2, p))
-		}
-	}
-	causes := ""
-	if len(pills) > 0 {
-		causes = p.spaces(1) + ansi.Truncate(strings.Join(pills, p.spaces(1)), width/2, "…")
-	}
+	causes := m.causePills(e, width/3, p)
 	width -= lipgloss.Width(causes)
 
 	var b strings.Builder
@@ -222,12 +216,59 @@ func (m Model) textCell(e timeline.Event, selected bool, p paint) string {
 		b.WriteString("↦" + intervalLength(e.EndedAt.Sub(e.OccurredAt)) + " ")
 	}
 	b.WriteString(oneLine(e.Text))
-	text := ansi.Truncate(b.String(), max(width, 0), "…")
+	text := cutWords(b.String(), max(width, 0))
 	if !selected && m.search.matched[e.ID] {
 		text = highlight(text, m.search.query, m.styles.searchMatch)
 	}
 
 	return p.words.Render(pad(text, width)) + causes
+}
+
+// cutWords is s cut with … to width cells, with no space left before the ….
+func cutWords(s string, width int) string {
+	if width < 1 || lipgloss.Width(s) <= width {
+		return ansi.Truncate(s, width, "")
+	}
+
+	return strings.TrimRight(ansi.Truncate(s, width-1, ""), " ") + "…"
+}
+
+// causePills are e's cause: tags' values as pills with no icon, a space before each, in at most
+// room cells: those that fit whole, then +N for the N left out. When not even the first fits whole,
+// it is cut inside its chip.
+func (m Model) causePills(e timeline.Event, room int, p paint) string {
+	var values []string
+	for _, tag := range e.Tags {
+		if v, ok := strings.CutPrefix(tag, "cause:"); ok {
+			values = append(values, v)
+		}
+	}
+	if len(values) == 0 {
+		return ""
+	}
+
+	out, shown := "", 0
+	for i, v := range values {
+		need := 1 + lipgloss.Width(oneLine(v)) + labelCells
+		if left := len(values) - i - 1; left > 0 {
+			need += len(" +" + strconv.Itoa(left))
+		}
+		if lipgloss.Width(out)+need > room {
+			break
+		}
+		out += p.spaces(1) + m.label(v, room, p)
+		shown++
+	}
+	if shown == 0 {
+		out = p.spaces(1) + m.label(values[0], room-1, p)
+		shown = 1
+	}
+
+	if more := " +" + strconv.Itoa(len(values)-shown); shown < len(values) && lipgloss.Width(out)+len(more) <= room {
+		out += p.words.Render(more)
+	}
+
+	return out
 }
 
 // intervalLength reads d as a gap does, or in seconds under a minute.

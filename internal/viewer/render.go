@@ -57,8 +57,13 @@ func newStyles() styles {
 
 // pillCells is what a pill takes besides its text: with emoji, a cell of padding, the two-cell
 // icon and a space before the text and a cell after it; with glyphs, a cap, the one-cell icon and
-// a space before and a space and a cap after. Both sets draw a pill as wide.
-const pillCells = 5
+// a space before and a space and a cap after. Both sets draw a pill as wide. labelCells is what
+// a pill without an icon takes besides its text: a cell of padding each side with emoji, a cap
+// each side with glyphs.
+const (
+	pillCells  = 5
+	labelCells = 2
+)
 
 // paint is a row's two styles: words, and the chips of its pills. On the cursor row the words are
 // reverse video and the chips normal video, so a pill still reads as a chip; elsewhere the reverse.
@@ -84,17 +89,31 @@ func (m Model) icon(k icons.Kind) string {
 // pill is text, shown through oneLine and cut with … so the pill is at most width cells, in a chip
 // after k's icon; "" when text is.
 func (m Model) pill(k icons.Kind, text string, width int, p paint) string {
+	return m.chip(m.icon(k)+" ", text, width-pillCells, p)
+}
+
+// label is a pill with no icon, where the column already says what its text is.
+func (m Model) label(text string, width int, p paint) string {
+	return m.chip("", text, width-labelCells, p)
+}
+
+// chip is head then text, shown through oneLine and cut with … to room cells, in a chip padded or
+// capped each side, with a space after the text when head leads it; "" when text is.
+func (m Model) chip(head, text string, room int, p paint) string {
 	if text == "" {
 		return ""
 	}
 
-	text = ansi.Truncate(oneLine(text), max(width-pillCells, 0), "…")
+	body := head + ansi.Truncate(oneLine(text), max(room, 0), "…")
 	left, right := m.opts.Icons.Caps()
 	if left == "" {
-		return p.chip.Render(" " + m.icon(k) + " " + text + " ")
+		return p.chip.Render(" " + body + " ")
+	}
+	if head != "" {
+		body += " "
 	}
 
-	return p.words.Render(left) + p.chip.Render(m.icon(k)+" "+text+" ") + p.words.Render(right)
+	return p.words.Render(left) + p.chip.Render(body) + p.words.Render(right)
 }
 
 // block is where an event's lines sit in the event list: the lines above it, its row and its

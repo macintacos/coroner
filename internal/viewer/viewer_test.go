@@ -517,7 +517,7 @@ var _ = Describe("the viewer", func() {
 			shown := profiled(open(caused, viewer.Match{}, l), colorprofile.ANSI)
 
 			row := regexp.MustCompile(".*Replica lag.*").FindString(shown)
-			for _, pill := range []string{"mongod", "cause:replication"} {
+			for _, pill := range []string{"mongod", "replication"} {
 				Expect(sgrBefore(row, pill)).NotTo(MatchRegexp(foreground), shown)
 				Expect(sgrBefore(row, pill)).To(MatchRegexp(`(^|;)7(;|$)`), shown)
 			}
@@ -527,22 +527,22 @@ var _ = Describe("the viewer", func() {
 			m := open(fixture(), viewer.Match{}, l)
 			row := regexp.MustCompile(".*Replica lag.*").FindString(profiled(m, colorprofile.ANSI))
 
-			Expect(sgrBefore(row, "📡 mongod")).To(MatchRegexp(`(^|;)7(;|$)`), row)
-			Expect(sgrBefore(row, "📡 mongod")).NotTo(MatchRegexp(`(^|;)(3[0-9]|4[0-9]|9[0-7]|10[0-7])(;|$)`), row)
-			Expect(eventRows(m, "Replica lag")[0]).To(ContainSubstring(" 📡 mongod "))
+			Expect(sgrBefore(row, "mongod")).To(MatchRegexp(`(^|;)7(;|$)`), row)
+			Expect(sgrBefore(row, "mongod")).NotTo(MatchRegexp(`(^|;)(3[0-9]|4[0-9]|9[0-7]|10[0-7])(;|$)`), row)
+			Expect(eventRows(m, "Replica lag")[0]).To(ContainSubstring("   mongod  "))
 		})
 
 		It("turns a pill on the cursor row back to normal video", func() {
 			row := regexp.MustCompile(".*›.*").FindString(profiled(open(fixture(), viewer.Match{}, l), colorprofile.ANSI))
 
-			Expect(sgrBefore(row, "📡 mongod")).NotTo(MatchRegexp(`(^|;)7(;|$)`), row)
+			Expect(sgrBefore(row, "mongod")).NotTo(MatchRegexp(`(^|;)7(;|$)`), row)
 			Expect(sgrBefore(row, "Primary stepped down")).To(MatchRegexp(`(^|;)7(;|$)`), row)
 		})
 
 		It("keeps a pill's reverse video and icon without color", func() {
 			row := regexp.MustCompile(".*Replica lag.*").FindString(profiled(open(fixture(), viewer.Match{}, l), colorprofile.ASCII))
 
-			Expect(sgrBefore(row, "📡 mongod")).To(MatchRegexp(`(^|;)7(;|$)`), row)
+			Expect(sgrBefore(row, "mongod")).To(MatchRegexp(`(^|;)7(;|$)`), row)
 		})
 
 		It("shows a control character in a source or cause: tag as visible text inside its pill", func() {
@@ -552,8 +552,8 @@ var _ = Describe("the viewer", func() {
 			m := resized(open(hostile, viewer.Match{}, l), 120)
 
 			row := eventRows(m, "Replica lag")[0]
-			Expect(row).To(ContainSubstring(`📡 db\x1b[2J`))
-			Expect(row).To(ContainSubstring(`🔖 cause:x\x07`))
+			Expect(row).To(ContainSubstring(` db\x1b[2J `))
+			Expect(row).To(ContainSubstring(` x\x07 `))
 			withoutSGR := regexp.MustCompile(`\x1b\[[0-9;]*m`).ReplaceAllString(profiled(m, colorprofile.ANSI), "")
 			Expect(withoutSGR).NotTo(ContainSubstring("\x1b"))
 			Expect(withoutSGR).NotTo(ContainSubstring("\x07"))
@@ -572,7 +572,7 @@ var _ = Describe("the viewer", func() {
 			row := eventRows(openIcons(fixture(), viewer.Match{}, l, icons.Glyphs), "Replica lag")[0]
 			left, right := icons.Glyphs.Caps()
 
-			Expect(row).To(ContainSubstring(left + icons.Glyphs.Icon(icons.Source) + " mongod " + right))
+			Expect(row).To(ContainSubstring(left + "mongod" + right))
 		})
 
 		It("shows a control character in a tag or link target as visible text inside its pill", func() {
@@ -665,8 +665,50 @@ var _ = Describe("the viewer", func() {
 			caused.Events[0].Tags = []string{"cause:root", "phase:detect"}
 			row := eventRows(open(caused, viewer.Match{}, l), "Primary stepped down")[0]
 
-			Expect(row).To(MatchRegexp(`Primary stepped down +🔖 cause:root `))
+			Expect(row).To(MatchRegexp(`Primary stepped down +root  `))
 			Expect(row).NotTo(ContainSubstring("phase:detect"))
+		})
+
+		It("draws a row's source and cause pills without an icon, and a cause pill without its key", func() {
+			caused := fixture()
+			caused.Events[2].Tags = []string{"cause:root"}
+			row := eventRows(open(caused, viewer.Match{}, l), "Replica lag")[0]
+
+			Expect(row).To(MatchRegexp(` root +mongod `))
+			Expect(row).NotTo(MatchRegexp(`📡|🔖|cause:`))
+		})
+
+		It("draws the cause pills that fit whole in a third of the text cell, then +N for the rest", func() {
+			caused := fixture()
+			caused.Events[0].Text = "Primary stepped down " + strings.Repeat("x", 300)
+			caused.Events[0].Tags = []string{"cause:root", "cause:contributing"}
+			row := func(width int) string {
+				return eventRows(resized(open(caused, viewer.Match{}, l), width), "Primary stepped down")[0]
+			}
+
+			Expect(row(160)).To(MatchRegexp(`x…  root   contributing    mongod `))
+			Expect(row(80)).To(MatchRegexp(`x…  root  \+1   mongod `))
+		})
+
+		It("cuts a lone cause pill too wide for a third inside its chip", func() {
+			caused := fixture()
+			caused.Events[0].Tags = []string{"cause:" + strings.Repeat("y", 60)}
+			row := eventRows(resized(open(caused, viewer.Match{}, l), 80), "Primary stepped down")[0]
+
+			Expect(row).To(MatchRegexp(`Primary stepped down +y+…    mongod `))
+		})
+
+		It("ends a text cut after a space with … and no space before it", func() {
+			for n := 20; n < 60; n++ {
+				s := fixture()
+				s.Events[0].Text = strings.Repeat("x", n) + " " + strings.Repeat("y", 80)
+				row := eventRows(resized(open(s, viewer.Match{}, l), 80), "xxx")[0]
+				Expect(row).NotTo(ContainSubstring(" …"), "at %d", n)
+			}
+		})
+
+		It("keeps an overlay's source while its text keeps half the cells after the timeline column", func() {
+			Expect(eventRows(open(overlay(), viewer.Match{}, l), "Checkout p99")[0]).To(ContainSubstring(" grafana "))
 		})
 
 		It("drops the source below 60 columns, then the badges before the text gets fewer than 25 cells", func() {
