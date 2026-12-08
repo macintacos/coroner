@@ -49,8 +49,9 @@
    escaping.
 8. **The detail wraps once per width:** `detailCache` holds expanded events' and
    annotations' wrapped lines, rebuilt when the snapshot or the width changes. Never wrap
-   in `View()` or on a cursor move. Search marks are laid over the cached lines when the
-   list is built, never written into the cache.
+   in `View()` or on a cursor move. The overview's lines are rebuilt in `render()` only,
+   and its timeline-wide annotations wrap through the same `detailCache`. Search marks are
+   laid over the cached lines when the list is built, never written into the cache.
 9. **A link reads through `linkLabel`:** `Snapshot.Links` holds each link once with both
    its ends, read in `Load`'s transaction, and `linkLabel` in `internal/viewer/links.go`
    is the only place a link's relation and its target's short name become text. The detail

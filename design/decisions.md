@@ -43,9 +43,6 @@ Open items first, then the log, newest first.
 - **Movement keys ([EXC-2554](https://linear.app/macintacos/issue/EXC-2554)).**
   `newKeyMap()` in `internal/viewer/keys.go` gains ctrl+d, ctrl+u, `]`, `[`, `}`, `{` and
   `E`, and the key bar shows the keys of the mode you're in.
-- **Overview ([EXC-2556](https://linear.app/macintacos/issue/EXC-2556)).** `header()` in
-  `internal/viewer/frame.go` fits an overlay's timelines, and `i` opens the timeline's
-  overview with its refs and timeline-wide annotations.
 - **Attachments ([EXC-2557](https://linear.app/macintacos/issue/EXC-2557)).** `o` opens
   the cursor event's attachment.
 - **Live refresh ([EXC-2559](https://linear.app/macintacos/issue/EXC-2559)).** The viewer
@@ -78,6 +75,46 @@ Open items first, then the log, newest first.
   through [the command checklist](../docs/contributing/command-checklist.md), and docs
   pages that show this output under a `console` prompt change with it.
 - **Docs site.** `zensical.toml` takes its palette from the export's tokens.
+
+## 2026-12-08: overview and header
+
+Settled while building the viewer's overview and header
+([EXC-2556](https://linear.app/macintacos/issue/EXC-2556/show-a-timelines-overview-and-refs)).
+The conventions are in [`patterns.md`](patterns.md#screen) and
+[`patterns.md`](patterns.md#overview).
+
+- **Header line 1:** one timeline reads its name, its title cut with `…`, and
+  `times in <zone>`; several read the overlay's name, or `<n> timelines`, and the zone.
+  Chosen over joining every name with ` + `, which ran off the screen and pushed the zone
+  off with it.
+- **Span:** the first and last event's day, as the list files them (`Reading.Day`), over
+  every event whatever the filter keeps. Chosen over `ReadWindow`'s reach, which reads a
+  day-precision last event as the next day, and over the filtered events, which would move
+  the span under a filter.
+- **Refs:** every timeline's refs in view order, duplicates dropped, the first two shown
+  and the rest counted as `+n refs`. Chosen over every ref, which runs off the line, and
+  over per-timeline refs, which repeat an overlay's shared incident key.
+- **The `(i)` hint:** the annotation count ends `(i)`, naming the key that shows them, as
+  the mockup does. Chosen over leaving the key to the bar, which has no room for it at 80
+  columns. The line is cut from the right, so at 80 columns a long line can lose it.
+- **Overview content and order:** `Overview`, then each timeline's short name and title,
+  its refs and its timeline-wide annotations drawn as in the detail, then `Tags`, then
+  `Sources`. Chosen to read top-down from what the incident is to what it touched. It
+  scrolls in its own viewport, chosen over swapping the list's lines, which the cursor
+  reads.
+- **Counts:** tags and sources counted over every event, tags `cause:` and `phase:` first,
+  then each in name order. Chosen over counting the filtered events, which would change
+  the overview under a filter.
+- **Key bar:** `i overview` shows only when the bar fits with it: 87 cells plain, 88 under
+  a search, 3 more with `bksp back`. Chosen over dropping another hint or a shorter label,
+  both regressions at 80 columns, where `?` lists `i`.
+- **Empty state:** two lines, `No events yet. Add one with:` and the command at the
+  detail's indent. Chosen over one line, which at 80 columns runs past the edge for a long
+  name.
+- **Quoting:** the command names the timeline with `-t`, always single-quoted as
+  `openCommand` quotes, and quotes the placeholder as `'<text>'`. Chosen over a bare
+  `<text>`, which a shell reads as a redirection, and over the current timeline, which may
+  not be the one on screen.
 
 ## 2026-12-08: picker
 
