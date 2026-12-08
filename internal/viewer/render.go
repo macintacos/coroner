@@ -146,6 +146,13 @@ func (m Model) bodyLines() ([]string, []block) {
 	return lines, blocks
 }
 
+// dayStartsAt reports whether event i is the first the list files under its day, as bodyLines
+// draws a day's rule.
+func (m Model) dayStartsAt(i int) bool {
+	events := m.snapshot.Events
+	return i == 0 || timetext.Read(events[i], m.opts.Location).Day != timetext.Read(events[i-1], m.opts.Location).Day
+}
+
 // emptyLines says why the list is empty and, for an empty timeline, the command that adds to it.
 // The command takes its own line because a long timeline name pushes the one-line form past 80
 // columns, and '<text>' is quoted because a bare <text> is a shell redirection.

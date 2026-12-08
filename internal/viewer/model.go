@@ -371,6 +371,18 @@ func (m Model) listKey(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
 			m.expanded[id] = !m.expanded[id]
 		}
 		return m.render().readImages()
+	case key.Matches(msg, m.keys.expandAll):
+		return m.toggleAll().readImages()
+	case key.Matches(msg, m.keys.nextGap, m.keys.previousGap) && m.match.narrows():
+		return m.say(statusMessage{text: "no gaps under a filter"}), nil
+	case key.Matches(msg, m.keys.nextGap):
+		return m.landOrSay(m.nextWhere(m.loudGapEndsAt), "no later loud gap"), nil
+	case key.Matches(msg, m.keys.previousGap):
+		return m.landOrSay(m.previousWhere(m.loudGapEndsAt), "no earlier loud gap"), nil
+	case key.Matches(msg, m.keys.nextDay):
+		return m.landOrSay(m.nextWhere(m.dayStartsAt), "no later day"), nil
+	case key.Matches(msg, m.keys.previousDay):
+		return m.landOrSay(m.previousWhere(m.dayStartsAt), "no earlier day"), nil
 	}
 
 	return m.move(msg), nil
@@ -391,10 +403,17 @@ func (m Model) move(msg tea.KeyPressMsg) Model {
 	case key.Matches(msg, m.keys.down) && cursor.bottom >= offset+m.body.Height():
 		m.body.SetYOffset(offset + 1)
 		return m
+	case key.Matches(msg, m.keys.halfPageDown):
+		m.body.SetYOffset(offset + m.halfPage())
+	case key.Matches(msg, m.keys.halfPageUp):
+		m.body.SetYOffset(offset - m.halfPage())
 	}
 
-	return m.moveTo(m.target(msg))
+	return m.moveTo(m.target(msg)).scroll()
 }
+
+// halfPage is half the event list's height, and at least a line.
+func (m Model) halfPage() int { return max(m.body.Height()/2, 1) }
 
 // target is the event msg moves the cursor to: pgup and pgdn to the nearest event wholly off
 // screen above or below.
@@ -414,6 +433,17 @@ func (m Model) target(msg tea.KeyPressMsg) int {
 			return len(m.blocks) - 1
 		}
 		return below
+	case key.Matches(msg, m.keys.halfPageDown):
+		row := m.blocks[m.cursor].row + m.halfPage()
+		below := slices.IndexFunc(m.blocks, func(b block) bool { return b.row >= row })
+		if below < 0 {
+			return len(m.blocks) - 1
+		}
+		return below
+	case key.Matches(msg, m.keys.halfPageUp):
+		row := m.blocks[m.cursor].row - m.halfPage()
+		above := slices.IndexFunc(m.blocks, func(b block) bool { return b.row > row })
+		return max(above-1, 0)
 	case key.Matches(msg, m.keys.top):
 		return 0
 	case key.Matches(msg, m.keys.bottom):
@@ -421,6 +451,60 @@ func (m Model) target(msg tea.KeyPressMsg) int {
 	}
 
 	return m.cursor
+}
+
+// nextWhere is the first event after the cursor that at holds for, or -1.
+func (m Model) nextWhere(at func(int) bool) int {
+	for i := m.cursor + 1; i < len(m.snapshot.Events); i++ {
+		if at(i) {
+			return i
+		}
+	}
+
+	return -1
+}
+
+// previousWhere is the last event before the cursor that at holds for, or -1.
+func (m Model) previousWhere(at func(int) bool) int {
+	for i := m.cursor - 1; i >= 0; i-- {
+		if at(i) {
+			return i
+		}
+	}
+
+	return -1
+}
+
+// landOrSay lands on event i, or says none when i is -1.
+func (m Model) landOrSay(i int, none string) Model {
+	if i < 0 {
+		return m.say(statusMessage{text: none})
+	}
+
+	return m.landOn(i)
+}
+
+// toggleAll expands every event, or collapses them all when every one is open, keeping the
+// cursor's row where it was on screen.
+func (m Model) toggleAll() Model {
+	events := m.snapshot.Events
+	if len(events) == 0 {
+		return m
+	}
+
+	allOpen := !slices.ContainsFunc(events, func(e timeline.Event) bool { return !m.expanded[e.ID] })
+	m.expanded = map[string]bool{}
+	if !allOpen {
+		for _, e := range events {
+			m.expanded[e.ID] = true
+		}
+	}
+
+	place := m.blocks[m.cursor].row - m.body.YOffset()
+	m = m.render()
+	m.body.SetYOffset(m.blocks[m.cursor].row - place)
+
+	return m.scroll()
 }
 
 func (m Model) openPrompt(p prompt, value string) (tea.Model, tea.Cmd) {

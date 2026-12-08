@@ -66,3 +66,23 @@ func BenchmarkView(b *testing.B) {
 		_ = next.View()
 	}
 }
+
+// BenchmarkExpandAll expands every one of 46 events, inc-7314-checkout's count, from an empty
+// detail cache and draws the list. Run it alone with
+// `go test -run '^$' -bench ExpandAll ./internal/viewer`.
+func BenchmarkExpandAll(b *testing.B) {
+	snapshot := benchSnapshot()
+	snapshot.Events = snapshot.Events[:46]
+
+	for b.Loop() {
+		var m tea.Model = viewer.New(viewer.Options{
+			Snapshot: snapshot,
+			Load:     func(viewer.Match) (viewer.Snapshot, error) { return viewer.Snapshot{}, nil },
+			Location: time.UTC,
+			Now:      func() time.Time { return utc(12, 21, 30, 0) },
+		})
+		m, _ = m.Update(tea.WindowSizeMsg{Width: 80, Height: 24})
+		m, _ = m.Update(tea.KeyPressMsg{Code: 'E', Text: "E"})
+		_ = m.View()
+	}
+}

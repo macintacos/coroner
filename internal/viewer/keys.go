@@ -4,6 +4,9 @@ import "charm.land/bubbles/v2/key"
 
 type keyMap struct {
 	up, down, pageUp, pageDown, top, bottom key.Binding
+	halfPageUp, halfPageDown                key.Binding
+	nextGap, previousGap, nextDay           key.Binding
+	previousDay, expandAll                  key.Binding
 	expand, source, tag, contains, jump     key.Binding
 	search, nextMatch, previousMatch, clear key.Binding
 	clearFilters                            key.Binding
@@ -22,6 +25,13 @@ func newKeyMap() keyMap {
 		pageDown:      key.NewBinding(key.WithKeys("pgdown"), key.WithHelp("pgdn", "page down")),
 		top:           key.NewBinding(key.WithKeys("home", "g"), key.WithHelp("g/home", "first")),
 		bottom:        key.NewBinding(key.WithKeys("end", "G"), key.WithHelp("G/end", "last")),
+		halfPageUp:    key.NewBinding(key.WithKeys("ctrl+u"), key.WithHelp("ctrl+u", "half page up")),
+		halfPageDown:  key.NewBinding(key.WithKeys("ctrl+d"), key.WithHelp("ctrl+d", "half page down")),
+		nextGap:       key.NewBinding(key.WithKeys("]"), key.WithHelp("]", "next loud gap")),
+		previousGap:   key.NewBinding(key.WithKeys("["), key.WithHelp("[", "previous loud gap")),
+		nextDay:       key.NewBinding(key.WithKeys("}"), key.WithHelp("}", "next day")),
+		previousDay:   key.NewBinding(key.WithKeys("{"), key.WithHelp("{", "previous day")),
+		expandAll:     key.NewBinding(key.WithKeys("E"), key.WithHelp("E", "expand all")),
 		expand:        key.NewBinding(key.WithKeys("enter"), key.WithHelp("enter", "expand")),
 		source:        key.NewBinding(key.WithKeys("s"), key.WithHelp("s", "source")),
 		tag:           key.NewBinding(key.WithKeys("t"), key.WithHelp("t", "tag")),
