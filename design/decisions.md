@@ -37,7 +37,7 @@ Open items first, then the log, newest first.
   control's key on the control, hides the hints behind a setting and on touch screens.
 - **Strip under a filter.** The strip under a filter still labels the matches' silences,
   which the list no longer shows; whether it should follow the list is undecided.
-- **Key list at 60 columns.** The full help takes 75 columns; at 60 bubbles' help cuts its
+- **Key list at 60 columns.** The full help takes 76 columns; at 60 bubbles' help cuts its
   third column (filters, tab, `?`, `q`, ctrl+c) with `…`. Whether it scrolls, as the
   overview does, or stacks its columns is undecided.
 - **Nerd Font glyphs ([EXC-2562](https://linear.app/macintacos/issue/EXC-2562)).** The
@@ -69,10 +69,13 @@ Settled while adding `o`, which opens the cursor event's attachment
 ([EXC-2557](https://linear.app/macintacos/issue/EXC-2557)). The conventions are in
 [`patterns.md`](patterns.md#detail).
 
-- **Allowlist:** images, plain text, JSON, PDFs and logs, each checked by its extension
-  and its stored type together, since the extension picks the app and an opener that reads
-  the type may follow it. Anything else gets the `coroner attachment export` command.
-  Chosen over a denylist of executable kinds, which a new kind slips past.
+- **Allowlist:** PNG, JPEG, GIF and WebP images, plain text, JSON, PDFs and logs, each
+  checked by its extension, its stored type and the type sniffed from its content
+  together, since the extension picks the app, an opener that reads the type may follow
+  it, and an import stores whatever type its file claims. Anything else, or a terminal
+  where no app opens files (SSH, or Linux with no graphical display), gets the
+  `coroner attachment export` command. Chosen over a denylist of executable kinds, which a
+  new kind slips past.
 - **Hint:** each attachment line on an event ends in `o open` or `o export`, and `o` stays
   out of the short key bar. Chosen over a key bar slot, since at 80 columns the bar is
   full and the hint shows `o` exactly where it applies.

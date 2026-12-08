@@ -1785,8 +1785,10 @@ On a terminal it opens an interactive viewer, where ? lists the keys and q quits
 Expanding an event shows its attachments: images inline in kitty, Ghostty and iTerm2 3.7 or
 later, outside a multiplexer such as tmux and with color on, and elsewhere a placeholder
 naming each file, which 'coroner attachment export' copies out.
-o opens the cursor event's attachment in the system's default app when it is an image, text, JSON,
-PDF or log file, and otherwise shows the 'coroner attachment export' command that saves it.
+Pressing o opens the cursor event's attachment in the system's default app when it is one of
+PNG, JPEG, GIF and WebP images, plain text, JSON, PDFs and logs, and the viewer runs on the
+machine's own screen; otherwise it shows the 'coroner attachment export' command that saves
+it.
 --format text, piping the output, --no-input or CORONER_NO_INPUT prints plain text instead:
 a summary, then the events, each with the gap since the event before it. --source, --tag and
 --contains keep the events 'coroner event list' keeps with the same flags; --json prints the

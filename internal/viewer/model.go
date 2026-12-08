@@ -985,7 +985,7 @@ func (m Model) readImages() (Model, tea.Cmd) {
 }
 
 // expandedAttachments are the attachments on each expanded event and its annotations, in the order
-// they show; keep in sync with detailLines.
+// they show.
 func (m Model) expandedAttachments() []timeline.Attachment {
 	var owned []timeline.Attachment
 	for _, e := range m.snapshot.Events {

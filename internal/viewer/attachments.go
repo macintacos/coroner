@@ -2,7 +2,10 @@ package viewer
 
 import (
 	"cmp"
+	"errors"
+	"log/slog"
 	"mime"
+	"net/http"
 	"path"
 	"strconv"
 	"strings"
@@ -20,7 +23,8 @@ type openedMsg struct {
 }
 
 // eventAttachments are the attachments on the event with id and its annotations, in the order the
-// detail shows them: each annotation's, then the event's own.
+// detail shows them: each annotation's, then the event's own; keep in sync with detailLines, whose
+// order o's numbers follow.
 func (m Model) eventAttachments(id string) []timeline.Attachment {
 	var owned []timeline.Attachment
 	for _, a := range m.annotations[id] {
@@ -30,8 +34,8 @@ func (m Model) eventAttachments(id string) []timeline.Attachment {
 	return append(owned, m.attachments[id]...)
 }
 
-// attachmentNumbers are the numbers each listed event's attachments show, padded to the widest of
-// that event's, or "" for an event's only attachment, keyed by attachment id.
+// eventAttachmentNumbers are the numbers each listed event's attachments show, padded to the
+// widest of that event's, or "" for an event's only attachment, keyed by attachment id.
 func (m Model) eventAttachmentNumbers() map[string]string {
 	numbers := map[string]string{}
 	for _, e := range m.snapshot.Events {
@@ -95,9 +99,27 @@ func openName(a timeline.Attachment) string {
 	return cmp.Or(fileName(a.Filename), a.ID)
 }
 
-// opens reports whether o opens a rather than showing the command that exports it.
-func (m Model) opens(a timeline.Attachment) bool {
-	return m.opts.Open != nil && openable(openName(a), a.MIME)
+// sniffedType is content's media type read from its bytes, with JSON, which reads as plain text,
+// taken from name's extension.
+func sniffedType(name string, content []byte) string {
+	t := http.DetectContentType(content)
+	if strings.HasPrefix(t, "text/plain") && strings.EqualFold(path.Ext(name), ".json") {
+		return "application/json"
+	}
+
+	return t
+}
+
+// unopened is why o shows a's export command rather than opening it; "" when o opens it.
+func (m Model) unopened(a timeline.Attachment) string {
+	switch {
+	case m.opts.Open == nil:
+		return "No app can open files from this terminal."
+	case !openable(openName(a), a.MIME):
+		return "o opens only PNG, JPEG, GIF and WebP images, plain text, JSON, PDFs and logs."
+	}
+
+	return ""
 }
 
 // exportCommand is the command that saves a to a file called name.
@@ -147,29 +169,41 @@ func (m Model) openNumber(value string) (Model, tea.Cmd) {
 // open it.
 func (m Model) open(a timeline.Attachment) (Model, tea.Cmd) {
 	name := openName(a)
-	export := "To save " + oneLine(name) + ", run: " + oneLine(exportCommand(a, name))
-	if m.opts.Open == nil {
-		return m.say(statusMessage{text: "No app can open files from this terminal. " + export}), nil
-	}
-	if !openable(name, a.MIME) {
-		return m.say(statusMessage{text: "o opens only images, text, JSON, PDFs and logs. " + export}), nil
+	if why := m.unopened(a); why != "" {
+		return m.say(statusMessage{text: why + " To save " + oneLine(name) + ", run: " + oneLine(exportCommand(a, name))}), nil
 	}
 
-	read, openFile, log := m.opts.Read, m.opts.Open, m.opts.Log
+	opts := m.opts
 	return m, func() tea.Msg {
-		content, err := read(a)
-		if err == nil {
-			err = openFile(name, content)
-		}
-		switch {
-		case log == nil:
-		case err != nil:
-			log.Debug("attachment not opened", "attachment", a.ID, "sha256", a.SHA256, "error", err)
-		default:
-			log.Info("attachment opened", "attachment", a.ID, "size", a.Size, "sha256", a.SHA256)
+		err := readAndOpen(opts, a, name)
+		if opts.Log != nil {
+			logOpen(opts.Log, a, err)
 		}
 		return openedMsg{attachment: a, err: err}
 	}
+}
+
+// readAndOpen reads a and opens it as name, refusing content whose bytes are not the kind its
+// name and recorded type say, since an import records whatever type its file claims.
+func readAndOpen(opts Options, a timeline.Attachment, name string) error {
+	content, err := opts.Read(a)
+	if err != nil {
+		return err
+	}
+	if !openable(name, sniffedType(name, content)) {
+		return errors.New("its content is not what its name and type say")
+	}
+
+	return opts.Open(name, content)
+}
+
+// logOpen logs whether a opened, by its id, never its filename.
+func logOpen(log *slog.Logger, a timeline.Attachment, err error) {
+	if err != nil {
+		log.Debug("attachment not opened", "attachment", a.ID, "sha256", a.SHA256, "error", err)
+		return
+	}
+	log.Info("attachment opened", "attachment", a.ID, "size", a.Size, "sha256", a.SHA256)
 }
 
 // opened says whether msg's attachment opened.

@@ -81,8 +81,10 @@
 11. **An attachment leaves the viewer only through `Options.Open`:** `o` reads it through
     `Options.Read` and hands it to `Options.Open` in a command, never while rendering.
     `openable` in `internal/viewer/attachments.go` is the one allowlist of kinds `o`
-    opens, checked by extension and stored type together, and `fileName` is the one place
-    a stored filename becomes a file's name. Any other kind, or a nil `Open`, gets the
+    opens, checked by extension and stored type together, and again against the type
+    sniffed from the content once read, since an import records whatever type its file
+    claims; `openName` is the one place a stored filename becomes a file's name. Any other
+    kind, or a nil `Open`, as over SSH or on Linux with no graphical display, gets the
     `coroner attachment export` command, quoted with `shellQuote`. The `Open` that
     `timeline view` builds writes into a directory only the user can read, opens the
     file's absolute path with `open` or `xdg-open`, never through a shell, and removes the

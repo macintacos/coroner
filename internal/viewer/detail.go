@@ -277,7 +277,7 @@ func (m Model) attachmentLines(attachments []timeline.Attachment, prefix string)
 			line = number + " " + line
 		}
 		hint := "  o export"
-		if m.opens(a) {
+		if m.unopened(a) == "" {
 			hint = "  o open"
 		}
 		lines = append(lines, ansi.Truncate(prefix+line, m.width-lipgloss.Width(hint), "…")+hint)

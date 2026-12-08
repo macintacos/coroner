@@ -71,8 +71,9 @@ func openFile(name string, flag int, perm os.FileMode) (io.WriteCloser, error) {
 }
 
 // openWith opens the file at path in the default app with program, never through a shell and
-// with no terminal attached, and waits for program to exit.
+// with its standard streams on /dev/null, and waits for program to exit.
 func openWith(ctx context.Context, program, path string) error {
+	// Allow the programs timeline.Opener picks.
 	if (program != "open" && program != "xdg-open") || !filepath.IsAbs(path) {
 		return errors.New("open a file only by its absolute path, with open or xdg-open")
 	}

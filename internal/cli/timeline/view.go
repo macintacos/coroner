@@ -35,8 +35,10 @@ func newTimelineViewCommand(ctx context.Context, app clikit.App) *cobra.Command 
 			"Expanding an event shows its attachments: images inline in kitty, Ghostty and iTerm2 3.7 or\n" +
 			"later, outside a multiplexer such as tmux and with color on, and elsewhere a placeholder\n" +
 			"naming each file, which 'coroner attachment export' copies out.\n" +
-			"o opens the cursor event's attachment in the system's default app when it is an image, text, JSON,\n" +
-			"PDF or log file, and otherwise shows the 'coroner attachment export' command that saves it.\n" +
+			"Pressing o opens the cursor event's attachment in the system's default app when it is one of\n" +
+			"PNG, JPEG, GIF and WebP images, plain text, JSON, PDFs and logs, and the viewer runs on the\n" +
+			"machine's own screen; otherwise it shows the 'coroner attachment export' command that saves\n" +
+			"it.\n" +
 			"--format text, piping the output, --no-input or CORONER_NO_INPUT prints plain text instead:\n" +
 			"a summary, then the events, each with the gap since the event before it. --source, --tag and\n" +
 			"--contains keep the events 'coroner event list' keeps with the same flags; --json prints the\n" +
@@ -188,7 +190,7 @@ func OpenLoggingTo(open StoreOpener, logger *slog.Logger) StoreOpener {
 	}
 }
 
-// ViewerDiagnostics returns a logger for debug detail found while the viewer holds the screen,
+// ViewerDiagnostics returns a logger for what the viewer logs while it holds the screen,
 // logging to log as it happens, and a flush that writes the stderr text it held to errOut once the
 // viewer has closed. Without debug it holds no text.
 func ViewerDiagnostics(log *clikit.DiagnosticLog, errOut io.Writer) (*slog.Logger, func() error) {
@@ -221,7 +223,7 @@ func (l *lockedBuffer) WriteTo(w io.Writer) (int64, error) {
 	return l.b.WriteTo(w)
 }
 
-// BlobReader returns the viewer's Image for the database at path: it reads an attachment's blob.
+// BlobReader returns the viewer's Read for the database at path: it reads an attachment's blob.
 func BlobReader(readFile func(string) ([]byte, error), path string) func(timeline.Attachment) ([]byte, error) {
 	return func(a timeline.Attachment) ([]byte, error) {
 		return readFile(store.BlobPath(path, a.SHA256))

@@ -315,6 +315,9 @@ func openOverlay(snapshot viewer.Snapshot, l *loader) tea.Model {
 // openOptions opens opts at 80×20 in America/New_York at a fixed clock, loading through l.
 func openOptions(opts viewer.Options, l *loader) tea.Model {
 	opts.Load = l.load
+	if opts.Open == nil {
+		opts.Open = func(string, []byte) error { return nil }
+	}
 	opts.Location = newYork()
 	opts.ZoneLabel = "America/New_York"
 	opts.Now = func() time.Time { return utc(12, 21, 30, 0) }

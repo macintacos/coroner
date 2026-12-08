@@ -65,7 +65,7 @@ func pngOf(width, height int) []byte {
 	return b.Bytes()
 }
 
-// blobs is an Image that records the hash of every attachment it reads.
+// blobs is a Read that records the hash of every attachment it reads.
 type blobs struct {
 	mu      sync.Mutex
 	read    []string
@@ -476,7 +476,7 @@ func said(m tea.Model) string {
 // attachmentLine is the first line of m's screen showing an attachment.
 func attachmentLine(m tea.Model) string {
 	for line := range strings.Lines(screen(m)) {
-		if strings.Contains(line, "📎 ") && !strings.Contains(line, "🧾") {
+		if strings.Contains(line, "📎 ") {
 			return strings.TrimRight(line, " \n")
 		}
 	}
@@ -613,7 +613,7 @@ var _ = Describe("opening an attachment", func() {
 	DescribeTable("shows the command that exports a kind it does not open, and never opens it",
 		func(filename string) {
 			s := onlyAttachment(filename, "text/plain")
-			m, cmd := press(sized(viewOf(s), 80), "o")
+			m, cmd := press(sized(viewOf(s), 120), "o")
 			m, _ = drainMsgs(m, cmd)
 
 			Expect(o.files()).To(BeEmpty())
@@ -624,6 +624,25 @@ var _ = Describe("opening an attachment", func() {
 		Entry("a shell script", "fix.sh"),
 		Entry("a name with no extension", "README"),
 	)
+
+	It("never opens a file whose content is not the kind its name and type say", func() {
+		s := onlyAttachment("x.txt", "text/plain")
+		b.content[onlySHA] = []byte("<html><script>alert(1)</script></html>")
+		m, cmd := press(sized(viewOf(s), 80), "o")
+		m, _ = drainMsgs(m, cmd)
+
+		Expect(o.files()).To(BeEmpty())
+		Expect(said(m)).To(ContainSubstring("Couldn't open x.txt: its content is not what its name and type say. To save it, run: coroner attachment export"))
+	})
+
+	It("opens JSON, whose content reads as plain text", func() {
+		s := onlyAttachment("plan.json", "application/json")
+		b.content[onlySHA] = []byte(`{"plan": "Seq Scan"}`)
+		m, cmd := press(sized(viewOf(s), 80), "o")
+		drainMsgs(m, cmd)
+
+		Expect(o.files()).To(HaveLen(1))
+	})
 
 	It("quotes a filename holding ' as one POSIX word in the export command", func() {
 		s := onlyAttachment("'; rm -rf ~'.png", "image/png")

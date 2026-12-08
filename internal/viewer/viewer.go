@@ -103,10 +103,12 @@ type Options struct {
 	// Open writes content to a new file called name, a single file name, in a directory only this
 	// user can read, and opens it in the system's default app. The viewer calls it in a command,
 	// never while rendering. nil where no app can open a file from this terminal: o then shows
-	// the command that exports the attachment.
+	// the command that exports the attachment. The viewer may call it again before an earlier
+	// call returns.
 	Open func(name string, content []byte) error
-	// Log takes debug detail: each load, with what it read and how long it took, and why an image
-	// attachment is not shown; nil logs nothing.
+	// Log takes each attachment o opens, at info, and at debug each load, with what it read and
+	// how long it took, why an image attachment is not shown and why one did not open; nil logs
+	// nothing.
 	Log *slog.Logger
 	// Location is the zone times show in, and typed times are read in.
 	Location  *time.Location

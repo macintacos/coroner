@@ -508,16 +508,33 @@ var _ = Describe("the attachment opener", func() {
 		Entry("empty", ""),
 	)
 
-	It("fails a write without quoting the name or the directory", func() {
-		Expect(os.Chmod(parent, 0o400)).To(Succeed())
-		DeferCleanup(os.Chmod, parent, fs.FileMode(0o700))
+	DescribeTable("fails without quoting the name or the directory",
+		func(fail func(*clikit.App)) {
+			fail(&app)
+			open, remove = timelinecmd.AttachmentOpener(GinkgoT().Context(), app, "xdg-open")
 
-		err := open("secret-name.txt", []byte("x"))
+			err := open("secret-name.txt", []byte("x"))
+			if err == nil {
+				err = remove()
+			}
 
-		Expect(err).To(HaveOccurred())
-		Expect(err.Error()).NotTo(ContainSubstring("secret-name"))
-		Expect(err.Error()).NotTo(ContainSubstring(parent))
-	})
+			Expect(err).To(MatchError(ContainSubstring("permission denied")))
+			Expect(err.Error()).NotTo(ContainSubstring("secret-name"))
+			Expect(err.Error()).NotTo(ContainSubstring(parent))
+		},
+		Entry("making the directory", func(a *clikit.App) {
+			a.MkdirTemp = func(string, string) (string, error) { return "", permissionDenied(filepath.Join(parent, "coroner-1")) }
+		}),
+		Entry("making the file's directory", func(a *clikit.App) {
+			a.MkdirAll = func(path string, _ fs.FileMode) error { return permissionDenied(path) }
+		}),
+		Entry("writing the file", func(a *clikit.App) {
+			a.WriteFile = func(path string, _ []byte, _ fs.FileMode) error { return permissionDenied(path) }
+		}),
+		Entry("removing the directory", func(a *clikit.App) {
+			a.RemoveAll = permissionDenied
+		}),
+	)
 
 	It("fails an open by naming the program that failed", func() {
 		app.OpenWith = func(context.Context, string, string) error { return errors.New("exit status 1") }
@@ -533,10 +550,16 @@ var _ = Describe("the attachment opener", func() {
 			Expect(program).To(Equal(want))
 		},
 		Entry("macOS", "darwin", nil, "open", true),
-		Entry("Linux", "linux", nil, "xdg-open", true),
+		Entry("Linux on X11", "linux", map[string]string{"DISPLAY": ":0"}, "xdg-open", true),
+		Entry("Linux on Wayland", "linux", map[string]string{"WAYLAND_DISPLAY": "wayland-0"}, "xdg-open", true),
+		Entry("Linux with no display", "linux", nil, "", false),
 		Entry("Windows", "windows", nil, "", false),
 		Entry("Plan 9", "plan9", nil, "", false),
 		Entry("macOS over SSH", "darwin", map[string]string{"SSH_CONNECTION": "1 2 3 4"}, "", false),
-		Entry("Linux over SSH", "linux", map[string]string{"SSH_TTY": "/dev/pts/1"}, "", false),
+		Entry("Linux over SSH", "linux", map[string]string{"SSH_TTY": "/dev/pts/1", "DISPLAY": ":0"}, "", false),
 	)
 })
+
+func permissionDenied(path string) error {
+	return &fs.PathError{Op: "open", Path: path, Err: fs.ErrPermission}
+}

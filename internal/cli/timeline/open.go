@@ -13,7 +13,8 @@ import (
 )
 
 // Opener is the program that opens a file in the default app on goos: open on darwin, xdg-open
-// on linux, and none elsewhere or over SSH, where the app would open on the far machine's screen.
+// on linux when DISPLAY or WAYLAND_DISPLAY is set, and none elsewhere, on a Linux console with
+// no display, or over SSH, where the app would open on the far machine's screen.
 func Opener(goos string, lookupEnv func(string) (string, bool)) (string, bool) {
 	for _, key := range []string{"SSH_CONNECTION", "SSH_TTY"} {
 		if _, ok := lookupEnv(key); ok {
@@ -25,7 +26,11 @@ func Opener(goos string, lookupEnv func(string) (string, bool)) (string, bool) {
 	case "darwin":
 		return "open", true
 	case "linux":
-		return "xdg-open", true
+		_, x11 := lookupEnv("DISPLAY")
+		_, wayland := lookupEnv("WAYLAND_DISPLAY")
+		if x11 || wayland {
+			return "xdg-open", true
+		}
 	}
 
 	return "", false
@@ -59,8 +64,8 @@ type openedFiles struct {
 	closed bool
 }
 
-// write writes content to a new file called name and returns its absolute path. name must be a
-// single local file name.
+// write writes content to a new file called name and returns its absolute path, and refuses a
+// name that is not a single local file name.
 func (f *openedFiles) write(name string, content []byte) (string, error) {
 	if !filepath.IsLocal(name) || filepath.Base(name) != name {
 		return "", errors.New("the attachment's name is not a single file name")
@@ -98,7 +103,8 @@ func (f *openedFiles) write(name string, content []byte) (string, error) {
 }
 
 // remove deletes the private directory and refuses any later write.
-// ponytail: files go at quit; keep them until the opener exits if an app complains
+// ponytail: files go at quit, so an app that reads lazily finds them gone; sweep coroner-* left
+// by earlier runs at start if that bites
 func (f *openedFiles) remove() error {
 	f.mu.Lock()
 	defer f.mu.Unlock()

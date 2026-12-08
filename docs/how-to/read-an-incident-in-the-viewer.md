@@ -287,10 +287,11 @@ where it was on screen. Under the row, an expanded event shows, in order:
 - its annotations, oldest first, each under a head of its kind's icon and kind, its source
   pill and `👤` its author: a comment, marked `│`, wrapped and in italic, and evidence,
   marked `▌`, keeping its lines and indentation, a line too wide for the screen cut and
-  ending in `…→`;
-- its attachments, its annotations' included, each as `📎 name · size`, numbered when the
-  event has several, and ending in `o open` when `o` can open it or `o export` when `o`
-  shows the command that saves it instead ([Open an attachment](#open-an-attachment)).
+  ending in `…→`, then its attachments;
+- its own attachments, each as `📎 name · size`, numbered across the event's and its
+  annotations' when there are several, and ending in `o open` when `o` can open it or
+  `o export` when `o` shows the command that saves it instead
+  ([Open an attachment](#open-an-attachment)).
 
 ```text
 ›  20:18:30 ↦1h36m pg_stat_statements: the to…  root    slack    🧾1 💬1 📎1 #22
@@ -307,7 +308,7 @@ where it was on screen. Under the row, an expanded event shows, in order:
     │ Seq-scan cost tracks the table's growth, about 1.1M rows an hour since the
     │ 10:05 promotion, which matches the p99 slope in checkout-p99.png from
     │ 19:03.
-    📎 p99.png · 184 KB  o export
+    📎 p99.png · 184 KB  o open
 ```
 
 A control character or escape sequence stored in text, a URL or a name shows as text, such
@@ -348,14 +349,14 @@ Open attachment: its number in the detail
 enter open • esc close
 ```
 
-`o` opens only images, plain text, JSON, PDFs and logs, whose name and recorded file type
-agree, since other kinds may run code when opened. The viewer writes the copy it opens
-into a directory only you can read, and removes it when you quit. An app still reading the
-file then finds it gone.
+`o` opens only PNG, JPEG, GIF and WebP images, plain text, JSON, PDFs and logs, whose
+name, recorded file type and content agree, since other kinds may run code when opened.
+The viewer writes the copy it opens into a directory only you can read, and removes it
+when you quit. An app still reading the file then finds it gone.
 
-For any other kind, and where no app can open a file from the terminal, as on Windows or
-over SSH, `o` opens nothing, and the attachment's line ends in `o export`, as in this
-page's other screens, taken where no app opens files. The status line gives the
+For any other kind, and where no app can open a file from the terminal, as on Windows,
+over SSH or on Linux with no graphical display, `o` opens nothing, and the attachment's
+line ends in `o export`. The status line gives the
 [`coroner attachment export`](../reference/cli/coroner_attachment_export.md) command that
 saves the attachment instead, ready to copy. On an event with no attachments, the status
 line says so.
@@ -500,7 +501,7 @@ inc-7314-checkout  Checkout 5xx storm during the Ear…  times in America/New_Yo
     ▌  Planning Time: 0.211 ms
     ▌  Execution Time: 3911.290 ms
     ▌ (11 rows)
-    ▌ 📎 explain-analyze.txt · 1 KB  o export
+    ▌ 📎 explain-analyze.txt · 1 KB  o open
     💬 comment  👤 deshawn
     │ 11M rows, no index on order_id. Every checkout reads it twice: once for
 match 1 of 1
@@ -606,7 +607,7 @@ the search and its matches, and the way back from `l` stay as they were.
 | `@`            | Jump to a time.                                                      |
 | `l`            | Follow the cursor event's link; asks which when there are several.   |
 | `backspace`    | Go back to where `l` left.                                           |
-| `o`            | Open the cursor event's attachment; asks which when there are several. |
+| `o`            | Open the cursor event's attachment; asks which when it has several.  |
 | `i`            | Show the overview; `i` or `esc` closes it, and `q` quits from it.    |
 | `b`            | Show or hide the time strip.                                         |
 | `r`            | Refresh.                                                             |

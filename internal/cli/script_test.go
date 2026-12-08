@@ -292,7 +292,7 @@ func processApp() clikit.App {
 		MkdirAll:          os.MkdirAll,
 		MkdirTemp:         os.MkdirTemp,
 		RemoveAll:         os.RemoveAll,
-		OpenWith:          func(context.Context, string, string) error { return errors.New("tests open no apps") },
+		OpenWith:          clitest.OpenWith,
 		Now:               time.Now,
 		NewID:             uuid.NewV7,
 		OpenStore:         store.Open,
