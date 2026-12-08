@@ -144,8 +144,8 @@ enter expand • s source • t tag • / text • @ jump • ? keys • q quit
 ```
 
 - The first row labels each day where its first event falls. A label that would run past
-  the right edge ends at the edge, and one that would run into the label before it is left
-  out, except the last day's, which replaces the label before it.
+  the right edge ends at the edge. The last day's always shows, and an earlier one is left
+  out where it would run into the label before it or into the last day's.
 - The second row counts the events in each column, with a taller block for more. A silence
   of 20 minutes or more draws as a dotted run carrying its length in one unit, `28m`, `8h`
   or `3d`, where it fits.

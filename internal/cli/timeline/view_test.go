@@ -54,9 +54,7 @@ var _ = Describe("timelineLoader", func() {
 		load := timelinecmd.Loader(ctx, app.OpenStoreReadOnly, db, []string{timelineID})
 		snapshot, err := load(viewer.Match{})
 		Expect(err).NotTo(HaveOccurred())
-		m, _ := viewer.New(viewer.Options{Snapshot: snapshot, Load: load, Location: time.UTC, ZoneLabel: "UTC", Now: app.Now}).
-			Update(tea.WindowSizeMsg{Width: 80, Height: 20})
-		return m
+		return viewer.New(viewer.Options{Snapshot: snapshot, Load: load, Location: time.UTC, ZoneLabel: "UTC", Now: app.Now})
 	}
 
 	// submit opens the prompt key names, types text into it and applies what it loads.
@@ -80,7 +78,7 @@ var _ = Describe("timelineLoader", func() {
 	shownSeqs := func(m tea.Model) []int64 {
 		GinkgoHelper()
 		var seqs []int64
-		for _, match := range regexp.MustCompile(`#(\d+)\b`).FindAllStringSubmatch(m.View().Content, -1) {
+		for _, match := range regexp.MustCompile(`(?:^|\s)#(\d+)\b`).FindAllStringSubmatch(m.View().Content, -1) {
 			seq, err := strconv.ParseInt(match[1], 10, 64)
 			Expect(err).NotTo(HaveOccurred())
 			seqs = append(seqs, seq)
@@ -177,8 +175,7 @@ var _ = Describe("timelineLoader", func() {
 		load := timelinecmd.Loader(ctx, app.OpenStoreReadOnly, db, []string{timelineID, created.ID})
 		snapshot, err := load(viewer.Match{})
 		Expect(err).NotTo(HaveOccurred())
-		m, _ := viewer.New(viewer.Options{Snapshot: snapshot, Load: load, Location: time.UTC, ZoneLabel: "UTC", Now: app.Now}).
-			Update(tea.WindowSizeMsg{Width: 80, Height: 20})
+		m := tea.Model(viewer.New(viewer.Options{Snapshot: snapshot, Load: load, Location: time.UTC, ZoneLabel: "UTC", Now: app.Now}))
 		overlayFlags := []string{"-t", "mongo-outage", "-t", "checkout-latency"}
 
 		Expect(snapshot.Timelines).To(HaveExactElements(HaveField("Name", "mongo-outage"), HaveField("Name", "checkout-latency")))
@@ -187,7 +184,7 @@ var _ = Describe("timelineLoader", func() {
 	})
 
 	It("shows a tag's grammar error with its suggestion, keeping the events it showed", func(ctx SpecContext) {
-		m, _ := open(ctx).Update(tea.WindowSizeMsg{Width: 400, Height: 20})
+		m, _ := open(ctx).Update(tea.WindowSizeMsg{Width: 400, Height: 24})
 		shown := shownSeqs(m)
 
 		m = submit(m, "t", "Election")

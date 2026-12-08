@@ -18,7 +18,7 @@ const (
 	// stripMinHeight is the shortest window the strip shows in.
 	stripMinHeight = 24
 	stripRows      = 3
-	levels         = "▁▂▃▄▅▆▇█"
+	countLevels    = "▁▂▃▄▅▆▇█"
 )
 
 // strip is the time strip for one snapshot at one width: its day and count rows, drawn once,
@@ -32,7 +32,7 @@ type strip struct {
 // newStrip lays events, in timeline.CompareEvents order, on an axis width columns wide where
 // each silence takes width in proportion to log(1 + its minutes), after each loud silence
 // reserves room for its label.
-func newStrip(events []timeline.Event, zone *time.Location, width int, silence lipgloss.Style) *strip {
+func newStrip(events []timeline.Event, zone *time.Location, width int, silenceStyle lipgloss.Style) *strip {
 	s := &strip{width: width}
 	if len(events) < 2 || width < 2 {
 		return s
@@ -40,12 +40,12 @@ func newStrip(events []timeline.Event, zone *time.Location, width int, silence l
 
 	gaps := timeline.Gaps(events, 0)
 	s.cols = eventColumns(len(events), gaps, width)
-	if s.cols == nil {
+	if len(s.cols) == 0 {
 		return s
 	}
 
-	s.days = dayRow(events, zone, s.cols, width)
-	s.counts = countRow(gaps, s.cols, width, silence)
+	s.days = s.dayRow(events, zone)
+	s.counts = s.countRow(gaps, silenceStyle)
 
 	return s
 }
@@ -60,6 +60,7 @@ func eventColumns(n int, gaps []timeline.Gap, width int) []int {
 		weights[g.Before] = math.Log1p(g.Duration.Minutes())
 		total += weights[g.Before]
 		if g.Duration >= loudGap {
+			// +1 for the column of the event before it, so countRow always has room for the label.
 			reserves[g.Before] = len(silenceLabel(g.Duration)) + 1
 			reserved += reserves[g.Before]
 		}
@@ -85,11 +86,14 @@ func eventColumns(n int, gaps []timeline.Gap, width int) []int {
 }
 
 // dayRow labels the column of each day's first event with the day, where the label fits. The
-// last day always shows, in place of an earlier label it would cover.
-func dayRow(events []timeline.Event, zone *time.Location, cols []int, width int) string {
-	cells := []rune(strings.Repeat(" ", width))
-	lastDay := timetext.Read(events[len(events)-1], zone).Day
-	day, start, end := "", 0, -1
+// last day always shows, and an earlier label shows only where it leaves a space before it.
+func (s *strip) dayRow(events []timeline.Event, zone *time.Location) string {
+	type dayLabel struct {
+		at    int
+		label []rune
+	}
+	var labels []dayLabel
+	day := ""
 	for i, e := range events {
 		r := timetext.Read(e, zone)
 		if r.Day == day {
@@ -97,16 +101,23 @@ func dayRow(events []timeline.Event, zone *time.Location, cols []int, width int)
 		}
 		day = r.Day
 		label := []rune(date(day).Format("Jan 2"))
-		// The last column always holds an event, so a label there ends at the edge instead.
-		at := min(cols[i], width-len(label))
-		if end >= 0 && at <= end && day == lastDay {
-			copy(cells[start:end], []rune(strings.Repeat(" ", end-start)))
-			end = -1
+		// A label that would pass the edge ends at it; the last day's always would, since the last
+		// event sits in the last column.
+		labels = append(labels, dayLabel{at: min(s.cols[i], s.width-len(label)), label: label})
+	}
+
+	cells := []rune(strings.Repeat(" ", s.width))
+	// A label wider than the window starts left of it and never shows.
+	fits := func(l dayLabel) bool { return l.at >= 0 }
+	last, free := labels[len(labels)-1], 0
+	for _, l := range labels[:len(labels)-1] {
+		if fits(l) && l.at >= free && l.at+len(l.label) < last.at {
+			copy(cells[l.at:], l.label)
+			free = l.at + len(l.label) + 1
 		}
-		if at > end {
-			copy(cells[at:], label)
-			start, end = at, at+len(label)
-		}
+	}
+	if fits(last) && last.at >= free {
+		copy(cells[last.at:], last.label)
 	}
 
 	return strings.TrimRight(string(cells), " ")
@@ -114,56 +125,41 @@ func dayRow(events []timeline.Event, zone *time.Location, cols []int, width int)
 
 // countRow draws a block in each column holding events, as tall as its share of the fullest
 // column, and dots across each loud silence with its length over them.
-func countRow(gaps []timeline.Gap, cols []int, width int, silence lipgloss.Style) string {
-	cells := []rune(strings.Repeat(" ", width))
-	dots := make([]bool, width)
+func (s *strip) countRow(gaps []timeline.Gap, silenceStyle lipgloss.Style) string {
+	cells := []rune(strings.Repeat(" ", s.width))
 	for _, g := range gaps {
 		if g.Duration < loudGap {
 			continue
 		}
-		from, to := cols[g.Before-1]+1, cols[g.Before]
+		from, to := s.cols[g.Before-1]+1, s.cols[g.Before]
 		for c := from; c < to; c++ {
-			cells[c], dots[c] = '·', true
+			cells[c] = '·'
 		}
 		if label := []rune(silenceLabel(g.Duration)); len(label) <= to-from {
-			start := from + (to-from-len(label))/2
-			copy(cells[start:], label)
-			clear(dots[start : start+len(label)])
+			copy(cells[from+(to-from-len(label))/2:], label)
 		}
 	}
 
-	counts := make([]int, width)
-	for _, c := range cols {
+	counts := make([]int, s.width)
+	for _, c := range s.cols {
 		counts[c]++
 	}
 	most := slices.Max(counts)
-	marks := []rune(levels)
+	marks := []rune(countLevels)
 	for c, n := range counts {
 		if n > 0 {
 			cells[c] = marks[(len(marks)*n+most-1)/most-1]
 		}
 	}
 
-	return styleRuns(cells, dots, silence)
-}
-
-// styleRuns is cells with each run of dotted cells in style.
-func styleRuns(cells []rune, dotted []bool, style lipgloss.Style) string {
-	var b strings.Builder
-	for start := 0; start < len(cells); {
-		end := start + 1
-		for end < len(cells) && dotted[end] == dotted[start] {
-			end++
+	var dots []int
+	for c, r := range cells {
+		if r == '·' {
+			dots = append(dots, c)
 		}
-		run := string(cells[start:end])
-		if dotted[start] {
-			run = style.Render(run)
-		}
-		b.WriteString(run)
-		start = end
 	}
 
-	return strings.TrimRight(b.String(), " ")
+	return strings.TrimRight(lipgloss.StyleRunes(string(cells), dots, silenceStyle, lipgloss.NewStyle()), " ")
 }
 
 // silenceLabel is d in its largest whole unit, cut down: 2d, 8h or 28m.
@@ -189,6 +185,9 @@ func (m Model) stripView() string {
 	return strings.Join([]string{m.strip.days, m.strip.counts, m.markerRow()}, "\n")
 }
 
+// markerRow is the strip's third row: ╰─╯ under the events on screen, ▲ under the cursor, and
+// the cursor's label after the bracket, else before it, else over it beside ▲, else cut to the
+// window.
 func (m Model) markerRow() string {
 	cols, width := m.strip.cols, m.strip.width
 	first, last := m.onScreen()
@@ -201,7 +200,8 @@ func (m Model) markerRow() string {
 	at := cols[m.cursor]
 	cells[at] = '▲'
 	label := []rune(m.cursorLabel())
-	// The label goes beside the bracket, never over it, so both ends stay readable.
+	// Beside the bracket where there is room, so both ends stay readable; over it only when neither
+	// side has room.
 	right, left := max(at, cols[last]), min(at, cols[first])
 	switch {
 	case right+2+len(label) <= width:
@@ -222,10 +222,11 @@ func (m Model) markerRow() string {
 	return m.fit(strings.TrimRight(string(cells), " "))
 }
 
-// onScreen is the first and last event with a line in the event list's window.
+// onScreen is the first and last event whose row is not below the event list's window and some
+// line of whose block is in it.
 func (m Model) onScreen() (int, int) {
 	top, bottom := m.body.YOffset(), m.body.YOffset()+m.body.Height()
-	shows := func(b block) bool { return b.bottom >= top && b.top < bottom }
+	shows := func(b block) bool { return b.row < bottom && b.bottom >= top }
 	first, last := slices.IndexFunc(m.blocks, shows), m.cursor
 	for i, b := range slices.Backward(m.blocks) {
 		if shows(b) {
@@ -245,10 +246,11 @@ func (m Model) cursorLabel() string {
 	if r.Approximate {
 		text = "~"
 	}
-	text += date(r.Day).Format("Mon") + " " + cmp.Or(r.Start.Clock, "all day")
+	text += date(r.Start.Date).Format("Mon") + " " + cmp.Or(r.Start.Clock, "all day")
 	if r.Start.OwnOffset {
 		text += " " + r.Start.Offset
 	}
+
 	name := oneLine(m.snapshot.Timelines[m.timelineIndex[e.TimelineID]].Name)
 
 	return text + " " + name + seqText(e)

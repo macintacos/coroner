@@ -510,7 +510,8 @@ func (m Model) show(snapshot Snapshot, match Match) Model {
 	return m.render()
 }
 
-// render keeps the cursor on an event and rebuilds the event list's lines.
+// render keeps the cursor on an event and rebuilds the event list's lines, and the strip, when the
+// snapshot or the width changed since it was built.
 func (m Model) render() Model {
 	m.cursor = max(min(m.cursor, len(m.snapshot.Events)-1), 0)
 	m.widths = m.measure(m.snapshot.measured())
@@ -561,12 +562,12 @@ func (m Model) scroll() Model {
 
 // bodyHeight is how many lines the event list gets in the window.
 func (m Model) bodyHeight() int {
-	strip := 0
+	stripHeight := 0
 	if m.stripShows() {
-		strip = stripRows
+		stripHeight = stripRows
 	}
 
-	return max(m.height-lipgloss.Height(m.header())-lipgloss.Height(m.footer())-strip, 1)
+	return max(m.height-lipgloss.Height(m.header())-lipgloss.Height(m.footer())-stripHeight, 1)
 }
 
 // readImages queues each image attachment on an expanded event or its annotations that has not
@@ -655,7 +656,7 @@ func raw(sequence string) tea.Cmd {
 }
 
 // placeImages rebuilds the event list and places each image sent to the terminal again whose
-// grid the window or cell size changed.
+// grid changed, as a resize or the strip's rows change it.
 func (m Model) placeImages() (Model, tea.Cmd) {
 	var places string
 	m.images, places = m.images.place(m.snapshot.Attachments, m.gridFor)
@@ -669,7 +670,8 @@ func (m Model) gridFor(a timeline.Attachment, img graphics.Image) graphics.Grid 
 	return graphics.Fit(img, bounds, m.images.cell)
 }
 
-// View draws the header, the event list or the key help, the message line and the short help.
+// View draws the header, the event list or the key help, the time strip when it shows, the message
+// line and the short help.
 func (m Model) View() tea.View {
 	body := m.body.View()
 	if m.showHelp {

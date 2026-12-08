@@ -100,6 +100,19 @@ Open items first, then the log, newest first.
   pages that show this output under a `console` prompt change with it.
 - **Docs site.** `zensical.toml` takes its palette from the export's tokens.
 
+## 2026-12-08: time strip
+
+Picked in a `/taste review` of the viewer's time strip
+([EXC-2546](https://linear.app/macintacos/issue/EXC-2546/add-a-time-strip-along-the-bottom-edge)).
+The conventions are in [`patterns.md`](patterns.md#strip).
+
+- **Cursor label:** after the bracket's right end, else before its left end, and over the
+  bracket only when neither side has room. Chosen over the label always written after `▲`,
+  over the bracket, which hid the bracket's end on a full-width bracket.
+- **Last day:** its label is placed first, ending at the right edge, and an earlier day's
+  label shows only where it fits before it. Chosen over day labels placed first come first
+  served, which dropped the incident's last day whenever an earlier label sat in its way.
+
 ## 2026-12-08: row columns
 
 Settled while laying out the viewer's rows as layout A

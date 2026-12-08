@@ -117,13 +117,18 @@ view were picked.
 
 ### Strip
 
-- Row 1: day labels.
+- Row 1: day labels, each where its day's first event falls. The last day's is placed
+  first, ending at the right edge if it would run past it. An earlier day's shows only
+  where it clears the label before it and ends at least one space before the last day's; a
+  label wider than the window never shows.
 - Row 2: how many events fall in each column, on an axis where each silence takes width in
   proportion to log(1 + its minutes), so a burst spreads out while a silence of days still
   reads longer than one of minutes. Silences of 20 minutes or more are labelled with their
   length (`28m`, `3d`).
-- Row 3: a bracket under the events on screen, and `▲` under the cursor with its time and
-  `timeline#seq`.
+- Row 3: a bracket under the events whose row shows in the list, and `▲` under the cursor
+  with its time and `timeline#seq`. The cursor label goes after the bracket's right end,
+  else before its left end, so both ends stay readable; only when neither side has room
+  does it go over the bracket, after `▲`, else before it, else cut to the window.
 - The strip shows the events loaded, so under a filter it shows the matches
   ([EXC-2546](https://linear.app/macintacos/issue/EXC-2546/add-a-time-strip-along-the-bottom-edge)).
 - Lanes show only while the list keeps at least 15 rows and there are at most 8 timelines;

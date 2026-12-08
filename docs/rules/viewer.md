@@ -22,10 +22,10 @@
    current timeline, an overlay's timelines and the cursor each have a glyph or word as
    well, so `NO_COLOR` and `--no-color` lose nothing. Use the 16 ANSI colors, which the
    terminal's theme picks shades for.
-5. **The screen is pinned by goldens:** `testdata/*.golden` hold `View()` at 80×20, except
-   the strip's, `strip*.golden`, at 80×24, in America/New_York, with a fixed clock and
-   escape sequences stripped. Rewrite them only with `go test ./internal/viewer -update`,
-   and read the diff before committing it.
+5. **The screen is pinned by goldens:** `testdata/*.golden` hold `View()` in
+   America/New_York, with a fixed clock and escape sequences stripped, at 80×20, or at
+   80×24 for the strip's `strip*.golden`. Rewrite them only with
+   `go test ./internal/viewer -update`, and read the diff before committing it.
 6. **Images leave only through `tea.Raw`, and only once the terminal has answered:** the
    renderer drops escape sequences in `View()`. `graphics.Transmit` and `graphics.Place`
    go out through `tea.Raw`, and the image then shows through `graphics.Cells`,
