@@ -1,0 +1,268 @@
+# Read an incident in the viewer
+
+*Audience: people who use coroner and want to read a timeline's events at a terminal.*
+
+On a terminal, `coroner timeline view` opens an interactive viewer of a timeline's events
+in the order they happened. Press `?` to list the keys and `q` to quit.
+
+## Open a timeline
+
+```sh
+coroner timeline view
+coroner timeline view mongo-outage
+```
+
+Without a name, an id or `-t`, the viewer shows the timeline that `CORONER_TIMELINE` or
+[`coroner timeline use`](../reference/cli/coroner_timeline_use.md) selects. Times read in
+the zone `--tz` names, by default the config file's `default_timezone`, then UTC. The
+header's right side names the zone, as `times in America/New_York`.
+[Timestamps and time zones](../explanation/timestamps-and-timezones.md) explains how
+coroner reads and shows times.
+
+## View several timelines as one
+
+```sh
+coroner timeline view -t mongo-failover -t checkout-latency-regression
+```
+
+The viewer merges their events in the order they happened; events at the same instant
+order by timeline, then by their number. The header joins the names with ` + ` and shows a
+title only for a single timeline. Each row starts with a column naming its timeline, which
+the viewer cuts with `…` to fit and tints with that timeline's colour:
+
+```text
+mongo-failover + checkout-latency-regression           times in America/New_York
+4 events
+  ── Thu 2026-09-10 ────────────────────────────────────────────────────────────
+› checkout-latenc…  #1   23:13:30 EDT  grafana  -  Checkout p99 at 4 s
+  mongo-failover    #1   23:14:07 EDT  mongod   -  Primary stepped down
+  checkout-latenc…  #2   23:14:07 EDT  mongod   -  Slow query on checkout.orders
+  mongo-failover    #2   23:15:00 EDT  mongod   -  New primary elected
+
+enter expand • s source • t tag • / text • @ jump • ? keys • q quit
+```
+
+## Open it filtered
+
+```sh
+coroner timeline view --source mongod --source slack --tag election
+coroner timeline view --contains stepped
+```
+
+- `--source` keeps events from that source; repeated, it keeps events from any of them.
+- `--tag` keeps events with that tag; repeated, it keeps events with all of them.
+- `--contains` keeps events whose text contains the text, ignoring case.
+
+They keep the events `coroner event list` keeps with the same flags. The header's second
+line names the filter, and the `s`, `t` and `/` prompts open holding these values:
+
+```text
+mongo-outage  Primary election storm                   times in America/New_York
+3 events from mongod or slack, tagged election
+```
+
+## Read the rows
+
+```text
+mongo-outage  Primary election storm                   times in America/New_York
+5 events
+  ── Thu 2026-09-10 ────────────────────────────────────────────────────────────
+› #2   23:14:07 EDT     mongod  election,phase:detect  Primary stepped down  (2…
+  ── 46m ───────────────────────────────────────────────────────────────────────
+  ── Fri 2026-09-11 ────────────────────────────────────────────────────────────
+  #1  ~00:01 EDT        slack   -                      Pager fires for db-2
+  ── 9m ────────────────────────────────────────────────────────────────────────
+  #4   00:10–00:40 EDT  mongod  -                      Replica lag above 30s
+  #3   00:42:30 EDT     -       -                      Deploy rolled back
+  ── 23h17m ────────────────────────────────────────────────────────────────────
+  ── Sat 2026-09-12 ────────────────────────────────────────────────────────────
+  #5   --:-- EDT        -       phase:review           Postmortem drafted
+
+enter expand • s source • t tag • / text • @ jump • ? keys • q quit
+```
+
+The header's first line holds the timeline's name, its title and `times in <zone>`; the
+second, the event count (`1 event`, `5 events`) and any filter.
+
+Each row reads, left to right:
+
+- the timeline, when several are shown;
+- `#seq`, the event's number in its timeline, given in the order events were recorded, so
+  numbers can run out of order;
+- the time;
+- the source, or `-`;
+- the tags joined with commas, or `-`;
+- the text on one line;
+- then, faint, `(N annotations, M attachments)` when the event has any.
+
+The viewer cuts a row wider than the terminal with `…`. The cursor row starts with `›` and
+is highlighted.
+
+The time column reads:
+
+- A leading `~` marks an approximate time.
+- The clock shows the event's precision, how exactly its time was recorded: `23:14:07` to
+  the second, `10:--` to the hour, `--:--` to the day.
+- An interval reads `00:10–00:40`, with an en dash. An end on another day gets its date,
+  as `Sep 11 --:--–Sep 12 --:--`.
+- The zone's abbreviation, such as `EDT`, follows.
+
+Some offsets from UTC are a part-hour, such as +05:30. An event recorded to the hour or
+the day in such an offset may not line up with an hour or day in the viewer's zone. It
+then reads in its own offset, as `10:-- +05:30`.
+
+## Spot the gaps and the days
+
+Gaps are the stretches the timeline does not explain yet. A gap row, a bold yellow rule
+such as `── 46m ───`, marks a silence of five minutes or more among the events shown. The
+silence starts where the earlier events end: at the latest end time, or the latest start
+for an event with no end. It stops at the next event's start. Durations read `46m`,
+`23h17m` or `2d03h`. The gap row sits above the event that ends the silence, before any
+day row. In the screen above, #4 runs to 00:40 and #3 starts at 00:42:30, so no gap row
+separates them.
+
+A day row, such as `── Thu 2026-09-10 ───`, starts each day in the viewer's zone.
+
+## Expand an event
+
+`enter` expands the event under the cursor, and `enter` again collapses it. An expanded
+event shows its attachments, then its annotations oldest first: evidence marked
+`▌ evidence`, comments `│ comment`, each head followed by `(from <source>, by <author>)`
+where it has them, and each annotation's attachments under it:
+
+```text
+› #2   23:14:07 EDT     mongod  election,phase:detect  Primary stepped down  (2…
+      ▌ evidence  replSetStepDown called  (from mongod, by julian)
+      ▌           term 12 -> 13
+      │ comment   The heartbeat timeout looks too tight  (by julian)
+```
+
+Image attachments show inline in kitty, Ghostty and iTerm2 3.7 or later, outside a
+multiplexer such as tmux, with colour on. Elsewhere a placeholder names the file, and
+[`coroner attachment export`](../reference/cli/coroner_attachment_export.md) copies it
+out.
+
+When an expanded event is taller than the screen, `↑` and `↓` scroll it a line at a time
+before moving to the next event. The viewer shows only annotations on events, not
+annotations on the timeline itself, and not links.
+
+## Filter the events
+
+| Key | Prompt               | Takes                                  |
+| --- | -------------------- | -------------------------------------- |
+| `s` | `Sources, any of:`  | A comma-separated list of sources.     |
+| `t` | `Tags, all of:`     | A comma-separated list of tags.        |
+| `/` | `Text contains:`    | Text, ignoring case.                   |
+
+Each prompt opens holding the current value. `enter` applies it and `esc` closes it
+unchanged; an empty value clears that filter. Filters combine, so each prompt builds on
+the others. The viewer rereads the database, and the cursor stays on its event when the
+event still matches. A value coroner rejects shows an error under the events and keeps the
+filter before it. With no event left, the viewer says
+`No events match. Press s, t or / to change the filter.`
+
+## Jump to a time
+
+`@` opens `Jump to time: `. Type any time
+[`coroner help time`](../reference/cli/coroner_help_time.md) describes, absolute or
+relative, read in the viewer's zone. `enter` moves the cursor to the first event at or
+after it, or to the last event when every event is earlier. It moves only the cursor and
+filters nothing. A time coroner cannot read shows its error and hint under the events.
+
+## Refresh
+
+`r` rereads the database under the current filter and keeps the cursor on its event, for
+instance after `coroner event add` in another terminal. The footer leaves `r` out; `?`
+lists it.
+
+## Keys
+
+| Key            | What it does                                                         |
+| -------------- | -------------------------------------------------------------------- |
+| `↑` / `k`      | Previous event, scrolling an expanded event first.                   |
+| `↓` / `j`      | Next event, scrolling an expanded event first.                       |
+| `pgup`         | The nearest event wholly off screen above.                           |
+| `pgdn`         | The nearest event wholly off screen below.                           |
+| `g` / `home`   | First event.                                                         |
+| `G` / `end`    | Last event.                                                          |
+| `enter`        | Expand or collapse the event; in a prompt, apply it.                 |
+| `s`            | Filter by source.                                                    |
+| `t`            | Filter by tag.                                                       |
+| `/`            | Filter by text.                                                      |
+| `@`            | Jump to a time.                                                      |
+| `r`            | Refresh.                                                             |
+| `?`            | Show every key; `?` or `esc` closes the list, and `q` quits from it. |
+| `esc`          | Close a prompt or the key list.                                      |
+| `q`            | Quit.                                                                |
+| `ctrl+c`       | Stop coroner, which exits with code 130.                             |
+
+`?` shows them in the viewer:
+
+```text
+Keys
+
+↑/k    up/scroll    enter expand          s filter by source    ?      keys
+↓/j    dn/scroll    @     jump to time    t filter by tag       esc    close
+pgup   page up      r     refresh         / filter by text      q      quit
+pgdn   page down                                                ctrl+c interrupt
+g/home first
+G/end  last
+```
+
+The footer lists the most used:
+
+```text
+enter expand • s source • t tag • / text • @ jump • ? keys • q quit
+```
+
+## Pick the current timeline
+
+```sh
+coroner timeline list
+```
+
+On a terminal, `coroner timeline list` opens a picker titled `Timelines` with
+`N timelines`. With no timelines it prints how to create one instead. Each timeline takes
+two lines: `*` on the current one, its name and its title or `-`, then its event count,
+`last <date> <time>` or `-`, and its refs, such as ticket ids or links, or `-`:
+
+```text
+  Timelines
+  3 timelines
+
+     mongo-outage       Primary election storm
+     5 events  last 2026-09-12 --:-- EDT   INC-4821, https://jira.example.com/b…
+
+› *  db-2-disk-full     -
+›    0 events  -                           -
+
+     checkout-rollback  Checkout deploy rolled back
+     1 event   last 2026-09-11 ~00:01 EDT  INC-4830
+
+  ↑/k up • ↓/j down • / filter • enter use • q quit • ? more
+```
+
+The cursor starts on the current timeline. `↑`/`k` and `↓`/`j` move, `/` filters, and
+`enter` makes the timeline under the cursor current, as `coroner timeline use` does, and
+prints its result. `q` or `esc` quits without changing anything, though `esc` first clears
+a filter, and `?` shows more keys. When `CORONER_TIMELINE` is set, a notice above the list
+says it selects the timeline commands act on, and choosing another warns that the variable
+still wins. Unless `CORONER_TIMELINE` is set, `coroner timeline view` then opens the
+chosen timeline.
+
+## Read without a terminal
+
+The viewer and the picker open only when stdin and stdout are a terminal, `TERM` is not
+`dumb`, and neither `--no-input` nor `CORONER_NO_INPUT` is set. Otherwise, or with
+`--format text`, `coroner timeline view` prints plain text: a summary, then the events.
+Each event shows the gap since the event before it, and starts with its timeline's name
+when several are shown. `--json` prints the timeline object, so it takes one timeline.
+`coroner timeline list` prints the list.
+
+```sh
+coroner timeline view --format text
+coroner timeline view --no-input
+```
+
+[`coroner timeline view`](../reference/cli/coroner_timeline_view.md) and
+[`coroner timeline list`](../reference/cli/coroner_timeline_list.md) list every flag.

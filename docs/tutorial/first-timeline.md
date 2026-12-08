@@ -113,6 +113,8 @@ timeline does not explain yet. Move with the arrow keys, press `enter` on event 
 its evidence, press `?` to list every key, and press `q` to quit. When an event's evidence
 is taller than the screen, the arrow keys scroll through it a line at a time before moving
 to the next event, and `pgup` and `pgdn` move to the first event off screen.
+[Read an incident in the viewer](../how-to/read-an-incident-in-the-viewer.md) covers every
+key, the filters, and viewing several timelines at once.
 
 To print the same timeline as plain text instead, add `--format text`:
 
