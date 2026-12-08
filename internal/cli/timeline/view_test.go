@@ -519,6 +519,13 @@ var _ = Describe("the attachment opener", func() {
 		Expect(err.Error()).NotTo(ContainSubstring(parent))
 	})
 
+	It("fails an open by naming the program that failed", func() {
+		app.OpenWith = func(context.Context, string, string) error { return errors.New("exit status 1") }
+		open, _ = timelinecmd.AttachmentOpener(GinkgoT().Context(), app, "xdg-open")
+
+		Expect(open("a.txt", []byte("x"))).To(MatchError("couldn't run xdg-open: exit status 1"))
+	})
+
 	DescribeTable("Opener picks the program that opens a file on this machine",
 		func(goos string, env map[string]string, want string, wantOK bool) {
 			program, ok := timelinecmd.Opener(goos, func(k string) (string, bool) { v, ok := env[k]; return v, ok })

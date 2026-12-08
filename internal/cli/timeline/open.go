@@ -43,7 +43,7 @@ func AttachmentOpener(ctx context.Context, app clikit.App, program string) (func
 			return err
 		}
 
-		return pathFree("open the file", app.OpenWith(ctx, program, path))
+		return pathFree("run "+program, app.OpenWith(ctx, program, path))
 	}
 
 	return open, files.remove
