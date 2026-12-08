@@ -50,6 +50,24 @@ func (p prompt) label() string {
 	return ""
 }
 
+// placeholder shows the forms a prompt takes; "" when its label says enough.
+func (p prompt) placeholder() string {
+	switch p {
+	case jumpPrompt:
+		return "such as 20:18, -2h or Nov 19 14:05"
+	case noPrompt, sourcePrompt, tagPrompt, containsPrompt:
+	}
+
+	return ""
+}
+
+// statusMessage is the status line's newest message, which the next key clears.
+type statusMessage struct {
+	text string
+	// failed marks why a load, filter or jump failed, rather than what a jump found.
+	failed bool
+}
+
 // loadedMsg is the result of the load numbered seq, read under match.
 type loadedMsg struct {
 	snapshot Snapshot
@@ -85,15 +103,14 @@ type Model struct {
 	images   inlineImages
 	// lines are the event list's lines and blocks[i] where event i's sit in them, rebuilt only
 	// when the snapshot, width or expanded events change.
-	lines    []string
-	blocks   []block
-	widths   widths
-	cursor   int
-	prompt   prompt
-	input    textinput.Model
-	showHelp bool
-	// problem is why the last load, filter or jump failed, shown under the events.
-	problem       string
+	lines         []string
+	blocks        []block
+	widths        widths
+	cursor        int
+	prompt        prompt
+	input         textinput.Model
+	showHelp      bool
+	status        statusMessage
 	keys          keyMap
 	help          help.Model
 	body          viewport.Model
@@ -111,7 +128,7 @@ func New(opts Options) Model {
 		opts:     opts,
 		expanded: map[string]bool{},
 		images:   inlineImages{shown: map[string]shownImage{}},
-		input:    textinput.New(),
+		input:    promptInput(),
 		keys:     newKeyMap(),
 		help:     h,
 		body:     viewport.New(),
@@ -121,6 +138,17 @@ func New(opts Options) Model {
 	}
 
 	return m.show(opts.Snapshot, opts.Match)
+}
+
+// promptInput is the viewer's prompt, whose placeholder is italic in the terminal's own colours:
+// it carries the forms a prompt takes, so it is never faint.
+func promptInput() textinput.Model {
+	in := textinput.New()
+	s := in.Styles()
+	s.Focused.Placeholder = lipgloss.NewStyle().Italic(true)
+	in.SetStyles(s)
+
+	return in
 }
 
 // Init asks a terminal that shows images for its cell size and then its attributes, which every
@@ -161,6 +189,11 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 }
 
 func (m Model) keyPressed(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
+	if m.status != (statusMessage{}) {
+		m.status = statusMessage{}
+		m = m.scroll()
+	}
+
 	switch {
 	case key.Matches(msg, m.keys.interrupt):
 		return m, tea.Interrupt
@@ -261,8 +294,8 @@ func (m Model) target(msg tea.KeyPressMsg) int {
 
 func (m Model) openPrompt(p prompt, value string) (tea.Model, tea.Cmd) {
 	m.prompt = p
-	m.problem = ""
 	m.input.Prompt = p.label()
+	m.input.Placeholder = p.placeholder()
 	m = m.sizeInput()
 	m.input.SetValue(value)
 	m.input.CursorEnd()
@@ -335,25 +368,50 @@ func splitNames(value string) []string {
 	return names
 }
 
-// jump moves the cursor to the first event at or after the time value names, or the last event
-// when every one is earlier.
+// jump moves the cursor to the first event at or after the time value names, read against the
+// cursor's event, or to the last event when every one is earlier, and says how far outside the
+// events a time falls.
 func (m Model) jump(value string) Model {
 	if value == "" || len(m.snapshot.Events) == 0 {
 		return m
 	}
 
-	r, err := timeparse.Parse(value, m.opts.Now(), m.opts.Location)
+	events := m.snapshot.Events
+	r, err := timeparse.ParseAround(value, events[m.cursor].OccurredAt, m.opts.Location)
 	if err != nil {
-		m.problem = failure(err)
+		m.status = statusMessage{text: failure(err), failed: true}
 		return m.scroll()
 	}
 
-	i := slices.IndexFunc(m.snapshot.Events, func(e timeline.Event) bool { return !e.OccurredAt.Before(r.Instant) })
+	i := slices.IndexFunc(events, func(e timeline.Event) bool { return !e.OccurredAt.Before(r.Instant) })
 	if i < 0 {
-		i = len(m.snapshot.Events) - 1
+		i = len(events) - 1
+	}
+	if far := outside(events, r.Instant); far != "" {
+		m.status = statusMessage{text: value + " is " + far}
 	}
 
-	return m.moveTo(i)
+	// moveTo skips scroll when the cursor stays, and the message changes the footer's height.
+	return m.moveTo(i).scroll()
+}
+
+// outside says how far t falls outside events, which are in timeline.CompareEvents order and not
+// empty: before the first event's time, or past the latest time an event covers, as a gap row
+// measures it. It is "" for a time among the events or under a minute outside them.
+func outside(events []timeline.Event, t time.Time) string {
+	if d := events[0].OccurredAt.Sub(t); d >= time.Minute {
+		return formatGap(d) + " before the start"
+	}
+	if !t.After(events[len(events)-1].OccurredAt) {
+		return ""
+	}
+
+	gaps := timeline.Gaps(append(slices.Clip(events), timeline.Event{OccurredAt: t}), time.Minute)
+	if last := len(gaps) - 1; last >= 0 && gaps[last].Before == len(events) {
+		return formatGap(gaps[last].Duration) + " past the end"
+	}
+
+	return ""
 }
 
 func failure(err error) string {
@@ -399,12 +457,11 @@ func (m Model) loaded(msg loadedMsg) (Model, tea.Cmd) {
 	case msg.seq != m.seq:
 		return m, nil
 	case msg.err != nil:
-		m.problem = failure(msg.err)
+		m.status = statusMessage{text: failure(msg.err), failed: true}
 		m.pending = m.match
 		return m.scroll(), nil
 	}
 
-	m.problem = ""
 	return m.show(msg.snapshot, msg.match).readImages()
 }
 

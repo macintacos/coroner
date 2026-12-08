@@ -231,6 +231,12 @@ var _ = Describe("the viewer", func() {
 			matchGolden("annotations", screen(m))
 		})
 
+		It("shows how far outside the events a jump landed", func() {
+			m, _ := press(open(fixture(), viewer.Match{}, l), "@")
+			m, _ = press(typeText(m, "Sep 20"), "enter")
+			matchGolden("jump-past-end", screen(m))
+		})
+
 		It("lists every key on ?", func() {
 			m, _ := press(open(fixture(), viewer.Match{}, l), "?")
 			matchGolden("help", screen(m))
@@ -670,6 +676,60 @@ var _ = Describe("the viewer", func() {
 
 			Expect(cursorLine(m)).To(ContainSubstring("E13"))
 		})
+
+		It("says how far past the end a later time falls", func() {
+			m, _ := press(open(fixture(), viewer.Match{}, l), "@")
+			m, _ = press(typeText(m, "Sep 20"), "enter")
+
+			Expect(cursorLine(m)).To(ContainSubstring("#5"))
+			Expect(screen(m)).To(ContainSubstring("Sep 20 is 8d00h past the end"))
+		})
+
+		It("says how far before the start an earlier time falls", func() {
+			m, _ := press(open(fixture(), viewer.Match{}, l), "G", "@")
+			m, _ = press(typeText(m, "Sep 10 20:00"), "enter")
+
+			Expect(cursorLine(m)).To(ContainSubstring("#2"))
+			Expect(screen(m)).To(ContainSubstring("Sep 10 20:00 is 3h14m before the start"))
+		})
+
+		It("says nothing of a time within the last event's interval", func() {
+			s := fixture()
+			s.Events = s.Events[:3]
+			m, _ := press(open(s, viewer.Match{}, l), "@")
+			m, _ = press(typeText(m, "2026-09-11 00:30"), "enter")
+
+			Expect(cursorLine(m)).To(ContainSubstring("#4"))
+			Expect(screen(m)).NotTo(ContainSubstring("past the end"))
+		})
+
+		It("clears what it said at the next key", func() {
+			m, _ := press(open(fixture(), viewer.Match{}, l), "@")
+			m, _ = press(typeText(m, "Sep 20"), "enter")
+			m, _ = press(m, "k")
+
+			Expect(screen(m)).NotTo(ContainSubstring("past the end"))
+		})
+
+		It("keeps the window's height when a jump stays on the cursor's event", func() {
+			m, _ := press(open(fixture(), viewer.Match{}, l), "G", "@")
+			m, _ = press(typeText(m, "Sep 20"), "enter")
+
+			Expect(screen(m)).To(ContainSubstring("Sep 20 is 8d00h past the end"))
+			Expect(strings.Split(screen(m), "\n")).To(HaveLen(20))
+		})
+
+		It("shows the forms it takes in the prompt", func() {
+			m, _ := press(open(fixture(), viewer.Match{}, l), "@")
+
+			Expect(screen(m)).To(ContainSubstring("Jump to time: such as 20:18, -2h or Nov 19 14:05"))
+		})
+
+		It("draws those forms italic, never faint", func() {
+			m, _ := press(open(fixture(), viewer.Match{}, l), "@")
+
+			Expect(sgrBefore(profiled(m, colorprofile.ANSI), "-2h or Nov 19 14:05")).To(Equal("3"))
+		})
 	})
 
 	Describe("refreshing", func() {
@@ -706,6 +766,17 @@ var _ = Describe("the viewer", func() {
 			m = settle(m, cmd)
 
 			Expect(screen(m)).To(ContainSubstring("Did you mean `election`?"))
+			Expect(strings.Split(screen(m), "\n")).To(HaveLen(20))
+		})
+
+		It("clears a wrapped failure at the next key, keeping the window's height", func() {
+			l.err = errors.New(`tag "Election": must be at most 64 lowercase letters, digits or "._:/-", ` +
+				"starting with a letter or digit. Did you mean `election`?")
+			m, cmd := press(open(fixture(), viewer.Match{}, l), "r")
+			m = settle(m, cmd)
+			m, _ = press(m, "k")
+
+			Expect(screen(m)).NotTo(ContainSubstring("Did you mean `election`?"))
 			Expect(strings.Split(screen(m), "\n")).To(HaveLen(20))
 		})
 	})

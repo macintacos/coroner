@@ -105,15 +105,17 @@ func (m Model) summary() string {
 	return strings.TrimSpace(count + " " + strings.Join(kept, ", "))
 }
 
-// footer is the open prompt or the last failure, wrapped so its hint is never cut, then the short
+// footer is the open prompt or the newest message, wrapped so a hint is never cut, then the short
 // help.
 func (m Model) footer() string {
 	line := ""
 	switch {
 	case m.prompt != noPrompt:
 		line = m.fit(m.input.View())
-	case m.problem != "":
-		line = m.styles.failure.Width(m.width).Render(m.problem)
+	case m.status.failed:
+		line = m.styles.failure.Width(m.width).Render(m.status.text)
+	case m.status.text != "":
+		line = lipgloss.NewStyle().Width(m.width).Render(m.status.text)
 	}
 
 	h := m.help
