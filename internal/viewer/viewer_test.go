@@ -282,6 +282,16 @@ var _ = Describe("the viewer", func() {
 			return m
 		}),
 		Entry("an overlay", func(l *loader) tea.Model { return open(overlay(), viewer.Match{}, l) }, "mongo-failover", "checkout-latenc…"),
+		Entry("a failed load", func(l *loader) tea.Model {
+			l.err = errors.New("the database is busy")
+			m, cmd := press(open(fixture(), viewer.Match{}, l), "r")
+			return settle(m, cmd)
+		}),
+		Entry("a jump's message", func(l *loader) tea.Model {
+			m, _ := press(open(fixture(), viewer.Match{}, l), "@")
+			m, _ = press(typeText(m, "Sep 20"), "enter")
+			return m
+		}),
 		Entry("the picker", func(*loader) tea.Model { return openPicker("") }),
 		Entry("the picker with a notice", func(*loader) tea.Model {
 			return openPicker(`CORONER_TIMELINE="mongo-outage" selects the timeline commands act on`)
@@ -308,7 +318,7 @@ var _ = Describe("the viewer", func() {
 		})
 
 		It("draws a prompt's cursor in reverse video of the default colours", func() {
-			m, _ := press(open(fixture(), viewer.Match{}, l), "@")
+			m, _ := press(open(fixture(), viewer.Match{}, l), "/")
 			shown := profiled(m, colorprofile.ANSI)
 
 			cursor := regexp.MustCompile(`\x1b\[([0-9;]*)m \x1b\[0?m`).FindStringSubmatch(shown)
