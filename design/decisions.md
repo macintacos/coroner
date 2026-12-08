@@ -35,10 +35,6 @@ Open items first, then the log, newest first.
   under reduced motion.
 - **Keys on the export page.** `viewer.js` gains `j`/`k`, `/`, `?` and `esc`, shows each
   control's key on the control, hides the hints behind a setting and on touch screens.
-- **Detail ([EXC-2548](https://linear.app/macintacos/issue/EXC-2548)).** The expanded
-  event shows its full text wrapped, the meta line, the tags and the links, and
-  `annotationLines()` wraps each comment and keeps evidence's lines, ending a cut line in
-  `→`, instead of cutting every annotation.
 - **Links ([EXC-2549](https://linear.app/macintacos/issue/EXC-2549)).** The viewer loads
   links, lists them in the detail and counts them in the `⇄n` badge; `l` follows one and
   backspace comes back.
@@ -82,11 +78,6 @@ Open items first, then the log, newest first.
 - **Strip lanes ([EXC-2566](https://linear.app/macintacos/issue/EXC-2566)).** With several
   timelines open, the strip gives each a lane while at most 8 timelines are open and the
   list keeps at least 15 rows.
-- **Untrusted text.** `printable()` in `internal/viewer/render.go` drops escape sequences
-  and control characters, and `Caption.String()` in `internal/graphics/caption.go` drops
-  them from attachment names, where
-  [EXC-2548](https://linear.app/macintacos/issue/EXC-2548) shows them as visible text in
-  both.
 - **Form icons.** `FieldIcon()`, `FormFrame.edges()` and `SuggestionsLabel` switch to Nerd
   Font glyphs where coroner can tell the terminal draws them. How it tells is still to
   decide: the terminals that bundle the symbols themselves, such as Ghostty and WezTerm,
@@ -97,6 +88,30 @@ Open items first, then the log, newest first.
   through [the command checklist](../docs/contributing/command-checklist.md), and docs
   pages that show this output under a `console` prompt change with it.
 - **Docs site.** `zensical.toml` takes its palette from the export's tokens.
+
+## 2026-12-08: event detail
+
+Picked while building and reviewing the viewer's expanded event as layout A
+([EXC-2548](https://linear.app/macintacos/issue/EXC-2548)). The conventions are in
+[`patterns.md`](patterns.md#detail). The detail now shows what the row-columns entry below
+left for it: milliseconds, own offsets, a part's date, an interval's end and every tag.
+
+- **Controls:** shown as the Go escapes `event list` already prints (`\x1b`, `\u009b`),
+  through `graphics.Visible`. Chosen over dropping them, which hid that anything was
+  there, and over Unicode control pictures, which not every font draws and C1 lacks.
+- **Line breaks:** only `\n` and `\r\n` break a line; a lone CR shows as `\r`, as
+  `event list` prints it.
+- **Meta line and tags:** packed whole items at a time, and an item wider than the line,
+  split on its own, ends its line. Chosen over word-wrapping them, which split a date or
+  `added by deshawn`, and over packing the next item onto a split item's tail, where a
+  URL's last digits read as part of the next item.
+- **Cut evidence line:** ends in `…→`, as layout A draws it.
+- **Indent:** the detail sits 4 cells in, layout A's.
+- **Colour:** sources and tags take the default foreground. Chosen over the mock's
+  colours, which the contrast floors forbid for words.
+- **Exact time:** always with its date, in the event's recorded offset where the zone's
+  differs at that instant.
+- **Order:** the event's attachments follow its annotations.
 
 ## 2026-12-08: overlay short names
 
