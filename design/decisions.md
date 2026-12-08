@@ -163,8 +163,8 @@ The conventions are in [`patterns.md`](patterns.md#search).
   or a blank search clears it. Chosen over a bar that always lists `n/N`, which leaves no
   room for the links hint.
 - **Filter keys:** `s`, `t` and `f` share one `s/t/f filter` hint. Chosen over each filter
-  spelled out in the bar, where the whole bar takes 78 of an 80-column screen's cells
-  beside `/ search`.
+  spelled out in the bar, where, beside `/ search` and `l link`, the whole bar would take
+  87 cells and cut `q quit`.
 
 ## 2026-12-08: gap tiers
 

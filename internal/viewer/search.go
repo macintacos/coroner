@@ -164,7 +164,7 @@ func (m Model) searchFor(value string) (Model, tea.Cmd) {
 
 	pos, wrapped := m.search.after(m.cursor - 1)
 
-	return m.land(pos, wrapNote(wrapped, "first"))
+	return m.landOnMatch(pos, wrapNote(wrapped, "first"))
 }
 
 // nextMatch lands on the first match after the cursor, wrapping to the first, or says why it cannot.
@@ -175,7 +175,7 @@ func (m Model) nextMatch() (Model, tea.Cmd) {
 
 	pos, wrapped := m.search.after(m.cursor)
 
-	return m.land(pos, wrapNote(wrapped, "first"))
+	return m.landOnMatch(pos, wrapNote(wrapped, "first"))
 }
 
 // previousMatch lands on the last match before the cursor, wrapping to the last, or says why it
@@ -187,7 +187,7 @@ func (m Model) previousMatch() (Model, tea.Cmd) {
 
 	pos, wrapped := m.search.before(m.cursor)
 
-	return m.land(pos, wrapNote(wrapped, "last"))
+	return m.landOnMatch(pos, wrapNote(wrapped, "last"))
 }
 
 func wrapNote(wrapped bool, end string) string {
@@ -198,21 +198,17 @@ func wrapNote(wrapped bool, end string) string {
 	return ", wrapped to the " + end
 }
 
-// land moves the cursor to the match at pos, opening its event when an annotation holds the
-// query, says which match it is, scrolls its first marked detail line into view, and starts
-// reading its images.
-func (m Model) land(pos int, note string) (Model, tea.Cmd) {
+// landOnMatch lands on the match at pos, a position in search.matches, opening its event when
+// an annotation holds the query, says which match it is, scrolls its first marked detail line
+// into view, and starts reading its images.
+func (m Model) landOnMatch(pos int, note string) (Model, tea.Cmd) {
 	i := m.search.matches[pos]
-	id := m.snapshot.Events[i].ID
-	if m.expanded[id] || !annotated(m.annotations[id], m.search.query) {
-		m = m.moveTo(i)
-	} else {
+	if id := m.snapshot.Events[i].ID; !m.expanded[id] && annotated(m.annotations[id], m.search.query) {
 		m.expanded[id] = true
-		m.cursor = i
 		m = m.render()
 	}
+	m = m.landOn(i)
 	m = m.say(statusMessage{text: fmt.Sprintf("match %d of %d%s", pos+1, len(m.search.matches), note)})
-	m = m.showMatch()
 
-	return m.readImages()
+	return m.showMatch().readImages()
 }

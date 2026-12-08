@@ -196,6 +196,13 @@ var _ = Describe("searching", func() {
 		Expect(cursorLine(m)).To(HaveSuffix("#22"))
 	})
 
+	It("shows #22's row when landing on it from below for text past a cut evidence line", func() {
+		m, _ := press(resize(open(demoOverlay("inc-7314-checkout"), viewer.Match{}, l), 80, 20), "G")
+		m, _ = search(m, "1802.551")
+
+		Expect(cursorLine(m)).To(HaveSuffix("#22"))
+	})
+
 	Describe("its marks", func() {
 		// row is the screen line holding seq's row.
 		row := func(m tea.Model, seq string) string {
