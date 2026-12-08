@@ -22,3 +22,7 @@
 6. **Events order by occurred at, then timeline id, then seq, through `CompareEvents`**,
    never by created at. The store's `ORDER BY` and the export's record order mirror it, so
    an overlay of several timelines merges the same way everywhere.
+7. **`Gaps` passes over day-precision events:** a day-precision event's occurred at is its
+   day's midnight, not when it happened, so it neither starts, ends nor covers a gap, and
+   a gap runs from the latest time an earlier timed event covers to the next timed event.
+   Callers hand `Gaps` every event and never drop day-precision ones themselves.

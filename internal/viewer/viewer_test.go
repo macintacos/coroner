@@ -429,7 +429,7 @@ var _ = Describe("the viewer", func() {
 
 			Expect(sgrBefore(shown, "46m")).NotTo(MatchRegexp(foreground), shown)
 			Expect(sgrBefore(shown, "Thu 2026-09-10")).NotTo(MatchRegexp(foreground), shown)
-			gapLine := regexp.MustCompile(`.*23h17m.*`).FindString(shown)
+			gapLine := regexp.MustCompile(`.*46m.*`).FindString(shown)
 			Expect(sgrBefore(gapLine, "───")).To(MatchRegexp(`(^|;)33(;|$)`), shown)
 		})
 
@@ -1306,7 +1306,7 @@ var _ = Describe("the viewer", func() {
 			m, _ = press(typeText(m, "Sep 20"), "enter")
 
 			Expect(cursorLine(m)).To(ContainSubstring("#5"))
-			Expect(screen(m)).To(ContainSubstring("Sep 20 is 8d00h past the end"))
+			Expect(screen(m)).To(ContainSubstring("Sep 20 is 8d23h past the end"))
 		})
 
 		It("says how far before the start an earlier time falls", func() {
@@ -1347,7 +1347,7 @@ var _ = Describe("the viewer", func() {
 			m, _ = press(m, "G", "@")
 			m, _ = press(typeText(m, "around 2026-09-20T00:00:00.000000000-04:00"), "enter")
 
-			Expect(screen(m)).To(ContainSubstring("is 8d00h past the"))
+			Expect(screen(m)).To(ContainSubstring("is 8d23h past the"))
 			Expect(strings.Split(screen(m), "\n")).To(HaveLen(20))
 		})
 

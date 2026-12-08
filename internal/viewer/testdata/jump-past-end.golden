@@ -8,7 +8,6 @@ mongo-outage  Primary election storm                   times in America/New_York
   ── 9m ────────────────────────────────────────────────────────────────────────
    00:10    ↦30m Replica lag above 30s                           mongod       #4
    00:42:30 Deploy rolled back                                                #3
-  ── 23h17m ────────────────────────────────────────────────────────────────────
   ── Sat 2026-09-12 ────────────────────────────────────────────────────────────
 ›  all day  Postmortem drafted                                                #5
                                                                                 
@@ -16,5 +15,6 @@ mongo-outage  Primary election storm                   times in America/New_York
                                                                                 
                                                                                 
                                                                                 
-Sep 20 is 8d00h past the end                                                    
+                                                                                
+Sep 20 is 8d23h past the end                                                    
 enter expand • s source • t tag • / text • @ jump • ? keys • q quit
