@@ -71,11 +71,11 @@ func (m Model) linkLines(e timeline.Event) []string {
 	if len(views) > 1 {
 		room -= numberWidth + 1
 	}
-	pillWidth := 0
+	widestPill := 0
 	for i, v := range views {
 		relation, target := m.linkLabel(v)
 		pills[i] = m.pill(icons.Link, relation+" "+target, room)
-		pillWidth = max(pillWidth, lipgloss.Width(pills[i]))
+		widestPill = max(widestPill, lipgloss.Width(pills[i]))
 	}
 
 	lines := make([]string, 0, len(views))
@@ -84,7 +84,7 @@ func (m Model) linkLines(e timeline.Event) []string {
 		if len(views) > 1 {
 			line += pad(strconv.Itoa(i+1), numberWidth) + " "
 		}
-		line += pad(pills[i], pillWidth) + "  " + oneLine(v.far.Text)
+		line += pad(pills[i], widestPill) + "  " + oneLine(v.far.Text)
 		lines = append(lines, m.fit(line))
 	}
 

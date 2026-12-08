@@ -104,8 +104,8 @@ func (w widths) fit(width int) columns {
 		if c.timeline > 0 {
 			timelineCells = c.timeline + 2
 		}
-		spare := width - c.fixed() - 1 - max(minTextWidth, (width-timelineCells)/2)
-		c.source = min(w.source, width/4-8+labelCells, spare)
+		sourceRoom := width - c.fixed() - 1 - max(minTextWidth, (width-timelineCells)/2)
+		c.source = min(w.source, width/4-8+labelCells, sourceRoom)
 		if c.source < min(w.source, labelCells+minSourceName) {
 			c.source = 0
 		}
@@ -251,22 +251,22 @@ func (m Model) causePills(e timeline.Event, room int, p paint) string {
 		return ""
 	}
 
-	out, shown := "", 0
+	pills, shown := "", 0
 	for i, v := range values {
 		pill := p.spaces(1) + m.label(v, room, p)
-		if lipgloss.Width(out+pill)+len(moreText(len(values)-i-1)) > room {
+		if lipgloss.Width(pills+pill)+len(moreText(len(values)-i-1)) > room {
 			break
 		}
-		out += pill
+		pills += pill
 		shown++
 	}
 	if shown == 0 {
 		more := moreText(len(values) - 1)
-		out = p.spaces(1) + m.label(values[0], room-1-len(more), p)
+		pills = p.spaces(1) + m.label(values[0], room-1-len(more), p)
 		shown = 1
 	}
 
-	return out + p.words.Render(moreText(len(values)-shown))
+	return pills + p.words.Render(moreText(len(values)-shown))
 }
 
 // moreText is " +n", or "" when n is 0.
