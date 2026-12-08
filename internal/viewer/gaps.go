@@ -42,11 +42,11 @@ func (m Model) breaks(gap time.Duration, newDay string) []string {
 		lines = append(lines, m.rule(newDay, lipgloss.NewStyle()))
 	}
 	if gap >= quietGap {
-		lead := ""
+		timelineColumnPad := ""
 		if m.columns.timeline > 0 {
-			lead = strings.Repeat(" ", m.columns.timeline+2)
+			timelineColumnPad = strings.Repeat(" ", m.columns.timeline+2)
 		}
-		lines = append(lines, m.fit(m.gapMark()+"  "+lead+formatGap(gap)))
+		lines = append(lines, m.fit(m.gapMark()+"  "+timelineColumnPad+formatGap(gap)))
 	}
 
 	return lines

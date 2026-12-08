@@ -16,21 +16,21 @@ type Gap struct {
 func Gaps(events []Event, threshold time.Duration) []Gap {
 	var gaps []Gap
 	var covered time.Time
-	timed := false
+	seenTimedEvent := false
 	for i, e := range events {
 		if e.Precision == PrecisionDay {
 			continue
 		}
-		if d := e.OccurredAt.Sub(covered); timed && d >= threshold {
+		if d := e.OccurredAt.Sub(covered); seenTimedEvent && d >= threshold {
 			gaps = append(gaps, Gap{Before: i, Duration: d})
 		}
-		if !timed || e.OccurredAt.After(covered) {
+		if !seenTimedEvent || e.OccurredAt.After(covered) {
 			covered = e.OccurredAt
 		}
 		if e.EndedAt != nil && e.EndedAt.After(covered) {
 			covered = *e.EndedAt
 		}
-		timed = true
+		seenTimedEvent = true
 	}
 
 	return gaps
