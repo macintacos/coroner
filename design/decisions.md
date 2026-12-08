@@ -64,9 +64,6 @@ Open items first, then the log, newest first.
 - **Filters ([EXC-2552](https://linear.app/macintacos/issue/EXC-2552)).** The filter
   prompts suggest values and take tab to accept one, the header names each filter as
   `source: slack` and `tag: db`, and `x` clears them all.
-- **Jump times ([EXC-2553](https://linear.app/macintacos/issue/EXC-2553)).** `jump()` in
-  `internal/viewer/model.go` reads a time against the cursor, and the status line says
-  when it falls outside the timeline.
 - **Movement keys ([EXC-2554](https://linear.app/macintacos/issue/EXC-2554)).**
   `newKeyMap()` in `internal/viewer/keys.go` gains ctrl+d, ctrl+u, `]`, `[`, `}`, `{` and
   `E`, and the key bar shows the keys of the mode you're in.
