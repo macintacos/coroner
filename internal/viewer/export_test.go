@@ -74,6 +74,7 @@ func DetailLines(m Model, id string) []string {
 	if m.details == nil {
 		return nil
 	}
+
 	return m.details.lines[id]
 }
 

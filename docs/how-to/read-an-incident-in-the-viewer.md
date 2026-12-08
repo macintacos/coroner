@@ -219,9 +219,9 @@ A control character or escape sequence stored in text, a URL or a name shows as 
 as `\x1b`, and never reaches the terminal.
 
 Image attachments show inline in kitty, Ghostty and iTerm2 3.7 or later, outside a
-multiplexer such as tmux, with color on. Elsewhere a placeholder names the file, and
-[`coroner attachment export`](../reference/cli/coroner_attachment_export.md) copies it
-out.
+multiplexer such as tmux, with color on. Elsewhere its `▣ name · size` line names the
+file, and [`coroner attachment export`](../reference/cli/coroner_attachment_export.md)
+copies it out.
 
 When an expanded event is taller than the screen, `↑` and `↓` scroll it a line at a time
 before moving to the next event. The viewer shows only annotations on events, not

@@ -155,13 +155,14 @@ readme!: Load design/README.md
   colour tokens in `internal/export/theme.go`, and the SVG picture's template in
   `internal/export/svg/`. The terminal viewer `timeline view` opens and the picker
   `timeline list` opens: `internal/viewer`. Which terminals show images inline, the Kitty
-  graphics sequences and the placeholder text shown where none can: `internal/graphics`,
-  pure. `main.go` builds `clikit.App` from the process; code below it takes everything
-  from `clikit.App`, never from `os`. Dev tools run with `go run`: `internal/tools/`
-  (`docgen` writes the CLI reference, and with `--man <dir>` the man pages a release
-  packs; `schemagen` the export schema; `compatfixture` a release's fixture database;
-  `release` the deterministic steps of `/release-coroner`, plus the release workflow's
-  `tag-notes` step).
+  graphics sequences and the placeholder text shown where none can, and how stored text
+  shows as visible escapes (`Visible`), which `clikit.WriteEscaped` and the viewer share:
+  `internal/graphics`, pure. `main.go` builds `clikit.App` from the process; code below it
+  takes everything from `clikit.App`, never from `os`. Dev tools run with `go run`:
+  `internal/tools/` (`docgen` writes the CLI reference, and with `--man <dir>` the man
+  pages a release packs; `schemagen` the export schema; `compatfixture` a release's
+  fixture database; `release` the deterministic steps of `/release-coroner`, plus the
+  release workflow's `tag-notes` step).
   [`.claude/skills/release-coroner/`](.claude/skills/release-coroner/SKILL.md) is the
   maintainer-only project skill that cuts a release; it ships neither with `skills/` nor
   in the marketplace.

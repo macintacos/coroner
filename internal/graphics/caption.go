@@ -17,8 +17,8 @@ type Caption struct {
 	Image bool
 }
 
-// String is the filename, the width×height when known, and the size in bytes, as in
-// "p99.png · 1280×720 · 184 KB".
+// String is the filename's controls shown as Visible shows them, the width×height when known,
+// and the size in bytes, as in "p99.png · 1280×720 · 184 KB".
 func (c Caption) String() string {
 	parts := []string{Visible(c.Filename)}
 	if c.Width > 0 && c.Height > 0 {
@@ -37,31 +37,6 @@ func (c Caption) Placeholder() string {
 	}
 
 	return "[" + kind + ": " + c.String() + "]"
-}
-
-// Visible is s with tab, LF and CR as \t, \n and \r, every other C0 control and DEL as \xNN and
-// every C1 control as \uNNNN, so stored text shows an escape sequence or a control as text and
-// never moves the cursor or sends the terminal a sequence.
-func Visible(s string) string {
-	var b strings.Builder
-	for _, r := range s {
-		switch {
-		case r == '\t':
-			b.WriteString(`\t`)
-		case r == '\n':
-			b.WriteString(`\n`)
-		case r == '\r':
-			b.WriteString(`\r`)
-		case r < 0x20 || r == 0x7f:
-			fmt.Fprintf(&b, `\x%02x`, r)
-		case r >= 0x80 && r <= 0x9f:
-			fmt.Fprintf(&b, `\u%04x`, r)
-		default:
-			b.WriteRune(r)
-		}
-	}
-
-	return b.String()
 }
 
 // ByteSize renders n in the largest of B, KB, MB and GB whose rounded value stays under 1000, with

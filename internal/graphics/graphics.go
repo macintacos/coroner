@@ -1,6 +1,7 @@
 // Package graphics decides whether a terminal can show images inline and builds what it sends
 // one: the Kitty graphics escape sequences, the placeholder cells an image shows through, and
-// the text that stands in for an image where none can show. It does no I/O.
+// the text that stands in for an image where none can show, and Visible, how stored text shows
+// on a terminal without sending it a sequence. It does no I/O.
 package graphics
 
 import (

@@ -51,7 +51,7 @@ func newStyles() styles {
 }
 
 // block is where an event's lines sit in the event list: the rules above it, its row and its
-// annotations.
+// detail.
 type block struct {
 	top, row, bottom int
 }
@@ -99,9 +99,9 @@ func (m Model) emptyMessage() string {
 	return "No events yet. Add one with: coroner event add <text>"
 }
 
-// printable is s with line endings made \n, tabs made four spaces and every other control
-// character, escape sequences included, shown as text by graphics.Visible, so stored text can
-// never move the cursor or send the terminal a sequence.
+// printable is s with CRLF made LF, tabs made four spaces, and every other control character,
+// escape sequences included, shown as text by graphics.Visible, so stored text can never move
+// the cursor or send the terminal a sequence.
 func printable(s string) string {
 	lines := strings.Split(strings.ReplaceAll(strings.ReplaceAll(s, "\r\n", "\n"), "\t", "    "), "\n")
 	for i, line := range lines {

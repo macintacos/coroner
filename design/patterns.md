@@ -165,7 +165,7 @@ view were picked.
 - The meta line and the tags pack whole items to the width. An item wider than the line
   splits on its own and ends its line.
 - A comment wraps. Evidence keeps its lines and indentation, and a line cut at the edge
-  ends in `→`, so nothing is lost silently.
+  ends in `…→`, so nothing is lost silently.
 - A comment's head and text read in italic; evidence stays roman.
 
 ### Gaps

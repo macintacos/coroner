@@ -169,8 +169,7 @@ func (o Output) Rows(rows [][]string) error {
 	return table.Flush()
 }
 
-// WriteEscaped writes field to b with tab, LF and CR as \t, \n and \r, and every other C0
-// control, DEL and C1 control as a Go escape, by graphics.Visible.
+// WriteEscaped writes field to b as graphics.Visible shows it.
 func WriteEscaped(b *strings.Builder, field string) {
 	b.WriteString(graphics.Visible(field))
 }

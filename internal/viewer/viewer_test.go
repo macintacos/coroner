@@ -192,6 +192,7 @@ func commented(body string) viewer.Snapshot {
 	s := detailed()
 	s.Annotations = []timeline.Annotation{{ID: "c", EventID: &s.Events[0].ID, Kind: timeline.AnnotationComment, Body: body}}
 	s.Attachments = nil
+
 	return s
 }
 
@@ -343,6 +344,16 @@ func cursorLine(m tea.Model) string {
 
 var _ = Describe("the viewer", func() {
 	var l *loader
+
+	// controlCharacters are one of each kind of control character: the text stored, how it shows,
+	// and the raw sequences that must never reach the terminal.
+	controlCharacters := []TableEntry{
+		Entry("CSI", "\x1b[2J", `\x1b[2J`, []string{"\x1b[2J"}),
+		Entry("OSC", "\x1b]52;c;aGk=\x07", `\x1b]52;c;aGk=\x07`, []string{"\x1b]52"}),
+		Entry("C0", "\b", `\x08`, []string{"\b"}),
+		Entry("C1", "\u009b", `\u009b`, []string{"\u009b"}),
+		Entry("DEL", "\x7f", `\x7f`, []string{"\x7f"}),
+	}
 
 	BeforeEach(func() {
 		l = &loader{next: fixture()}
@@ -587,11 +598,7 @@ var _ = Describe("the viewer", func() {
 					Expect(m.View().Content).NotTo(ContainSubstring(r))
 				}
 			},
-			Entry("CSI", "\x1b[2J", `\x1b[2J`, []string{"\x1b[2J"}),
-			Entry("OSC", "\x1b]52;c;aGk=\x07", `\x1b]52;c;aGk=\x07`, []string{"\x1b]52"}),
-			Entry("C0", "\b", `\x08`, []string{"\b"}),
-			Entry("C1", "\u009b", `\u009b`, []string{"\u009b"}),
-			Entry("DEL", "\x7f", `\x7f`, []string{"\x7f"}),
+			controlCharacters,
 		)
 
 		It("draws its key help in the 16 ANSI colors, which the terminal's theme picks shades for", func() {
@@ -764,7 +771,7 @@ var _ = Describe("the viewer", func() {
 	})
 
 	Describe("an expanded event's detail", func() {
-		// opened is detailed's #22 expanded in a window width columns wide and height lines tall.
+		// opened is s's first event expanded in a window width columns wide and height lines tall.
 		opened := func(s viewer.Snapshot, width, height int) tea.Model {
 			m, _ := open(s, viewer.Match{}, l).Update(tea.WindowSizeMsg{Width: width, Height: height})
 			m, _ = press(m, "enter")
@@ -787,7 +794,7 @@ var _ = Describe("the viewer", func() {
 			Expect(before).NotTo(BeEmpty())
 
 			m, _ = m.Update(tea.WindowSizeMsg{Width: 80, Height: 20})
-			m, _ = press(m, "b", "b")
+			m, _ = press(m, "b", "b") // re-render at the same width
 			after := lines(m)
 			Expect(&after[0]).To(BeIdenticalTo(&before[0]))
 
@@ -796,6 +803,19 @@ var _ = Describe("the viewer", func() {
 			for _, line := range narrow {
 				Expect(lipgloss.Width(line)).To(BeNumerically("<=", 60))
 			}
+		})
+
+		It("shows an expanded event's edited text and annotation once a reload lands", func() {
+			l.next = detailed()
+			l.next.Events[0].Text = "Edited while open"
+			l.next.Annotations[0].Body = "Rewritten evidence"
+			m, cmd := press(opened(detailed(), 80, 40), "r")
+			shown := screen(settle(m, cmd))
+
+			Expect(shown).To(ContainSubstring("Edited while open"))
+			Expect(shown).To(ContainSubstring("Rewritten evidence"))
+			Expect(shown).NotTo(ContainSubstring("the top query"))
+			Expect(shown).NotTo(ContainSubstring("48211"))
 		})
 
 		It("wraps the detail to a 60-column screen", func() {
@@ -831,6 +851,23 @@ var _ = Describe("the viewer", func() {
 				"slack · added by deshawn · " + detailedURL + " · until 21:54:30.112 EST (1h36m) · #22 · 2026-11-19 20:18:30.112 EST"))
 		})
 
+		DescribeTable("reads the meta line's end and time at the event's precision",
+			func(edit func(e *timeline.Event), meta string) {
+				s := detailed()
+				edit(&s.Events[0])
+
+				Expect(screen(opened(s, 200, 20))).To(ContainSubstring(meta))
+			},
+			Entry("a day", func(e *timeline.Event) {
+				e.Precision, e.OccurredAt, e.EndedAt = timeline.PrecisionDay, time.Date(2026, 11, 19, 5, 0, 0, 0, time.UTC), nil
+			}, detailedURL+" · #22 · 2026-11-19 "),
+			Entry("a zero-length day interval", func(e *timeline.Event) {
+				e.Precision, e.OccurredAt = timeline.PrecisionDay, time.Date(2026, 11, 19, 5, 0, 0, 0, time.UTC)
+				e.EndedAt = &e.OccurredAt
+			}, " · until 2026-11-19 (0s) · #22 · 2026-11-19"),
+			Entry("an approximate time", func(e *timeline.Event) { e.Approximate = true }, " · #22 · ~2026-11-19 20:18:30.112 EST"),
+		)
+
 		It("starts the next meta item on a new line after an item split across lines", func() {
 			Expect(screen(opened(detailed(), 60, 20))).To(MatchRegexp(`(?m)^    0112 *$`))
 		})
@@ -862,9 +899,10 @@ var _ = Describe("the viewer", func() {
 			func(width int) {
 				body := "The ledger primary spent most of the hour in recovery while checkout kept retrying writes " +
 					"that could never land before the deadline"
-				shown := screen(opened(commented(body), width, 20))
+				m := opened(commented(body), width, 20)
+				shown := screen(m)
 
-				for _, line := range eventRows(opened(commented(body), width, 20), "│") {
+				for _, line := range eventRows(m, "│") {
 					Expect(lipgloss.Width(line)).To(BeNumerically("<=", width), line)
 				}
 				words := strings.Fields(shown)
@@ -902,11 +940,7 @@ var _ = Describe("the viewer", func() {
 					Expect(m.View().Content).NotTo(ContainSubstring(r))
 				}
 			},
-			Entry("CSI", "\x1b[2J", `\x1b[2J`, []string{"\x1b[2J"}),
-			Entry("OSC", "\x1b]52;c;aGk=\x07", `\x1b]52;c;aGk=\x07`, []string{"\x1b]52"}),
-			Entry("C0", "\b", `\x08`, []string{"\b"}),
-			Entry("C1", "\u009b", `\u009b`, []string{"\u009b"}),
-			Entry("DEL", "\x7f", `\x7f`, []string{"\x7f"}),
+			controlCharacters,
 		)
 	})
 

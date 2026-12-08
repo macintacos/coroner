@@ -41,7 +41,7 @@ func Read(e timeline.Event, zone *time.Location) Reading {
 }
 
 // ReadExact returns e's time as Read does, but in the offset e was recorded in whenever zone's
-// differs from it at e's instant, so the event's detail shows the offset it was given in; an
+// differs from it at e's instant, so a reader sees the time in the offset it was given in; an
 // event recorded with no offset reads where Read reads it.
 func ReadExact(e timeline.Event, zone *time.Location) Reading {
 	loc := Location(e, zone)
