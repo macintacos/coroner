@@ -377,18 +377,18 @@ func (m Model) jump(value string) Model {
 	}
 
 	events := m.snapshot.Events
-	r, err := timeparse.ParseAround(value, events[m.cursor].OccurredAt, m.opts.Location)
+	target, err := timeparse.ParseAround(value, events[m.cursor].OccurredAt, m.opts.Location)
 	if err != nil {
 		return m.say(statusMessage{text: failure(err), failed: true})
 	}
 
-	i := slices.IndexFunc(events, func(e timeline.Event) bool { return !e.OccurredAt.Before(r.Instant) })
+	i := slices.IndexFunc(events, func(e timeline.Event) bool { return !e.OccurredAt.Before(target.Instant) })
 	if i < 0 {
 		i = len(events) - 1
 	}
 
 	m = m.moveTo(i)
-	if far, ok := outside(events, r.Instant); ok {
+	if far, ok := outside(events, target.Instant); ok {
 		m = m.say(statusMessage{text: value + " is " + far})
 	}
 
