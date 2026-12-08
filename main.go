@@ -4,8 +4,10 @@ package main
 
 import (
 	"context"
+	"errors"
 	"io"
 	"os"
+	"os/exec"
 	"os/signal"
 	"path/filepath"
 	"runtime/debug"
@@ -52,6 +54,9 @@ func main() {
 		ReadDir:           os.ReadDir,
 		Stat:              os.Stat,
 		MkdirAll:          os.MkdirAll,
+		MkdirTemp:         os.MkdirTemp,
+		RemoveAll:         os.RemoveAll,
+		OpenWith:          openWith,
 		Now:               time.Now,
 		NewID:             uuid.NewV7,
 		OpenStore:         store.Open,
@@ -63,6 +68,16 @@ func main() {
 
 func openFile(name string, flag int, perm os.FileMode) (io.WriteCloser, error) {
 	return os.OpenFile(filepath.Clean(name), flag, perm)
+}
+
+// openWith opens the file at path in the default app with program, never through a shell and
+// with no terminal attached, and waits for program to exit.
+func openWith(ctx context.Context, program, path string) error {
+	if (program != "open" && program != "xdg-open") || !filepath.IsAbs(path) {
+		return errors.New("open a file only by its absolute path, with open or xdg-open")
+	}
+
+	return exec.CommandContext(ctx, program, path).Run() //nolint:gosec // G204: program is open or xdg-open and path is absolute, both checked above, so neither runs a shell or reads as an option
 }
 
 func openRead(name string) (io.ReadCloser, error) {

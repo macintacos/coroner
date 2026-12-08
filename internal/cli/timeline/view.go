@@ -9,6 +9,7 @@ import (
 	"io"
 	"log/slog"
 	"maps"
+	"runtime"
 	"slices"
 	"strconv"
 	"strings"
@@ -34,6 +35,8 @@ func newTimelineViewCommand(ctx context.Context, app clikit.App) *cobra.Command 
 			"Expanding an event shows its attachments: images inline in kitty, Ghostty and iTerm2 3.7 or\n" +
 			"later, outside a multiplexer such as tmux and with color on, and elsewhere a placeholder\n" +
 			"naming each file, which 'coroner attachment export' copies out.\n" +
+			"o opens the cursor event's attachment in the system's default app when it is an image, text, JSON,\n" +
+			"PDF or log file, and otherwise shows the 'coroner attachment export' command that saves it.\n" +
 			"--format text, piping the output, --no-input or CORONER_NO_INPUT prints plain text instead:\n" +
 			"a summary, then the events, each with the gap since the event before it. --source, --tag and\n" +
 			"--contains keep the events 'coroner event list' keeps with the same flags; --json prints the\n" +
@@ -132,7 +135,12 @@ func openViewer(ctx context.Context, app clikit.App, inv clikit.Invocation, z cl
 		opts.Overlay = *inv.Timelines.Overlay
 	}
 
-	err := errors.Join(viewer.Run(ctx, term, opts), flush())
+	remove := func() error { return nil }
+	if program, ok := Opener(runtime.GOOS, app.LookupEnv); ok {
+		opts.Open, remove = AttachmentOpener(ctx, app, program)
+	}
+
+	err := errors.Join(viewer.Run(ctx, term, opts), remove(), flush())
 	if errors.Is(err, viewer.ErrInterrupted) {
 		return &clikit.Error{Kind: clikit.KindInterrupted, Message: "interrupted", Err: err}
 	}

@@ -44,6 +44,13 @@ type App struct {
 	Stat func(name string) (fs.FileInfo, error)
 	// MkdirAll creates the directory at path and any missing parents, as os.MkdirAll does.
 	MkdirAll func(path string, perm fs.FileMode) error
+	// MkdirTemp creates a new directory only this user can read, as os.MkdirTemp does.
+	MkdirTemp func(dir, pattern string) (string, error)
+	// RemoveAll removes path and everything under it, as os.RemoveAll does.
+	RemoveAll func(path string) error
+	// OpenWith opens the file at the absolute path in the system's default app with program,
+	// open or xdg-open, never through a shell, and waits for program to exit.
+	OpenWith func(ctx context.Context, program, path string) error
 	// Rename renames oldpath to newpath, replacing newpath, as os.Rename does.
 	Rename func(oldpath, newpath string) error
 	// Now returns the time in the local zone, which --tz local and default_timezone = "local"

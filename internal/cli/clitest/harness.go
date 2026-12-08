@@ -4,6 +4,7 @@ package clitest
 
 import (
 	"cmp"
+	"context"
 	"encoding/binary"
 	"encoding/json"
 	"errors"
@@ -83,6 +84,9 @@ func (h Harness) App(args ...string) clikit.App {
 		ReadDir:           os.ReadDir,
 		Stat:              os.Stat,
 		MkdirAll:          os.MkdirAll,
+		MkdirTemp:         os.MkdirTemp,
+		RemoveAll:         os.RemoveAll,
+		OpenWith:          func(context.Context, string, string) error { return errors.New("tests open no apps") },
 		Now:               now,
 		NewID:             newID,
 		OpenStore:         store.OpenWithoutBlobSync,

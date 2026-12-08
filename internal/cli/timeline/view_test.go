@@ -2,6 +2,7 @@ package timeline_test
 
 import (
 	"bytes"
+	"context"
 	"encoding/json"
 	"errors"
 	"image"
@@ -421,3 +422,114 @@ var _ = DescribeTable("the viewer's match logs under the filter keys event list 
 	Entry("text only", store.EventFilter{Contains: "x"}),
 	Entry("sources, tags and text", store.EventFilter{Sources: []string{"pagerduty"}, Tags: []string{"db"}, Contains: "x"}),
 )
+
+var _ = Describe("the attachment opener", func() {
+	type opened struct {
+		program, path string
+		content       []byte
+		modes         []fs.FileMode
+	}
+
+	var (
+		parent string
+		app    clikit.App
+		calls  []opened
+		open   func(string, []byte) error
+		remove func() error
+	)
+
+	BeforeEach(func() {
+		parent = GinkgoT().TempDir()
+		calls = nil
+		app = clikit.App{
+			MkdirTemp: func(_, pattern string) (string, error) { return os.MkdirTemp(parent, pattern) },
+			MkdirAll:  os.MkdirAll,
+			WriteFile: os.WriteFile,
+			RemoveAll: os.RemoveAll,
+			OpenWith: func(_ context.Context, program, path string) error {
+				content, err := os.ReadFile(filepath.Clean(path))
+				Expect(err).NotTo(HaveOccurred())
+				var modes []fs.FileMode
+				for _, p := range []string{filepath.Dir(filepath.Dir(path)), filepath.Dir(path), path} {
+					info, err := os.Stat(p)
+					Expect(err).NotTo(HaveOccurred())
+					modes = append(modes, info.Mode().Perm())
+				}
+				calls = append(calls, opened{program: program, path: path, content: content, modes: modes})
+
+				return nil
+			},
+		}
+		open, remove = timelinecmd.AttachmentOpener(GinkgoT().Context(), app, "xdg-open")
+	})
+
+	It("writes the file privately and opens it by its absolute path", func() {
+		Expect(open("explain-analyze.txt", []byte("Seq Scan"))).To(Succeed())
+
+		Expect(calls).To(HaveLen(1))
+		c := calls[0]
+		Expect(c.program).To(Equal("xdg-open"))
+		Expect(filepath.IsAbs(c.path)).To(BeTrue())
+		Expect(filepath.Base(c.path)).To(Equal("explain-analyze.txt"))
+		Expect(filepath.Base(filepath.Dir(filepath.Dir(c.path)))).To(HavePrefix("coroner-"))
+		Expect(c.modes).To(Equal([]fs.FileMode{0o700, 0o700, 0o600}))
+		Expect(string(c.content)).To(Equal("Seq Scan"))
+	})
+
+	It("writes two opens of one name to two files", func() {
+		Expect(open("a.txt", []byte("1"))).To(Succeed())
+		Expect(open("a.txt", []byte("2"))).To(Succeed())
+
+		Expect(calls).To(HaveLen(2))
+		Expect(calls[0].path).NotTo(Equal(calls[1].path))
+	})
+
+	It("leaves nothing behind once removed, and opens nothing after", func() {
+		Expect(open("a.txt", []byte("1"))).To(Succeed())
+		dir := filepath.Dir(filepath.Dir(calls[0].path))
+
+		Expect(remove()).To(Succeed())
+		_, err := os.Stat(dir)
+		Expect(err).To(MatchError(fs.ErrNotExist))
+
+		Expect(open("b.txt", []byte("2"))).NotTo(Succeed())
+		Expect(os.ReadDir(parent)).To(BeEmpty())
+	})
+
+	DescribeTable("refuses a name that is not one local file name",
+		func(name string) {
+			Expect(open(name, []byte("x"))).NotTo(Succeed())
+			Expect(calls).To(BeEmpty())
+			Expect(os.ReadDir(parent)).To(BeEmpty())
+		},
+		Entry("parent", "../x.txt"),
+		Entry("nested", "a/b.txt"),
+		Entry("the parent itself", ".."),
+		Entry("empty", ""),
+	)
+
+	It("fails a write without quoting the name or the directory", func() {
+		Expect(os.Chmod(parent, 0o400)).To(Succeed())
+		DeferCleanup(os.Chmod, parent, fs.FileMode(0o700))
+
+		err := open("secret-name.txt", []byte("x"))
+
+		Expect(err).To(HaveOccurred())
+		Expect(err.Error()).NotTo(ContainSubstring("secret-name"))
+		Expect(err.Error()).NotTo(ContainSubstring(parent))
+	})
+
+	DescribeTable("Opener picks the program that opens a file on this machine",
+		func(goos string, env map[string]string, want string, wantOK bool) {
+			program, ok := timelinecmd.Opener(goos, func(k string) (string, bool) { v, ok := env[k]; return v, ok })
+			Expect(ok).To(Equal(wantOK))
+			Expect(program).To(Equal(want))
+		},
+		Entry("macOS", "darwin", nil, "open", true),
+		Entry("Linux", "linux", nil, "xdg-open", true),
+		Entry("Windows", "windows", nil, "", false),
+		Entry("Plan 9", "plan9", nil, "", false),
+		Entry("macOS over SSH", "darwin", map[string]string{"SSH_CONNECTION": "1 2 3 4"}, "", false),
+		Entry("Linux over SSH", "linux", map[string]string{"SSH_TTY": "/dev/pts/1"}, "", false),
+	)
+})
