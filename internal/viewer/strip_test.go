@@ -23,26 +23,71 @@ import (
 // (the 19:50 → 20:18 silence, Nov 17–24); regenerating the dataset may update them.
 func demo() viewer.Snapshot {
 	GinkgoHelper()
+	snapshot := demoOverlay("inc-7314-checkout")
+	snapshot.Annotations, snapshot.Attachments = nil, nil
+
+	return snapshot
+}
+
+// incAll is the inc-7314-all overlay's timelines, in its order.
+func incAll() []string {
+	return []string{"inc-7314-checkout", "inc-7314-ledger-db", "ledger-v4.12-rollout", "inc-7314-edge-tls", "inc-7314-customer-impact"}
+}
+
+// demoOverlay is the named timelines of the INC-7314 demo dataset, in that order, with their
+// events, annotations and attachments.
+func demoOverlay(names ...string) viewer.Snapshot {
+	GinkgoHelper()
+	records := demoRecords()
+
+	var snapshot viewer.Snapshot
+	for _, name := range names {
+		for _, r := range records {
+			if t, ok := r.(export.Timeline); ok && t.Name == name {
+				snapshot.Timelines = append(snapshot.Timelines, t.Domain())
+			}
+		}
+	}
+	Expect(snapshot.Timelines).To(HaveLen(len(names)))
+	open := func(timelineID string) bool {
+		return slices.ContainsFunc(snapshot.Timelines, func(t timeline.Timeline) bool { return t.ID == timelineID })
+	}
+
+	owners := map[string]bool{}
+	for _, r := range records {
+		switch r := r.(type) {
+		case export.Event:
+			if open(r.TimelineID) {
+				snapshot.Events = append(snapshot.Events, r.Domain())
+				owners[r.ID] = true
+			}
+		case export.Annotation:
+			if open(r.TimelineID) {
+				snapshot.Annotations = append(snapshot.Annotations, r.Domain())
+				owners[r.ID] = true
+			}
+		}
+	}
+	slices.SortFunc(snapshot.Events, timeline.CompareEvents)
+
+	for _, r := range records {
+		if a, ok := r.(export.Attachment); ok && (a.EventID != nil && owners[*a.EventID] || a.AnnotationID != nil && owners[*a.AnnotationID]) {
+			snapshot.Attachments = append(snapshot.Attachments, a.Domain())
+		}
+	}
+
+	return snapshot
+}
+
+// demoRecords are the records of the INC-7314 demo dataset.
+func demoRecords() []export.Record {
+	GinkgoHelper()
 	content, err := os.ReadFile("../../testdata/demo/inc-7314/inc-7314.jsonl")
 	Expect(err).NotTo(HaveOccurred())
 	records, _, err := export.Decode(bytes.NewReader(content))
 	Expect(err).NotTo(HaveOccurred())
 
-	var snapshot viewer.Snapshot
-	for _, r := range records {
-		if t, ok := r.(export.Timeline); ok && t.Name == "inc-7314-checkout" {
-			snapshot.Timelines = []timeline.Timeline{t.Domain()}
-		}
-	}
-	Expect(snapshot.Timelines).To(HaveLen(1))
-	for _, r := range records {
-		if e, ok := r.(export.Event); ok && e.TimelineID == snapshot.Timelines[0].ID {
-			snapshot.Events = append(snapshot.Events, e.Domain())
-		}
-	}
-	slices.SortFunc(snapshot.Events, timeline.CompareEvents)
-
-	return snapshot
+	return records
 }
 
 func resize(m tea.Model, width, height int) tea.Model {
@@ -333,6 +378,25 @@ var _ = Describe("The time strip", func() {
 
 	It("draws every timeline of an overlay in one row", func() {
 		matchGolden("strip-overlay", screen(resize(open(overlay(), viewer.Match{}, l), 80, 24)))
+	})
+
+	It("names the cursor's timeline by its short name in an overlay", func() {
+		m := resize(open(demoOverlay(incAll()...), viewer.Match{}, l), 80, 24)
+		sawCheckout := false
+		for _, keys := range [][]string{{"g"}, {"j"}, {"G"}, {"@", "Nov 19 19:33", "enter"}} {
+			m, _ = press(m, keys[0])
+			if len(keys) > 1 {
+				m, _ = press(typeText(m, keys[1]), keys[2])
+			}
+			label := lines(m)[marker(m)]
+			Expect(label).To(MatchRegexp(`#\d+`))
+			Expect(label).NotTo(ContainSubstring("inc-7314-"))
+			if strings.HasPrefix(cursorLine(m), "› checkout ") {
+				Expect(label).To(ContainSubstring("checkout#"))
+				sawCheckout = true
+			}
+		}
+		Expect(sawCheckout).To(BeTrue())
 	})
 
 	It("fits 60 columns", func() {

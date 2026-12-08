@@ -329,7 +329,7 @@ var _ = Describe("the viewer", func() {
 			m, _ := press(open(fixture(), viewer.Match{}, l), "?")
 			return m
 		}),
-		Entry("an overlay", func(l *loader) tea.Model { return open(overlay(), viewer.Match{}, l) }, "mongo-failover", "checkout-latenc…"),
+		Entry("an overlay", func(l *loader) tea.Model { return open(overlay(), viewer.Match{}, l) }, "mongo-failover", "checkout-latency-re…"),
 		Entry("a failed load", func(l *loader) tea.Model {
 			l.err = errors.New("the database is busy")
 			m, cmd := press(open(fixture(), viewer.Match{}, l), "r")
@@ -601,7 +601,7 @@ var _ = Describe("the viewer", func() {
 		It("tints each timeline's name with a color of its own", func() {
 			shown := profiled(open(overlay(), viewer.Match{}, l), colorprofile.ANSI)
 
-			failover, latency := sgrBefore(shown, "mongo-failover  "), sgrBefore(shown, "checkout-latenc…")
+			failover, latency := sgrBefore(shown, "mongo-failover  "), sgrBefore(shown, "checkout-latency-re…")
 			Expect(failover).To(MatchRegexp(`\b(3[0-7]|9[0-7])\b`), shown)
 			Expect(latency).To(MatchRegexp(`\b(3[0-7]|9[0-7])\b`), shown)
 			Expect(failover).NotTo(Equal(latency))
@@ -611,17 +611,57 @@ var _ = Describe("the viewer", func() {
 			shown := profiled(open(overlay(), viewer.Match{}, l), colorprofile.ASCII)
 
 			Expect(shown).To(ContainSubstring("mongo-failover "))
-			Expect(shown).To(ContainSubstring("checkout-latenc…"))
+			Expect(shown).To(ContainSubstring("checkout-latency-re…"))
 			Expect(shown).NotTo(MatchRegexp(`\x1b\[[0-9;]*\b(3[0-9]|4[0-9]|9[0-7])m`))
 		})
 
-		It("widens the timeline column until names that share a long prefix differ", func() {
+		It("widens the timeline column until short names that share a long prefix differ", func() {
 			days := overlay()
-			days.Timelines[0].Name, days.Timelines[1].Name = "mongo-outage-2026-09-11", "mongo-outage-2026-09-12"
+			days.Timelines[0].Name, days.Timelines[1].Name = "incident-primaryelectionstorm0911", "incident-primaryelectionstorm0912"
 			shown := screen(open(days, viewer.Match{}, l))
 
-			Expect(shown).To(MatchRegexp(`mongo-outage-2026-09-11 +23:14:07 +Primary stepped down`))
-			Expect(shown).To(MatchRegexp(`mongo-outage-2026-09-12 +23:13:30 +Checkout p99`))
+			Expect(shown).To(MatchRegexp(`primaryelectionstorm0911 +23:14:07 +Primary stepped down`))
+			Expect(shown).To(MatchRegexp(`primaryelectionstorm0912 +23:13:30 +Checkout p99`))
+		})
+
+		It("names each timeline by its short name, in full at 80 columns, with at least 30 cells of text", func() {
+			snapshot := demoOverlay(incAll()...)
+			for i := range snapshot.Events {
+				snapshot.Events[i].Text = strings.Repeat("x", 300)
+				snapshot.Events[i].Tags = nil
+				snapshot.Events[i].EndedAt = nil
+			}
+			shown := screen(resize(open(snapshot, viewer.Match{}, l), 80, 400))
+
+			for _, name := range []string{"checkout", "ledger-db", "ledger-v4.12-rollout", "edge-tls", "customer-impact"} {
+				Expect(shown).To(MatchRegexp(`(?m)^(  |› )`+regexp.QuoteMeta(name)+` +[ ~]`), name)
+			}
+			Expect(shown).NotTo(MatchRegexp(`(?m)^(  |› ).*inc-7314-`))
+			runs := regexp.MustCompile(`xxx+…?`).FindAllString(shown, -1)
+			Expect(runs).NotTo(BeEmpty())
+			for _, run := range runs {
+				Expect(lipgloss.Width(run)).To(BeNumerically(">=", 30))
+			}
+		})
+
+		It("matches the INC-7314 overlay's screen", func() {
+			m, _ := press(open(demoOverlay(incAll()...), viewer.Match{}, l), "@")
+			m, _ = press(typeText(m, "Nov 19 19:33"), "enter")
+
+			matchGolden("overlay-demo", screen(m))
+		})
+
+		It("fits the INC-7314 overlay at 60×20", func() {
+			m := resize(open(demoOverlay(incAll()...), viewer.Match{}, l), 60, 20)
+			shown := lines(m)
+
+			Expect(shown).To(HaveLen(20))
+			// The key help is the last line, and the same for every snapshot.
+			for _, line := range shown[:len(shown)-1] {
+				Expect(lipgloss.Width(line)).To(BeNumerically("<=", 60), line)
+			}
+			m, _ = press(m, "G")
+			Expect(screen(m)).To(ContainSubstring("ledger-v4.12-ro…"))
 		})
 
 		It("keeps the timeline column when a filter reloads the timelines", func() {
