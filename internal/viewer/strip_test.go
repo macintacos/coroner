@@ -268,7 +268,7 @@ var _ = Describe("The time strip", func() {
 
 		var seq string
 		for _, row := range list {
-			if found := regexp.MustCompile(`^[ ›]\s+#(\d+) `).FindStringSubmatch(row); found != nil {
+			if found := regexp.MustCompile(`\s#(\d+)\s*$`).FindStringSubmatch(row); found != nil {
 				seq = found[1]
 			}
 		}
