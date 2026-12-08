@@ -63,11 +63,11 @@ func timelineWidth(names []string, window int) int {
 func distinctNames(names []string, width int) bool {
 	seen := make(map[string]bool, len(names))
 	for _, n := range names {
-		name := ansi.Truncate(n, width, "…")
-		if seen[name] {
+		cut := ansi.Truncate(n, width, "…")
+		if seen[cut] {
 			return false
 		}
-		seen[name] = true
+		seen[cut] = true
 	}
 
 	return true

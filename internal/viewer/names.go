@@ -16,13 +16,13 @@ func shortNames(names []string) []string {
 
 	// Names are unique, so each pass reverts at least one shortened name until none match.
 	for {
-		seen := map[string]int{}
+		counts := map[string]int{}
 		for _, s := range short {
-			seen[s]++
+			counts[s]++
 		}
 		reverted := false
 		for i, s := range short {
-			if seen[s] > 1 && s != names[i] {
+			if counts[s] > 1 && s != names[i] {
 				short[i], reverted = names[i], true
 			}
 		}
