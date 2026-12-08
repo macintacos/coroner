@@ -3,10 +3,12 @@ package viewer_test
 import (
 	"slices"
 	"strconv"
+	"strings"
 	"testing"
 	"time"
 
 	tea "charm.land/bubbletea/v2"
+	"github.com/charmbracelet/x/ansi"
 
 	"github.com/macintacos/coroner/internal/timeline"
 	"github.com/macintacos/coroner/internal/viewer"
@@ -15,11 +17,23 @@ import (
 // BenchmarkStrip is the per-frame cost of the viewer with the strip shown on a 5,000-event
 // timeline: one cursor move and one View, never a rebuilt axis.
 func BenchmarkStrip(b *testing.B) {
+	benchmarkStrip(b, burstySnapshot())
+}
+
+// BenchmarkStripLanes is BenchmarkStrip with a lane shown for each of 8 timelines.
+func BenchmarkStripLanes(b *testing.B) {
+	benchmarkStrip(b, spread(burstySnapshot(), 8))
+}
+
+// benchmarkStrip measures one cursor move and one View at 120×36, failing when a snapshot of
+// several timelines draws no lanes.
+func benchmarkStrip(b *testing.B, snapshot viewer.Snapshot) {
+	b.Helper()
 	zone, err := time.LoadLocation("America/New_York")
 	if err != nil {
 		b.Fatal(err)
 	}
-	snapshot := burstySnapshot()
+
 	var m tea.Model = viewer.New(viewer.Options{
 		Snapshot: snapshot,
 		Load:     func(viewer.Match) (viewer.Snapshot, error) { return snapshot, nil },
@@ -27,6 +41,10 @@ func BenchmarkStrip(b *testing.B) {
 		Now:      time.Now,
 	})
 	m, _ = m.Update(tea.WindowSizeMsg{Width: 120, Height: 36})
+	if len(snapshot.Timelines) > 1 && !slices.ContainsFunc(strings.Split(ansi.Strip(m.View().Content), "\n"), func(l string) bool { return strings.HasPrefix(l, "▍") }) {
+		b.Fatal("no lanes shown")
+	}
+
 	b.ReportAllocs()
 
 	for i := 0; b.Loop(); i++ {
