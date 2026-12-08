@@ -186,11 +186,11 @@ func count(n int, noun string) string {
 func (m Model) summary() string {
 	parts := []string{count(len(m.list.rows), "event")}
 	if folded := len(m.snapshot.Events) - len(m.list.rows); folded > 0 {
-		copies := "copies"
+		noun := "copies"
 		if folded == 1 {
-			copies = "copy"
+			noun = "copy"
 		}
-		parts = append(parts, strconv.Itoa(folded)+" "+copies+" folded")
+		parts = append(parts, strconv.Itoa(folded)+" "+noun+" folded")
 	}
 	if len(m.match.Sources) > 0 {
 		parts = append(parts, "source: "+strings.Join(m.match.Sources, " or "))

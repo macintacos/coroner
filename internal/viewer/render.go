@@ -123,15 +123,15 @@ type block struct {
 // bodyLines returns the event list's lines, and each row's block in them; an open row shows the
 // detail of its event, then of each copy folded into it.
 func (m Model) bodyLines() ([]string, []block) {
-	events := m.list.rows
-	if len(events) == 0 {
+	rows := m.list.rows
+	if len(rows) == 0 {
 		return m.emptyLines(), nil
 	}
 
-	lines := make([]string, 0, len(events))
-	blocks := make([]block, len(events))
+	lines := make([]string, 0, len(rows))
+	blocks := make([]block, len(rows))
 	day := ""
-	for i, e := range events {
+	for i, e := range rows {
 		top := len(lines)
 		newDay := ""
 		if eventDay := timetext.Read(e, m.opts.Location).Day; eventDay != day {

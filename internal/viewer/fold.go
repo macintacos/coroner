@@ -44,31 +44,31 @@ func findCopies(loaded []timeline.Event, links []timeline.LinkEnds, timelineInde
 		if !copyKind(l.Link.Kind) || !from.OccurredAt.Equal(to.OccurredAt) || from.TimelineID == to.TimelineID {
 			continue
 		}
-		a, b := root(from.ID), root(to.ID)
-		parent[a], parent[b] = b, b
+		fromRoot, toRoot := root(from.ID), root(to.ID)
+		parent[fromRoot], parent[toRoot] = toRoot, toRoot
 		if l.Link.Kind == timeline.LinkCopiedFrom {
 			copied[from.ID] = true
 		}
 	}
 
 	c := copies{set: map[string]int{}}
-	sets := map[string]int{}
+	setByRoot := map[string]int{}
 	for _, e := range loaded {
 		if _, ok := parent[e.ID]; !ok {
 			continue
 		}
 		r := root(e.ID)
-		s, ok := sets[r]
+		s, ok := setByRoot[r]
 		if !ok {
 			s = len(c.members)
-			sets[r] = s
+			setByRoot[r] = s
 			c.members = append(c.members, nil)
 		}
 		c.set[e.ID] = s
 		c.members[s] = append(c.members[s], e)
 	}
-	for _, m := range c.members {
-		slices.SortFunc(m, func(a, b timeline.Event) int {
+	for _, members := range c.members {
+		slices.SortFunc(members, func(a, b timeline.Event) int {
 			return cmp.Or(
 				compareBool(copied[a.ID], copied[b.ID]),
 				cmp.Compare(timelineIndex[a.TimelineID], timelineIndex[b.TimelineID]),
@@ -127,16 +127,16 @@ func (c copies) fold(events []timeline.Event) listing {
 			listed[e.ID] = true
 		}
 	}
-	lead := make([]string, len(c.members))
+	leadID := make([]string, len(c.members))
 	for s, members := range c.members {
 		if i := slices.IndexFunc(members, func(e timeline.Event) bool { return listed[e.ID] }); i >= 0 {
-			lead[s] = members[i].ID
+			leadID[s] = members[i].ID
 		}
 	}
 
 	l := listing{rows: make([]timeline.Event, 0, len(events)), row: make(map[string]int, len(events)), folded: map[string][]timeline.Event{}}
 	for _, e := range events {
-		if s, ok := c.set[e.ID]; ok && lead[s] != e.ID {
+		if s, ok := c.set[e.ID]; ok && leadID[s] != e.ID {
 			continue
 		}
 		l.row[e.ID] = len(l.rows)
@@ -144,9 +144,9 @@ func (c copies) fold(events []timeline.Event) listing {
 	}
 	for s, members := range c.members {
 		for _, e := range members {
-			if listed[e.ID] && e.ID != lead[s] {
-				l.row[e.ID] = l.row[lead[s]]
-				l.folded[lead[s]] = append(l.folded[lead[s]], e)
+			if listed[e.ID] && e.ID != leadID[s] {
+				l.row[e.ID] = l.row[leadID[s]]
+				l.folded[leadID[s]] = append(l.folded[leadID[s]], e)
 			}
 		}
 	}

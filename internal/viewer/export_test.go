@@ -75,11 +75,11 @@ func ShortNames(names []string) []string {
 
 // Fold is the rows the list shows for s, folded, for specs and the benchmark to read.
 func Fold(s Snapshot) []timeline.Event {
-	index := make(map[string]int, len(s.Timelines))
+	timelineIndex := make(map[string]int, len(s.Timelines))
 	for i, t := range s.Timelines {
-		index[t.ID] = i
+		timelineIndex[t.ID] = i
 	}
-	return findCopies(s.allEvents(), s.Links, index).fold(s.Events).rows
+	return findCopies(s.allEvents(), s.Links, timelineIndex).fold(s.Events).rows
 }
 
 // StripOf is the strip m holds, for specs to tell a rebuilt one from a kept one.

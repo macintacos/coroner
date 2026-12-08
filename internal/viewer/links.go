@@ -88,7 +88,7 @@ func (m Model) copyTexts(e timeline.Event) []string {
 		return nil
 	}
 	for _, v := range m.links[e.ID] {
-		if far, ok := m.copies.set[v.far.EventID]; ok && far == set && copyKind(v.kind) {
+		if farSet, ok := m.copies.set[v.far.EventID]; ok && farSet == set && copyKind(v.kind) {
 			_, target := m.linkLabel(v)
 			texts = append(texts, relationGlyph(v.kind, v.outgoing)+" "+target)
 		}
