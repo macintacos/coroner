@@ -67,7 +67,7 @@ Open items first, then the log, newest first.
 - **Overlays ([EXC-2555](https://linear.app/macintacos/issue/EXC-2555)).** `timeline view`
   takes `--overlay`, and each row names its timeline by a short name.
 - **Overview ([EXC-2556](https://linear.app/macintacos/issue/EXC-2556)).** `header()` in
-  `internal/viewer/render.go` fits an overlay's timelines, and `i` opens the timeline's
+  `internal/viewer/frame.go` fits an overlay's timelines, and `i` opens the timeline's
   overview with its refs and timeline-wide annotations.
 - **Attachments ([EXC-2557](https://linear.app/macintacos/issue/EXC-2557)).** `o` opens
   the cursor event's attachment.
