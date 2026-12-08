@@ -113,14 +113,15 @@ view were picked.
   the zone.
 - Header line 2, joined by ` · ` and cut from the right: the event count, then
   `n copies folded` while copies fold, then each filter as
-  `source: a or b · tag: x and y · text: "…"`; the span, as `Tue Nov 17 → Tue Nov 24`,
-  from the days the list files the first and last events under, over every event; the
-  first two distinct refs and `+n refs`; and `n timeline annotations (i)` when there are
-  any.
+  `timeline: checkout · source: a or b · tag: x and y · text: "…"`, the timeline shown
+  alone first; the span, as `Tue Nov 17 → Tue Nov 24`, from the days the list files the
+  first and last events under, over every event; the first two distinct refs and
+  `+n refs`; and `n timeline annotations (i)` when there are any.
 - Header line 3, with several timelines: the legend, an item per timeline, as
   `1▍checkout 46`, three spaces apart; the first nine numbered, each count under the
-  filter. Where it does not fit, the names cut to one shared width, then drop, then the
-  counts drop.
+  filter. A timeline hidden while another shows alone reads `2▯ledger-db 22`: `▯` in its
+  colour in place of `▍`, with its count. Where it does not fit, the names cut to one
+  shared width, then drop, then the counts drop.
 - The strip takes 3 lines, shown when the terminal has at least 24 rows. With several
   timelines it gives each timeline a lane only while at most 8 timelines are open and the
   list keeps at least 15 rows; otherwise all timelines share one strip (§ Strip).
@@ -139,12 +140,14 @@ view were picked.
 - The key bar shows the keys of what has the keyboard: the list's; an open jump, link,
   attachment or search prompt's `enter <action> • esc close`; the key list's
   `esc close • q quit`; the overview's `↑/↓ scroll • esc close • q quit`. The list's
-  source, tag and text filter keys share one `s/t/f filter` hint. From a submitted search
-  until esc or a blank search clears it, `n/N match` stands in for `/ search`. After
-  `@ jump` the bar shows `l link`, or `bksp back` in its place while there is a way back;
-  at 80 columns there is room for only one. With copies loaded, `=` follows `enter`, named
-  for what it will do, `= unfold` or `= fold`; then at 80 columns there is room for
-  neither `l link` nor `bksp back`.
+  source, tag and text filter keys share one `s/t/f filter` hint. With several timelines
+  open, `1–5 solo • 0 all` follow `enter expand`, the range reaching the last numbered
+  timeline. From a submitted search until esc or a blank search clears it, `n/N match`
+  stands in for `/ search`. After `@ jump` the bar shows `l link`, or `bksp back` in its
+  place while there is a way back; at 80 columns there is room for only one. With copies
+  loaded, `=` follows them (or `enter` with one timeline open), named for what it will do,
+  `= unfold` or `= fold`; then at 80 columns there is room for neither `l link` nor
+  `bksp back`.
 - A bar too wide for the window drops the hint before its last two until it fits, so
   `i overview` goes first and the list's `? keys • q quit` last.
 - The time zone shows once, in the header.
@@ -247,6 +250,8 @@ view were picked.
   the gap colour and its label bold in the default foreground.
 - A loud gap and a day break before the same event merge into one rule, the day first:
   `── Fri 2026-09-11 · 46m · nothing recorded ───`.
+- With one of several timelines shown alone, the rule names it:
+  `── 28m · nothing in checkout ───`.
 - 10 to 20 minutes is a quiet `┆  13m` line, under the day's rule when a day starts at the
   same event.
 - 5 to 10 minutes is a `┆` in the next row's gutter, distinct from the `│` that marks a
@@ -255,7 +260,8 @@ view were picked.
 - Each tier includes its lower bound and stops short of the next.
 - A day-precision event neither starts nor ends a gap. A gap's line stays right above the
   event that ends it, even when an all-day row falls inside the silence.
-- Under a filter the list shows no gaps; the strip keeps the matches' silences.
+- Under a source, tag or text filter the list shows no gaps; the strip keeps the matches'
+  silences.
 - `]`, `[`, `}` and `{` never wrap: at an end the status line says `no later loud gap`,
   `no earlier loud gap`, `no later day` or `no earlier day`, and under a filter `]` and
   `[` say `no gaps under a filter`.
@@ -312,6 +318,9 @@ view were picked.
 - The header's third line is a legend of `1▍checkout 46` items: each timeline's number,
   `▍`, short name and count under the filter (§ [Screen](#screen)).
 - On the cursor row the `▍` keeps its colour; the cells either side reverse.
+- `1` to `9` show the timeline with that number alone, as a filter with its own gaps; the
+  same number or `0` shows every timeline. The legend keeps every timeline, a hidden one
+  marked `▯` with its count. With one timeline open the keys do nothing.
 - Colours go to timelines in legend order: blue, magenta, cyan, green, yellow, then round
   again. Never red, and never a bright slot.
 - Copies at the same instant fold into one row

@@ -40,8 +40,6 @@ Open items first, then the log, newest first.
 - **Key list at 60 columns.** The full help takes 76 columns; at 60 bubbles' help cuts its
   third column (filters, tab, `?`, `q`, ctrl+c) with `…`. Whether it scrolls, as the
   overview does, or stacks its columns is undecided.
-- **One timeline alone ([EXC-2565](https://linear.app/macintacos/issue/EXC-2565)).** `1`
-  to `9` show one timeline with its own gaps, and `0` shows them all again.
 - **Strip lanes ([EXC-2566](https://linear.app/macintacos/issue/EXC-2566)).** With several
   timelines open, the strip gives each a lane while at most 8 timelines are open and the
   list keeps at least 15 rows.
@@ -51,6 +49,49 @@ Open items first, then the log, newest first.
   through [the command checklist](../docs/contributing/command-checklist.md), and docs
   pages that show this output under a `console` prompt change with it.
 - **Docs site.** `zensical.toml` takes its palette from the export's tokens.
+
+## 2026-12-08: one timeline alone
+
+Settled while letting a combined view show one timeline alone
+([EXC-2565](https://linear.app/macintacos/issue/EXC-2565/show-one-timeline-alone-in-a-combined-view)).
+
+- **A filter, not a new view:** `1` to `9` set `Match.Timelines` and reload through
+  `Options.Load`, so the cursor, the search, the expanded events, `r` and the watched
+  refresh carry it as they carry the tag filter. Chosen over masking hidden timelines over
+  a full snapshot, which filters events in memory and would re-derive gaps in the view.
+- **`Match.Timelines` holds ids**, empty for every timeline, and the loader intersects it
+  with the timelines opened, in opened order. Chosen over names, since
+  `store.EventFilter.TimelineIDs` takes ids, and over an error for an unopened id, which
+  the viewer never builds.
+- **Every opened timeline stays in the snapshot:** `Snapshot.Timelines` and
+  `Snapshot.Unfiltered` keep every one, so numbers, colours, the legend, the header and
+  the columns hold still, and the rows keep the timeline column. Chosen over narrowing
+  them, which would renumber and recolour the timelines on each key.
+- **Legend counts:** `Snapshot.EventCounts`, one grouped store count in `Load`'s
+  transaction under the match's sources, tags and text over every opened timeline. Chosen
+  over tallying the loaded events, which no longer hold a hidden timeline's, and over
+  tallying `Snapshot.Unfiltered`, which ignores the filter. This supersedes the "Legend
+  counts" call of [timeline colours and legend](#2026-12-08-timeline-colours-and-legend).
+- **Hidden in the legend:** `2▯ledger-db 22`, `▯` in the timeline's colour in place of
+  `▍`. Chosen over dimming the item, since the glyph alone says hidden under `NO_COLOR`
+  while the colour still maps the number.
+- **Header:** `timeline: checkout` first among the filters, several names joined with
+  ` or `. Chosen over a separate marker, since showing one timeline is a filter and `x`
+  clears it with the rest.
+- **Gaps:** a timeline shown alone of several keeps its gaps, and a loud one reads
+  `28m · nothing in checkout`; one timeline opened alone and the combined view keep
+  `nothing recorded`. Chosen over hiding gaps as a source, tag or text filter does, since
+  one timeline's silences are what this view is for.
+- **Keys:** one `solo` binding over `1` to the last numbered timeline and `all` on `0`,
+  both off with one timeline open, so they do nothing and the key list leaves them out.
+  The bar reads `1–5 solo • 0 all` after `enter expand` and before `= unfold`. Chosen over
+  a key per timeline in the bar, which would crowd out the other hints.
+- **Toggle:** the shown timeline's number again, or `0`, shows every timeline; `0` with
+  none hidden does nothing. Chosen over a number that only ever narrows, which needs a
+  second key to undo.
+- **Empty and links:** a shown timeline with no events reads `No events yet` with the
+  `event add` command for it, and a link into a hidden timeline says it is hidden by the
+  filter. Chosen over new messages, since both already say what is true.
 
 ## 2026-12-08: copies folded
 

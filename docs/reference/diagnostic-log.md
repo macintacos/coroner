@@ -160,10 +160,11 @@ Under `--debug` or `CORONER_DEBUG`, debug lines are written too, such as:
   terminal that cannot;
 - the viewer's `timelines reloaded`, each time it reads its timelines again, on `r`, a new
   filter, or a change to the database's files, with `filter`, what narrowed them (as
-  `records read` gives it, without `order` and `limit`), `counts` and `duration`;
-  `timelines not reloaded`, with `filter`, `duration` and `error`, when that read fails;
-  `attachment image not shown`; and `attachment not opened`, with the attachment's id as
-  `attachment`, `sha256` and `error`, when `o` cannot open an attachment.
+  `records read` gives it, without `order` and `limit`, plus `timeline_ids`, the timelines
+  the viewer shows alone), `counts` and `duration`; `timelines not reloaded`, with
+  `filter`, `duration` and `error`, when that read fails; `attachment image not shown`;
+  and `attachment not opened`, with the attachment's id as `attachment`, `sha256` and
+  `error`, when `o` cannot open an attachment.
 
 Under debug, every line also prints on stderr as text as it is logged; the viewer holds
 its stderr lines until it closes. stdout and the JSON error envelope never change, and the

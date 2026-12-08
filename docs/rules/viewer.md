@@ -16,19 +16,21 @@
    the picker opens.
 2. **Filtering re-queries the store; search reads the snapshot:** a filter key changes the
    viewer's `Match` and calls `Load`, so the viewer keeps exactly the events
-   `coroner event list` keeps with the same flags. Never filter or sort events in memory.
-   The filter prompts' suggestions and did-you-mean read `Snapshot.Sources` and
-   `Snapshot.Tags`, the timelines' names every `Load` reads whole, never the events. A
-   source or tag the domain grammar rejects is turned down before `Load`, by the same
-   `timeline` rule `Load` checks; a valid one no event carries loads, and the did-you-mean
-   then checks it against the new snapshot's names. Search looks through the loaded
-   snapshot, the listed events' text and their annotations' bodies, with no store query,
-   and never hides or reorders events. Folding copies presents the loaded events and never
-   drops one, unlike a filter: `=` changes only how many rows show them; search, jump and
-   `l` land a folded copy on its row; and the legend still counts every event. The
-   picker's `/` narrows its timeline rows in memory, which filters no events. The legend's
-   counts tally the loaded snapshot's events by timeline, which filters and queries
-   nothing.
+   `coroner event list` keeps with the same flags. The timeline keys (`1`–`9`, `0`) change
+   `Match.Timelines`, always a subset of the opened timelines' ids, and call `Load` too.
+   Never filter or sort events in memory. The filter prompts' suggestions and did-you-mean
+   read `Snapshot.Sources` and `Snapshot.Tags`, the timelines' names every `Load` reads
+   whole, never the events. A source or tag the domain grammar rejects is turned down
+   before `Load`, by the same `timeline` rule `Load` checks; a valid one no event carries
+   loads, and the did-you-mean then checks it against the new snapshot's names. Search
+   looks through the loaded snapshot, the listed events' text and their annotations'
+   bodies, with no store query, and never hides or reorders events. Folding copies
+   presents the loaded events and never drops one, unlike a filter: `=` changes only how
+   many rows show them; search, jump and `l` land a folded copy on its row; and the legend
+   still counts every event. The picker's `/` narrows its timeline rows in memory, which
+   filters no events. The legend's counts are `Snapshot.EventCounts`, which `Load` reads
+   with one grouped count in its transaction under the match's sources, tags and text over
+   every opened timeline, so a hidden timeline keeps its count.
 3. **Order and gaps come from the domain:** events arrive in `timeline.CompareEvents`
    order, and the list's gaps and the strip's silences come from `timeline.Gaps`. Never
    compute either in the view. Day headings come from `timetext`'s `Reading.Day`, the day
