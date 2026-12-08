@@ -49,7 +49,8 @@ func (k keyMap) SearchHelp() []key.Binding {
 	return k.bar(key.NewBinding(key.WithKeys("n", "N"), key.WithHelp("n/N", "match")))
 }
 
-// bar is the key bar, with searchHint as its search hint; it lists both l and backspace, and footer enables one.
+// bar is the key bar, with searchHint as its search hint; it lists both l and backspace, and
+// footer enables one.
 func (k keyMap) bar(searchHint key.Binding) []key.Binding {
 	filters := key.NewBinding(key.WithKeys("s", "t", "f"), key.WithHelp("s/t/f", "filter"))
 	return []key.Binding{k.expand, filters, searchHint, k.jump, k.link, k.back, k.help, k.quit}
