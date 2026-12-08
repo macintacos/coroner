@@ -12,6 +12,8 @@ import (
 	"strings"
 
 	"github.com/BurntSushi/toml"
+
+	"github.com/macintacos/coroner/internal/icons"
 )
 
 // Renaming it moves every default user's blob directory, stranding their blobs.
@@ -30,7 +32,10 @@ type Config struct {
 	// DefaultTimezone is the file's default_timezone, unvalidated, or "UTC" when unset.
 	DefaultTimezone string
 	Author          string
-	Layers          Layers
+	// Icons is the set the file's icons or CORONER_ICONS forces, glyphs or emoji, or empty
+	// when neither does.
+	Icons  string
+	Layers Layers
 }
 
 // Layer is where a resolved value came from.
@@ -44,16 +49,18 @@ const (
 	LayerDefault Layer = "default"
 )
 
-// Layers says where DBPath, ConfigPath and DefaultTimezone came from. ConfigPath's is never
-// LayerFile, and DefaultTimezone's is only LayerFile or LayerDefault: --tz never reaches config.
+// Layers says where DBPath, ConfigPath, DefaultTimezone and Icons came from. ConfigPath's is
+// never LayerFile, DefaultTimezone's is only LayerFile or LayerDefault: --tz never reaches
+// config, and Icons' is LayerEnv, LayerFile, or LayerDefault when neither forces a set.
 type Layers struct {
-	DBPath, ConfigPath, DefaultTimezone Layer
+	DBPath, ConfigPath, DefaultTimezone, Icons Layer
 }
 
 type fileConfig struct {
 	DB              string `toml:"db"`
 	DefaultTimezone string `toml:"default_timezone"`
 	Author          string `toml:"author"`
+	Icons           string `toml:"icons"`
 }
 
 // Resolve works out the configuration from the flags, the environment and the config file,
@@ -93,12 +100,20 @@ func Resolve(
 
 	timezone, timezoneLayer := firstSet(layered{file.DefaultTimezone, LayerFile}, layered{"UTC", LayerDefault})
 
+	iconsName, iconsLayer := firstSet(layered{env("CORONER_ICONS"), LayerEnv}, layered{file.Icons, LayerFile})
+	if _, ok := icons.ParseSet(iconsName); iconsLayer == LayerEnv && !ok {
+		return Config{}, fmt.Errorf("CORONER_ICONS must be glyphs or emoji, got %q", iconsName)
+	}
+
 	return Config{
 		DBPath:          dbPath,
 		ConfigPath:      configPath,
 		DefaultTimezone: timezone,
 		Author:          file.Author,
-		Layers:          Layers{DBPath: dbLayer, ConfigPath: configLayer, DefaultTimezone: timezoneLayer},
+		Icons:           iconsName,
+		Layers: Layers{
+			DBPath: dbLayer, ConfigPath: configLayer, DefaultTimezone: timezoneLayer, Icons: iconsLayer,
+		},
 	}, nil
 }
 
@@ -215,7 +230,8 @@ func xdgHome(env func(string) string, xdgKey, homeSubdir string) (string, error)
 	return filepath.Join(home, homeSubdir), nil
 }
 
-// decode parses the config file at path, rejecting unknown keys and a relative db.
+// decode parses the config file at path, rejecting unknown keys, a relative db, and an icons
+// other than glyphs or emoji.
 func decode(path string, data []byte) (fileConfig, error) {
 	var file fileConfig
 
@@ -236,6 +252,10 @@ func decode(path string, data []byte) (fileConfig, error) {
 	// A relative path would resolve against whichever directory coroner runs in.
 	if file.DB != "" && !filepath.IsAbs(file.DB) {
 		return fileConfig{}, fmt.Errorf("config file %s: db must be an absolute path, got %q", path, file.DB)
+	}
+
+	if _, ok := icons.ParseSet(file.Icons); file.Icons != "" && !ok {
+		return fileConfig{}, fmt.Errorf("config file %s: icons must be glyphs or emoji, got %q", path, file.Icons)
 	}
 
 	return file, nil

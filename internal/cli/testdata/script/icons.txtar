@@ -1,0 +1,11 @@
+# CORONER_ICONS and the config file's icons take only glyphs or emoji.
+env CORONER_ICONS=sparkly
+exits 2 coroner event list
+stderr 'CORONER_ICONS must be glyphs or emoji, got "sparkly"'
+env CORONER_ICONS=
+
+exits 2 coroner --config $WORK/sparkly.toml event list
+stderr 'icons must be glyphs or emoji, got "sparkly"'
+
+-- sparkly.toml --
+icons = "sparkly"

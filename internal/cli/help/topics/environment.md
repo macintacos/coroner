@@ -16,6 +16,7 @@ Images show inline only with color on and outside a multiplexer.
 | `CORONER_TIMELINE` | The timeline to act on when `-t` names none; it wins over `coroner timeline use` |
 | `CORONER_DEBUG` | Add debug lines to the diagnostic log and print its lines on stderr, as `--debug` does, unless it is a false value |
 | `CORONER_NO_INPUT` | Never open a form, picker or viewer, as `--no-input` does, unless it is a false value |
+| `CORONER_ICONS` | `glyphs` or `emoji`: the icons the forms and the viewer draw, as `icons` in the config file sets them; it wins over the key, and any other value fails |
 | `NO_COLOR`, `CORONER_NO_COLOR` | Any non-empty value disables color, as `--no-color` does |
 | `TERM` | `dumb` disables color, the forms, the picker and the viewer; `xterm-kitty` or `xterm-ghostty` shows images inline, and a `tmux` or `screen` value shows placeholders instead |
 | `KITTY_WINDOW_ID` | Set by kitty: images show inline |

@@ -101,7 +101,7 @@ func resolveConfig(cmd *cobra.Command, app App) (config.Config, error) {
 		app.LookupEnv, app.ReadFile)
 	if err != nil {
 		return resolved, &Error{
-			Kind: KindUsage, Message: err.Error(), Hint: "Check --db, --config, CORONER_DB and CORONER_CONFIG.", Err: err,
+			Kind: KindUsage, Message: err.Error(), Hint: "Check --db, --config, CORONER_DB, CORONER_CONFIG and CORONER_ICONS.", Err: err,
 		}
 	}
 
