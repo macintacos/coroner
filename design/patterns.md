@@ -122,9 +122,10 @@ view were picked.
   filter. A timeline hidden while another shows alone reads `2▯ledger-db 22`: `▯` in its
   colour in place of `▍`, with its count. Where it does not fit, the names cut to one
   shared width, then drop, then the counts drop.
-- The strip takes 3 lines, shown when the terminal has at least 24 rows. With several
-  timelines it gives each timeline a lane only while at most 8 timelines are open and the
-  list keeps at least 15 rows; otherwise all timelines share one strip (§ Strip).
+- The strip takes 3 lines, or 2 and a line per lane, shown when the terminal has at least
+  24 rows. With several timelines it gives each timeline a lane only while at most 8
+  timelines are open and the list keeps at least 15 rows; otherwise all timelines share
+  one strip (§ Strip).
 - While a source, tag or text prompt is open, the key bar's line lists its matches,
   `tab ›current · other · …`, the current one marked `›` and `…` ending them while more
   lie past the row. Its keys fall back to `esc close` where they do not fit. With nothing
@@ -176,6 +177,14 @@ view were picked.
 - Lanes show only while the list keeps at least 15 rows and there are at most 8 timelines;
   otherwise the strip is EXC-2546's single row
   ([EXC-2566](https://linear.app/macintacos/issue/EXC-2566/give-each-timeline-a-lane-in-the-time-strip)).
+- Lanes: the day row and the marker row shift right by the rows' timeline column, and a
+  lane per timeline takes the count row's place, headed by its `▍` and short name cut to
+  that column. `•` marks a column holding its events and `━` runs across an interval, in
+  the timeline's colour; `│` marks the cursor's column in a lane with no mark there. With
+  no count row there are no silence labels.
+- The lanes share one axis, binned per timeline. It reserves no label room before a
+  silence and measures each silence from one event's start to the next's, so an interval
+  covering a silence does not shrink it to nothing.
 
 ### Rows
 

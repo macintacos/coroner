@@ -40,15 +40,42 @@ Open items first, then the log, newest first.
 - **Key list at 60 columns.** The full help takes 76 columns; at 60 bubbles' help cuts its
   third column (filters, tab, `?`, `q`, ctrl+c) with `…`. Whether it scrolls, as the
   overview does, or stacks its columns is undecided.
-- **Strip lanes ([EXC-2566](https://linear.app/macintacos/issue/EXC-2566)).** With several
-  timelines open, the strip gives each a lane while at most 8 timelines are open and the
-  list keeps at least 15 rows.
 - **Command output.** On a colour terminal, `Output.Notify()` in
   `internal/cli/clikit/output.go` marks each change with ✓ and each next command with →,
   and `WriteError()` in `internal/cli/clikit/errors.go` frames the error. The change goes
   through [the command checklist](../docs/contributing/command-checklist.md), and docs
   pages that show this output under a `console` prompt change with it.
 - **Docs site.** `zensical.toml` takes its palette from the export's tokens.
+
+## 2026-12-08: strip lanes
+
+Settled while giving each timeline a lane in the time strip
+([EXC-2566](https://linear.app/macintacos/issue/EXC-2566/give-each-timeline-a-lane-in-the-time-strip)).
+The conventions are in `patterns.md` § [Screen](patterns.md#screen) and §
+[Strip](patterns.md#strip).
+
+- **Gutter:** the lanes' gutter is the rows' timeline cell, so a lane's name sits under
+  the rows' names. Chosen over always reserving the gutter, which narrows the single row
+  for nothing.
+- **Head:** `▍` in the timeline's colour, the name in the default foreground, so with
+  `NO_COLOR` the name still tells lanes apart. Lanes 6 to 8 reuse colours, and their names
+  tell them apart.
+- **No count row:** lane mode drops the count row and its silence labels; `•` and `━`
+  carry the events.
+- **Cursor:** `│` marks the cursor's column in each lane with nothing there; the marker
+  row keeps EXC-2546's bracket and `▲` label.
+- **When:** under the 15-row rule two timelines at 80×24 get lanes.
+- **Day precision:** a day-precision event marks its lane at the axis's column for it.
+- **One axis, no label room:** the lane axis reserves no room for silence labels, since
+  lanes draw none; on inc-7314-all at 120 columns the single row's reservation would take
+  86 of the 97 columns.
+- **One axis, start to start:** the lane axis measures each silence from one event's start
+  to the next's. Measured from the latest time an earlier event covers, ledger-db's
+  19:08:30–20:41 interval gives 19:50–20:18 no width, so checkout's silence cannot show
+  and ledger-db's `━` cannot span its interval.
+- **Rejected:** two cached axes, a per-timeline axis, reweighting the single row, and a
+  parameter on `timeline.Gaps`. It stays one axis per snapshot, width and mode, laid out
+  by the same `timeline.Gaps` and `eventColumns`.
 
 ## 2026-12-08: one timeline alone
 

@@ -352,10 +352,28 @@ enter expand • s/t/f filter • / search • @ jump • l link • ? keys • 
   bracket. With several timelines open, the label names the timeline by its short name, as
   the rows do.
 
-Under a filter the strip shows the matching events, and several timelines share its one
-row. An event recorded to the day takes the column of the event before it and labels no
-day of its own. A timeline shows no strip when fewer than two of its events have a time of
-day, or when no time passes between them. `b` hides or shows it.
+With several timelines open, while the list keeps at least 15 rows and at most 8 timelines
+are open, the count row gives way to a lane per timeline, starting with its `▍` and short
+name. `•` marks a column holding its events and `━` runs across an interval; `│` marks the
+cursor's column in each lane with nothing there. Otherwise the timelines share the single
+row.
+
+```text
+                       Nov 10 Nov 13 Nov 18                       Nov 20  Nov 23
+▍checkout                       •       •  •••••••••• ••••••━•••••••           •
+▍ledger-db                      •       •━━ •••••━••━━━━••   •       • •
+▍ledger-v4.12-rollout  • • •• •    • •  •             │                  •••   •
+▍edge-tls                                ••    •••    │                 •      •
+▍customer-impact                •            • •━━━━•••     •         •      •
+                                                 ╰────▲ Thu 20:18:30 checkout#22
+
+enter expand • = unfold • s/t/f filter • / search • @ jump • ? keys • q quit
+```
+
+Under a filter the strip shows the matching events. An event recorded to the day takes the
+column of the event before it and labels no day of its own. A timeline shows no strip when
+fewer than two of its events have a time of day, or when no time passes between them. `b`
+hides or shows it.
 
 ## Expand an event
 
