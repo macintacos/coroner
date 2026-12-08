@@ -293,7 +293,7 @@ var _ = Describe("timelineLoader", func() {
 				log := &clikit.DiagnosticLog{Debug: debug, Now: clitest.TestNow}
 				logger, flush := timelinecmd.ViewerDiagnostics(log, &errOut)
 				m := tea.Model(viewer.New(viewer.Options{
-					Snapshot: snapshot, Image: timelinecmd.BlobReader(readFile, db), Log: logger, Location: time.UTC, ZoneLabel: "UTC", Now: app.Now,
+					Snapshot: snapshot, Read: timelinecmd.BlobReader(readFile, db), Log: logger, Location: time.UTC, ZoneLabel: "UTC", Now: app.Now,
 				}))
 
 				var read tea.Cmd

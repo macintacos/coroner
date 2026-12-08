@@ -34,7 +34,7 @@ func suggestions(p prompt, value string, s Snapshot) []string {
 			}
 		}
 		return both
-	case noPrompt, jumpPrompt, linkPrompt, searchPrompt:
+	case noPrompt, jumpPrompt, linkPrompt, attachmentPrompt, searchPrompt:
 		return nil
 	}
 
@@ -233,7 +233,7 @@ func (m Match) replacing(p prompt, typed, name string) Match {
 		m.Sources = swap(m.Sources)
 	case tagPrompt:
 		m.Tags = swap(m.Tags)
-	case noPrompt, containsPrompt, jumpPrompt, linkPrompt, searchPrompt:
+	case noPrompt, containsPrompt, jumpPrompt, linkPrompt, attachmentPrompt, searchPrompt:
 	}
 
 	return m

@@ -30,6 +30,7 @@ const (
 	pngSHA     = "1111111111111111111111111111111111111111111111111111111111111111"
 	logSHA     = "2222222222222222222222222222222222222222222222222222222222222222"
 	grafanaSHA = "3333333333333333333333333333333333333333333333333333333333333333"
+	onlySHA    = "4444444444444444444444444444444444444444444444444444444444444444"
 )
 
 // withAttachments is fixture() with a PNG and a log file on the first event, and an image on
@@ -89,12 +90,40 @@ func (b *blobs) reads() []string {
 	return slices.Clone(b.read)
 }
 
-// optionsFor shows snapshot, reads it again unchanged and reads attachments from b.
+// openedFile is a file Open was handed.
+type openedFile struct {
+	name    string
+	content string
+}
+
+// opener is an Open that records each file it is handed and fails with err.
+type opener struct {
+	mu     sync.Mutex
+	opened []openedFile
+	err    error
+}
+
+func (o *opener) open(name string, content []byte) error {
+	o.mu.Lock()
+	defer o.mu.Unlock()
+	o.opened = append(o.opened, openedFile{name: name, content: string(content)})
+	return o.err
+}
+
+func (o *opener) files() []openedFile {
+	o.mu.Lock()
+	defer o.mu.Unlock()
+	return slices.Clone(o.opened)
+}
+
+// optionsFor shows snapshot, reads it again unchanged, reads attachments from b and opens them
+// into a fresh opener.
 func optionsFor(snapshot viewer.Snapshot, b *blobs) viewer.Options {
 	return viewer.Options{
 		Snapshot:  snapshot,
 		Load:      (&loader{next: snapshot}).load,
-		Image:     b.image,
+		Read:      b.image,
+		Open:      (&opener{}).open,
 		Location:  newYork(),
 		ZoneLabel: "America/New_York",
 		Now:       func() time.Time { return utc(12, 21, 30, 0) },
@@ -435,5 +464,218 @@ var _ = Describe("the viewer's attachments", func() {
 		Entry("16 colors, which the terminal's theme picks shades for", viewer.Terminal{}, colorprofile.ANSI),
 		Entry("24-bit color for Kitty graphics, whose image ids travel as colors", viewer.Terminal{Graphics: graphics.Kitty}, colorprofile.TrueColor),
 		Entry("no color when asked, even with Kitty graphics", viewer.Terminal{Graphics: graphics.Kitty, NoColor: true}, colorprofile.ASCII),
+	)
+})
+
+// said is m's screen with each run of white space made one space, so a wrapped status line reads
+// whole.
+func said(m tea.Model) string {
+	return strings.Join(strings.Fields(screen(m)), " ")
+}
+
+// attachmentLine is the first line of m's screen showing an attachment.
+func attachmentLine(m tea.Model) string {
+	for line := range strings.Lines(screen(m)) {
+		if strings.Contains(line, "📎 ") && !strings.Contains(line, "🧾") {
+			return strings.TrimRight(line, " \n")
+		}
+	}
+
+	return ""
+}
+
+// onlyAttachment is withAttachments() with one attachment, on the first event's evidence, as
+// explain-analyze.txt hangs off #22's in the INC-7314 demo.
+func onlyAttachment(filename, mediaType string) viewer.Snapshot {
+	s := withAttachments()
+	s.Attachments = s.Attachments[2:]
+	s.Attachments[0].Filename, s.Attachments[0].MIME, s.Attachments[0].SHA256 = filename, mediaType, onlySHA
+	return s
+}
+
+var _ = Describe("opening an attachment", func() {
+	var (
+		b      *blobs
+		o      *opener
+		logged bytes.Buffer
+	)
+
+	BeforeEach(func() {
+		b = &blobs{content: map[string][]byte{pngSHA: pngOf(40, 30), grafanaSHA: pngOf(16, 16), logSHA: []byte("log"), onlySHA: []byte("Seq Scan on orders")}}
+		o = &opener{}
+		logged.Reset()
+	})
+
+	viewOf := func(s viewer.Snapshot) viewer.Options {
+		opts := optionsFor(s, b)
+		opts.Open = o.open
+		opts.Log = slog.New(slog.NewTextHandler(&logged, &slog.HandlerOptions{Level: slog.LevelDebug}))
+		return opts
+	}
+
+	sized := func(opts viewer.Options, width int) tea.Model {
+		m, _ := answered(viewer.New(opts)).Update(tea.WindowSizeMsg{Width: width, Height: 20})
+		return m
+	}
+
+	It("does no I/O on the key, and reads then opens the file in the command it returns", func() {
+		m, cmd := press(sized(viewOf(onlyAttachment("explain-analyze.txt", "text/plain")), 80), "o")
+		Expect(b.reads()).To(BeEmpty())
+		Expect(o.files()).To(BeEmpty())
+
+		drainMsgs(m, cmd)
+		Expect(b.reads()).To(Equal([]string{onlySHA}))
+		Expect(o.files()).To(Equal([]openedFile{{name: "explain-analyze.txt", content: "Seq Scan on orders"}}))
+	})
+
+	It("opens an event's only attachment, on its annotation, and says so", func() {
+		m, cmd := press(sized(viewOf(onlyAttachment("explain-analyze.txt", "text/plain")), 80), "o")
+		m, _ = drainMsgs(m, cmd)
+
+		Expect(said(m)).To(ContainSubstring("Opened explain-analyze.txt."))
+		expectFloors(m.View().Content)
+	})
+
+	It("says when the cursor event has no attachments", func() {
+		m, _ := press(sized(viewOf(withAttachments()), 80), "j", "o")
+		Expect(said(m)).To(ContainSubstring("No attachments on this event."))
+	})
+
+	Describe("on an event with several attachments", func() {
+		It("expands the event and asks which, numbering its attachment lines", func() {
+			m, cmd := press(sized(viewOf(withAttachments()), 80), "o")
+			m, _ = drainMsgs(m, cmd)
+
+			matchGolden("attachments-choice", screen(m))
+			expectFloors(m.View().Content)
+		})
+
+		It("asks which at 60 columns too", func() {
+			m, cmd := press(sized(viewOf(withAttachments()), 60), "o")
+			m, _ = drainMsgs(m, cmd)
+
+			matchGolden("attachments-choice-60", screen(m))
+			expectFloors(m.View().Content)
+		})
+
+		It("opens the attachment numbered in the order the detail shows them", func() {
+			m, cmd := press(sized(viewOf(withAttachments()), 80), "o")
+			m, _ = drainMsgs(m, cmd)
+			m, cmd = press(typeText(m, "2"), "enter")
+			drainMsgs(m, cmd)
+
+			Expect(o.files()).To(HaveExactElements(openedFile{name: "p99.png", content: string(pngOf(40, 30))}))
+		})
+
+		It("names the numbers there are for one it has not", func() {
+			m, cmd := press(sized(viewOf(withAttachments()), 80), "o")
+			m, _ = drainMsgs(m, cmd)
+			m, _ = press(typeText(m, "9"), "enter")
+
+			Expect(said(m)).To(ContainSubstring("Type an attachment's number, 1 to 3."))
+			Expect(o.files()).To(BeEmpty())
+		})
+	})
+
+	DescribeTable("the kinds it opens",
+		func(name, mediaType string, want bool) {
+			Expect(viewer.Openable(name, mediaType)).To(Equal(want))
+		},
+		Entry("a PNG", "p99.png", "image/png", true),
+		Entry("a JPEG, its extension in capitals", "a.JPG", "image/jpeg", true),
+		Entry("text with a charset", "x.txt", "text/plain; charset=utf-8", true),
+		Entry("a log", "x.log", "text/plain", true),
+		Entry("JSON", "x.json", "application/json", true),
+		Entry("a PDF", "x.pdf", "application/pdf", true),
+		Entry("a macOS command file", "run.command", "text/plain", false),
+		Entry("a desktop entry", "x.desktop", "text/plain", false),
+		Entry("a shell script", "fix.sh", "text/x-shellscript", false),
+		Entry("a name with no extension", "README", "text/plain", false),
+		Entry("an SVG, which can hold scripts", "x.svg", "image/svg+xml", false),
+		Entry("HTML", "x.html", "text/html", false),
+		Entry("an extension its type disagrees with", "x.png", "text/html", false),
+		Entry("a type that does not parse", "x.txt", "not a type", false),
+	)
+
+	DescribeTable("the file name it opens a filename under",
+		func(filename, want string) {
+			Expect(viewer.FileName(filename)).To(Equal(want))
+		},
+		Entry("past a parent directory", "../x", "x"),
+		Entry("past a directory", "a/b.png", "b.png"),
+		Entry("past a Windows directory", `a\b.png`, "b.png"),
+		Entry("never an option", "-rf.txt", "rf.txt"),
+		Entry("nothing for the parent directory", "..", ""),
+		Entry("never hidden", ".hidden.txt", "hidden.txt"),
+		Entry("with a control character as _", "a\x1bb.txt", "a_b.txt"),
+	)
+
+	DescribeTable("shows the command that exports a kind it does not open, and never opens it",
+		func(filename string) {
+			s := onlyAttachment(filename, "text/plain")
+			m, cmd := press(sized(viewOf(s), 80), "o")
+			m, _ = drainMsgs(m, cmd)
+
+			Expect(o.files()).To(BeEmpty())
+			Expect(said(m)).To(ContainSubstring("coroner attachment export '" + s.Attachments[0].ID + "' -o '" + filename + "'"))
+		},
+		Entry("a macOS command file", "run.command"),
+		Entry("a desktop entry", "x.desktop"),
+		Entry("a shell script", "fix.sh"),
+		Entry("a name with no extension", "README"),
+	)
+
+	It("quotes a filename holding ' as one POSIX word in the export command", func() {
+		s := onlyAttachment("'; rm -rf ~'.png", "image/png")
+		o.err = errors.New("no app")
+		m, cmd := press(sized(viewOf(s), 80), "o")
+		m, _ = drainMsgs(m, cmd)
+
+		Expect(said(m)).To(ContainSubstring(`-o ''\''; rm -rf ~'\''.png'`))
+	})
+
+	It("hints and shows the export command where no app can open files", func() {
+		opts := viewOf(onlyAttachment("explain-analyze.txt", "text/plain"))
+		opts.Open = nil
+		m, _ := press(sized(opts, 80), "enter")
+		Expect(attachmentLine(m)).To(HaveSuffix("o export"))
+
+		m, cmd := press(m, "o")
+		m, _ = drainMsgs(m, cmd)
+		Expect(said(m)).To(ContainSubstring("No app can open files from this terminal. To save explain-analyze.txt, run: coroner attachment export"))
+	})
+
+	It("keeps the hint whole at 60 columns, cutting a long caption before it", func() {
+		s := onlyAttachment("checkout-api-latency-p99-by-region-2026-11-19.png", "image/png")
+		b.content[onlySHA] = pngOf(1280, 720)
+		m, cmd := press(sized(viewOf(s), 60), "enter")
+		m, _ = drainMsgs(m, cmd)
+
+		line := attachmentLine(m)
+		Expect(line).To(SatisfyAll(HaveSuffix("…  o open"), ContainSubstring("checkout-api-latency")))
+		expectFloors(m.View().Content)
+	})
+
+	It("says it could not open a file, with the export command, and logs it", func() {
+		o.err = errors.New("xdg-open exited 4")
+		m, cmd := press(sized(viewOf(onlyAttachment("explain-analyze.txt", "text/plain")), 80), "o")
+		m, _ = drainMsgs(m, cmd)
+
+		Expect(said(m)).To(ContainSubstring("Couldn't open explain-analyze.txt: xdg-open exited 4. To save it, run: coroner attachment export"))
+		Expect(logged.String()).To(ContainSubstring(`msg="attachment not opened"`))
+		expectFloors(m.View().Content)
+	})
+
+	DescribeTable("logs an opened attachment by its id, never its filename",
+		func(err error, msg string) {
+			s := onlyAttachment("SENTINEL-name.txt", "text/plain")
+			o.err = err
+			m, cmd := press(sized(viewOf(s), 80), "o")
+			drainMsgs(m, cmd)
+
+			Expect(logged.String()).To(SatisfyAll(ContainSubstring(`msg="`+msg+`"`), ContainSubstring(s.Attachments[0].ID), Not(ContainSubstring("SENTINEL"))))
+		},
+		Entry("when it opens", nil, "attachment opened"),
+		Entry("when it does not", errors.New("xdg-open exited 4"), "attachment not opened"),
 	)
 })

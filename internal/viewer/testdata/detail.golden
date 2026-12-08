@@ -15,6 +15,6 @@ inc-7314-checkout  Checkout failures                   times in America/New_York
     │ Seq-scan cost tracks the table's growth, about 1.1M rows an hour since the
     │ 10:05 promotion, which matches the p99 slope in checkout-p99.png from     
     │ 19:03.                                                                    
-    📎 p99.png · 184 KB                                                         
+    📎 p99.png · 184 KB  o export                                               
 
 enter expand • s/t/f filter • / search • @ jump • l link • ? keys • q quit
