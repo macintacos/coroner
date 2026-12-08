@@ -116,15 +116,15 @@ func filtered(m tea.Model, text string) tea.Model {
 	return m
 }
 
-// keyBar is the picker's key bar, its last line.
-func keyBar(m tea.Model) string {
-	lines := strings.Split(screen(m), "\n")
-	return lines[len(lines)-1]
+// pickerKeyBar is the picker's key bar, its last line.
+func pickerKeyBar(m tea.Model) string {
+	shown := lines(m)
+	return shown[len(shown)-1]
 }
 
 // pickerStatusLine is the picker's status line, under its header.
 func pickerStatusLine(m tea.Model) string {
-	return strings.TrimSpace(strings.Split(screen(m), "\n")[1])
+	return strings.TrimSpace(lines(m)[1])
 }
 
 var _ = Describe("the timeline picker", func() {
@@ -275,10 +275,10 @@ var _ = Describe("the timeline picker", func() {
 
 	It("names each filter key beside a one-word action", func() {
 		typing := filtered(openPicker(""), "election")
-		Expect(keyBar(typing)).To(ContainSubstring("enter apply"))
+		Expect(pickerKeyBar(typing)).To(ContainSubstring("enter apply"))
 
 		applied, _ := press(typing, "enter")
-		Expect(keyBar(applied)).To(SatisfyAll(ContainSubstring("esc clear"), HaveSuffix("q quit")))
+		Expect(pickerKeyBar(applied)).To(SatisfyAll(ContainSubstring("esc clear"), HaveSuffix("q quit")))
 	})
 
 	It("draws the cursor row in reverse video across the window on both its lines", func() {
