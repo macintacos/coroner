@@ -1073,11 +1073,10 @@ var _ = Describe("the viewer", func() {
 			shown := lines(m)
 
 			Expect(shown).To(HaveLen(20))
-			// The key bar is left out: at 60 columns bubbles' help adds its last hint when the ellipsis
-			// does not fit (TODO: fit it).
-			for _, line := range shown[:len(shown)-1] {
+			for _, line := range shown {
 				Expect(lipgloss.Width(line)).To(BeNumerically("<=", 60), line)
 			}
+			Expect(shown[len(shown)-1]).To(HaveSuffix("? keys • q quit"))
 			m, _ = press(m, "G")
 			Expect(screen(m)).To(ContainSubstring("ledger-v4.12-ro…"))
 		})
@@ -2346,7 +2345,7 @@ var _ = Describe("the viewer", func() {
 			shown := lines(m)
 
 			Expect(shown).To(HaveLen(20))
-			for _, line := range shown[:len(shown)-1] {
+			for _, line := range shown {
 				Expect(lipgloss.Width(line)).To(BeNumerically("<=", 60), line)
 			}
 		})
@@ -2364,6 +2363,45 @@ var _ = Describe("the viewer", func() {
 			m = typeText(m, "ledger")
 			m, _ = press(m, "enter")
 			Expect(keyBar(m)).To(SatisfyAll(ContainSubstring("n/N match"), Not(ContainSubstring("i overview")), HaveSuffix("q quit")))
+		})
+	})
+
+	Describe("its key bar", func() {
+		It("ends the key bar in ? keys • q quit at every width from 60 columns", func() {
+			searched, _ := press(open(fixture(), viewer.Match{}, l), "/")
+			searched, _ = press(typeText(searched, "ed"), "enter")
+			for _, m := range []tea.Model{open(fixture(), viewer.Match{}, l), searched, open(demoOverlay(incAll()...), viewer.Match{}, l)} {
+				for width := 60; width <= 120; width++ {
+					bar := keyBar(resize(m, width, 20))
+					Expect(lipgloss.Width(bar)).To(BeNumerically("<=", width), bar)
+					Expect(bar).To(HaveSuffix("? keys • q quit"), bar)
+				}
+			}
+		})
+
+		It("drops the actions nearest ? keys first", func() {
+			m := open(fixture(), viewer.Match{}, l)
+
+			Expect(keyBar(resize(m, 60, 20))).To(Equal("enter expand • s/t/f filter • / search • ? keys • q quit"))
+			Expect(keyBar(resize(m, 80, 20))).To(Equal("enter expand • s/t/f filter • / search • @ jump • l link • ? keys • q quit"))
+		})
+
+		It("lists only the jump prompt's keys while it is open", func() {
+			m := open(fixture(), viewer.Match{}, l)
+
+			jumping, _ := press(m, "@")
+			Expect(keyBar(jumping)).To(Equal("enter jump • esc close"))
+			searching, _ := press(m, "/")
+			Expect(keyBar(searching)).To(Equal("enter search • esc close"))
+		})
+
+		It("shows the key list's keys on ? and the overview's on i", func() {
+			m := open(fixture(), viewer.Match{}, l)
+
+			keys, _ := press(m, "?")
+			Expect(keyBar(keys)).To(Equal("esc close • q quit"))
+			overview, _ := press(m, "i")
+			Expect(keyBar(overview)).To(Equal("↑/↓ scroll • esc close • q quit"))
 		})
 	})
 
@@ -2480,8 +2518,7 @@ var _ = Describe("the viewer", func() {
 
 				Expect(legend(m)).To(Equal(want))
 				shown := lines(m)
-				// The key bar is left out: below 80 columns it overflows on its own.
-				for _, line := range shown[:len(shown)-1] {
+				for _, line := range shown {
 					Expect(lipgloss.Width(line)).To(BeNumerically("<=", width), line)
 				}
 			},

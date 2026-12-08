@@ -17,4 +17,4 @@ inc-7314-checkout  Checkout fail…  times in America/New_York
     │ Seq-scan cost tracks the table's growth, about 1.1M   
     │ rows an hour since the 10:05 promotion, which matches 
 
-enter expand • s/t/f filter • / search • @ jump • l link …
+enter expand • s/t/f filter • / search • ? keys • q quit

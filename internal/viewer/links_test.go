@@ -181,6 +181,7 @@ var _ = Describe("links between events", func() {
 		m, _ := press(at40(open(demoOverlay("inc-7314-checkout", "inc-7314-ledger-db"), viewer.Match{}, l)), "l")
 
 		matchGolden("links-choice", screen(m))
+		Expect(keyBar(m)).To(Equal("enter follow • esc close"))
 		Expect(screen(m)).To(ContainSubstring("ledger-db#4"))
 		Expect(statusLine(m)).To(ContainSubstring("Follow link: "))
 
@@ -273,8 +274,7 @@ var _ = Describe("links between events", func() {
 
 		shown := lines(m)
 		var linkLine string
-		// The key bar is left out, as in "fits the INC-7314 overlay at 60×20".
-		for _, line := range shown[:len(shown)-1] {
+		for _, line := range shown {
 			Expect(ansi.StringWidth(line)).To(BeNumerically("<=", 60), line)
 			if strings.Contains(line, "≡ same as") {
 				linkLine = line

@@ -83,6 +83,21 @@ func (p prompt) placeholder() string {
 	return ""
 }
 
+// action is what enter does in p, for its key bar; "" for the prompts that draw no key bar.
+func (p prompt) action() string {
+	switch p {
+	case jumpPrompt:
+		return "jump"
+	case linkPrompt:
+		return "follow"
+	case searchPrompt:
+		return "search"
+	case noPrompt, sourcePrompt, tagPrompt, containsPrompt:
+	}
+
+	return ""
+}
+
 // statusMessage is the status line's newest message, which the next key clears.
 type statusMessage struct {
 	text string
