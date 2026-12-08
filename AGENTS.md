@@ -201,10 +201,10 @@ readme!: Load design/README.md
   diagnostic log; a spec in
   [`diagnostic_log_internal_test.go`](internal/cli/diagnostic_log_internal_test.go) pins
   the opted-out set (`agent skill`, `completion`, `version`, `__internal`), and a new
-  opted-out command joins it. `event list` and `timeline export` also take `--overlay`, a
-  saved overlay's name, in place of `-t`, and read their events through
-  `store.EventFilter.TimelineIDs`. `cli.Run` prints every error once, adding the JSON
-  error envelope under `--format json|jsonl`.
+  opted-out command joins it. `event list`, `timeline export` and `timeline view` also
+  take `--overlay`, a saved overlay's name, in place of `-t`, and read their events
+  through `store.EventFilter.TimelineIDs`. `cli.Run` prints every error once, adding the
+  JSON error envelope under `--format json|jsonl`.
 - Deprecating a command or flag: `DeprecateCommand` and `DeprecateFlag` in
   [`internal/cli/clikit/deprecation.go`](internal/cli/clikit/deprecation.go), under the
   process in [`STABILITY.md`](STABILITY.md#deprecation).

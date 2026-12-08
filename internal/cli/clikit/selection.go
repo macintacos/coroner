@@ -107,7 +107,7 @@ func RuleOf(cmd *cobra.Command) TimelineRule {
 }
 
 // ReadTimelineInput returns the timelines flags and args name under rule, or usage when -t or
-// --overlay is empty (A-9), --overlay is given with -t, a positional name is given with -t, or
+// --overlay is empty (A-9), --overlay is given with -t, a positional name is given with -t or --overlay, or
 // a one-timeline command is given several -t values. It does no I/O, so a timeline's name and
 // its id are two values.
 func ReadTimelineInput(flags *pflag.FlagSet, args []string, rule TimelineRule) (TimelineInput, error) {
@@ -126,10 +126,14 @@ func ReadTimelineInput(flags *pflag.FlagSet, args []string, rule TimelineRule) (
 		return TimelineInput{}, err
 	}
 	if rule.Positional && len(args) == 1 {
-		if len(in.Names) > 0 {
+		if len(in.Names) > 0 || in.Overlay != nil {
+			other := "-t"
+			if in.Overlay != nil {
+				other = "--overlay"
+			}
 			return TimelineInput{}, &Error{
 				Kind:    KindUsage,
-				Message: "pass either a timeline name or id, or -t",
+				Message: "pass either a timeline name or id, or " + other,
 				Hint:    "Run '" + rule.Command + " --help' for usage.",
 			}
 		}

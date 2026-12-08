@@ -61,6 +61,19 @@ stdout '^mongo-failover\t#1\t'
 stdout '^checkout-latency\t#2\t'
 ! stdout 'grafana'
 
+# --overlay views a saved overlay's timelines as -t naming them does, and takes neither -t nor
+# a timeline name beside it.
+exec coroner overlay create checkout-incident -t mongo-failover -t checkout-latency
+exec coroner timeline view --overlay checkout-incident --tz UTC
+cmp stdout overlay-view.txt
+exits 2 coroner timeline view --overlay checkout-incident -t mongo-failover --json
+stderr '"kind":"usage"'
+! stdout .
+exits 2 coroner timeline view mongo-failover --overlay checkout-incident
+stderr 'pass either a timeline name or id, or --overlay'
+exits 3 coroner timeline view --overlay missing
+stderr 'no overlay is named "missing"'
+
 # A dry run opens the database as its write would: it creates and migrates a missing file.
 ! exists $WORK/fresh.db
 exits 0 coroner --db $WORK/fresh.db timeline create x --dry-run --json

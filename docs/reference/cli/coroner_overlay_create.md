@@ -10,8 +10,8 @@ Save a set of timelines under a name
 
 Save the timelines -t names, in the order given, as an overlay called <name>: at most 64
 lowercase letters, digits, '.', '_' or '-', starting with a letter or digit. --overlay <name>
-then selects those timelines on event list and timeline export. Deleting a timeline removes it
-from its overlays. --dry-run shows the overlay and saves nothing.
+then selects those timelines on event list, timeline export and timeline view. Deleting a
+timeline removes it from its overlays. --dry-run shows the overlay and saves nothing.
 
 ```
 coroner overlay create <name> -t <timeline>... [flags]

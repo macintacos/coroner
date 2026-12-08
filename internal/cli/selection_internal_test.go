@@ -229,6 +229,10 @@ var _ = Describe("timeline selection", func() {
 			"--overlay and -t both select timelines"),
 		Entry("a timeline argument with -t", []string{"timeline", "view", "alpha", "-t", "beta"},
 			"pass either a timeline name or id, or -t"),
+		Entry("--overlay with -t on timeline view", []string{"timeline", "view", "--overlay", "o", "-t", "alpha"},
+			"--overlay and -t both select timelines"),
+		Entry("a timeline argument with --overlay", []string{"timeline", "view", "alpha", "--overlay", "o"},
+			"pass either a timeline name or id, or --overlay"),
 		Entry("two timelines on a command that reads one", []string{"event", "view", "1", "-t", "alpha", "-t", "beta"},
 			"-t is given 2 different values, and coroner event view acts on one timeline"),
 	)
@@ -264,6 +268,13 @@ var _ = Describe("timeline selection", func() {
 		Expect(failure.Kind).To(Equal(clikit.KindUsage))
 		Expect(failure.Message).To(ContainSubstring("--overlay selects 2"))
 		Expect(file).NotTo(BeAnExistingFile())
+	})
+
+	It("names --overlay when an overlay selects several timelines for timeline view --json", func(ctx SpecContext) {
+		failure := executeError(ctx, app, "--db", db, "timeline", "view", "--overlay", "o", "--json")
+
+		Expect(failure.Kind).To(Equal(clikit.KindUsage))
+		Expect(failure.Message).To(ContainSubstring("--overlay selects 2"))
 	})
 
 	It("names in the count hint exactly the commands that read several timelines", func(ctx SpecContext) {

@@ -27,8 +27,8 @@ func newTimelineViewCommand(ctx context.Context, app clikit.App) *cobra.Command 
 	cmd := &cobra.Command{
 		Use:   "view [<name|id>]",
 		Short: "Show a timeline and its events",
-		Long: "Show a timeline and its events in the order they happened. Without a name, id or -t,\n" +
-			"show the timeline CORONER_TIMELINE or 'coroner timeline use' selects.\n\n" +
+		Long: "Show a timeline and its events in the order they happened. Without a name, id, -t or\n" +
+			"--overlay, show the timeline CORONER_TIMELINE or 'coroner timeline use' selects.\n\n" +
 			"On a terminal it opens an interactive viewer, where ? lists the keys and q quits.\n" +
 			"Expanding an event shows its attachments: images inline in kitty, Ghostty and iTerm2 3.7 or\n" +
 			"later, outside a multiplexer such as tmux and with color on, and elsewhere a placeholder\n" +
@@ -38,9 +38,13 @@ func newTimelineViewCommand(ctx context.Context, app clikit.App) *cobra.Command 
 			"--contains keep the events 'coroner event list' keeps with the same flags; --json prints the\n" +
 			"timeline object alone.\n\n" +
 			"Repeat -t to view several timelines as one chronology: their events merge by occurred at, then\n" +
-			"timeline id, then seq. The viewer names each event's timeline in a column tinted with that\n" +
-			"timeline's color, and plain text prints each timeline's summary and starts each event's row\n" +
-			"with its timeline's name. --json prints one timeline object, so it takes one timeline.",
+			"timeline id, then seq. --overlay <name> views the timelines an overlay saved with 'coroner\n" +
+			"overlay create' holds, in place of -t, and takes neither -t nor a name beside it. The viewer\n" +
+			"names each event's timeline by its short name, the name without the longest prefix ending at\n" +
+			"a '-' that it shares with another timeline in the view, in a column tinted with that\n" +
+			"timeline's color, while plain text prints each timeline's summary and starts each event's\n" +
+			"row with its timeline's full name. --json prints one timeline object, so it takes one\n" +
+			"timeline.",
 		Args:              cobra.MaximumNArgs(1),
 		ValidArgsFunction: clikit.CompleteTimelineArg(ctx, app),
 		Annotations: map[string]string{
@@ -49,6 +53,7 @@ func newTimelineViewCommand(ctx context.Context, app clikit.App) *cobra.Command 
 		Example: "  $ coroner timeline view mongo-outage-2026-09-11\n" +
 			"  $ coroner timeline view --tag election --source mongod\n" +
 			"  $ coroner timeline view -t mongo-failover -t checkout-latency\n" +
+			"  $ coroner timeline view --overlay checkout-incident\n" +
 			"  $ coroner timeline view --json",
 		RunE: func(cmd *cobra.Command, _ []string) error {
 			return viewTimelines(ctx, cmd, app)
@@ -57,6 +62,7 @@ func newTimelineViewCommand(ctx context.Context, app clikit.App) *cobra.Command 
 
 	clikit.AddTimelineFlag(cmd.Flags())
 	cmd.Flags().Lookup("timeline").Usage = "Timeline `name|id` to view; repeat to view several as one chronology"
+	clikit.AddOverlayFlag(cmd.Flags())
 	clikit.AddEventMatchFlags(cmd.Flags())
 
 	return cmd

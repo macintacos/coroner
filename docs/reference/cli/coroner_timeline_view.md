@@ -8,8 +8,8 @@ Show a timeline and its events
 
 ### Synopsis
 
-Show a timeline and its events in the order they happened. Without a name, id or -t,
-show the timeline CORONER_TIMELINE or 'coroner timeline use' selects.
+Show a timeline and its events in the order they happened. Without a name, id, -t or
+--overlay, show the timeline CORONER_TIMELINE or 'coroner timeline use' selects.
 
 On a terminal it opens an interactive viewer, where ? lists the keys and q quits.
 Expanding an event shows its attachments: images inline in kitty, Ghostty and iTerm2 3.7 or
@@ -21,9 +21,13 @@ a summary, then the events, each with the gap since the event before it. --sourc
 timeline object alone.
 
 Repeat -t to view several timelines as one chronology: their events merge by occurred at, then
-timeline id, then seq. The viewer names each event's timeline in a column tinted with that
-timeline's color, and plain text prints each timeline's summary and starts each event's row
-with its timeline's name. --json prints one timeline object, so it takes one timeline.
+timeline id, then seq. --overlay <name> views the timelines an overlay saved with 'coroner
+overlay create' holds, in place of -t, and takes neither -t nor a name beside it. The viewer
+names each event's timeline by its short name, the name without the longest prefix ending at
+a '-' that it shares with another timeline in the view, in a column tinted with that
+timeline's color, while plain text prints each timeline's summary and starts each event's
+row with its timeline's full name. --json prints one timeline object, so it takes one
+timeline.
 
 ```
 coroner timeline view [<name|id>] [flags]
@@ -35,6 +39,7 @@ coroner timeline view [<name|id>] [flags]
   $ coroner timeline view mongo-outage-2026-09-11
   $ coroner timeline view --tag election --source mongod
   $ coroner timeline view -t mongo-failover -t checkout-latency
+  $ coroner timeline view --overlay checkout-incident
   $ coroner timeline view --json
 ```
 
@@ -42,6 +47,7 @@ coroner timeline view [<name|id>] [flags]
 
 ```
       --contains text      Keep events whose text contains this text, ignoring case
+      --overlay name       Read the timelines of the overlay called name, instead of -t
       --source source      Keep events from this source; repeat to match any of several
       --tag tag            Keep events with this tag; repeat to require all of them
   -t, --timeline name|id   Timeline name|id to view; repeat to view several as one chronology

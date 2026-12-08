@@ -22,8 +22,9 @@ func NewCommand(ctx context.Context, app clikit.App) *cobra.Command {
 		Short:   "Save sets of timelines to read together",
 		GroupID: clikit.CoreCommands,
 		Long: "An overlay is several timelines read together as one chronology. Save one under a name with\n" +
-			"'coroner overlay create', then pass --overlay <name> to event list and timeline export instead\n" +
-			"of repeating -t. An overlay is kept in this database only: exports never carry it.",
+			"'coroner overlay create', then pass --overlay <name> to event list, timeline export and\n" +
+			"timeline view instead of repeating -t. An overlay is kept in this database only: exports\n" +
+			"never carry it.",
 		Example: "  $ coroner overlay create checkout-incident -t mongo-failover -t checkout-latency\n" +
 			"  $ coroner event list --overlay checkout-incident",
 		RunE: clikit.RunNoun,
@@ -41,8 +42,8 @@ func newOverlayCreateCommand(ctx context.Context, app clikit.App) *cobra.Command
 		Short: "Save a set of timelines under a name",
 		Long: "Save the timelines -t names, in the order given, as an overlay called <name>: at most 64\n" +
 			"lowercase letters, digits, '.', '_' or '-', starting with a letter or digit. --overlay <name>\n" +
-			"then selects those timelines on event list and timeline export. Deleting a timeline removes it\n" +
-			"from its overlays. --dry-run shows the overlay and saves nothing.",
+			"then selects those timelines on event list, timeline export and timeline view. Deleting a\n" +
+			"timeline removes it from its overlays. --dry-run shows the overlay and saves nothing.",
 		Args:        cobra.ExactArgs(1),
 		Annotations: map[string]string{clikit.FormatsAnnotation: "text,json", clikit.TimelinesAnnotation: "several"},
 		Example: "  $ coroner overlay create checkout-incident -t mongo-failover -t checkout-latency\n" +
