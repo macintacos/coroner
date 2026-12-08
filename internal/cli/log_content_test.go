@@ -334,7 +334,7 @@ func readCommands() []readCommand {
 			[]string{"timeline", "export", "-t", "inc", "--format", "jsonl"},
 			map[string]any{"timelines": 1.0, "events": 2.0, "annotations": 1.0, "attachments": 1.0, "links": 1.0, "sources": 1.0},
 		},
-		{[]string{"timeline", "view", "-t", "inc"}, map[string]any{"timelines": 1.0, "events": 2.0, "annotations": 1.0, "attachments": 1.0}},
+		{[]string{"timeline", "view", "-t", "inc"}, map[string]any{"timelines": 1.0, "events": 2.0, "annotations": 1.0, "attachments": 1.0, "links": 1.0}},
 	}
 }
 
