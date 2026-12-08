@@ -50,5 +50,6 @@
    in `View()` or on a cursor move.
 9. **A link reads through `linkLabel`:** `Snapshot.Links` holds each link once with both
    its ends, read in `Load`'s transaction, and `linkLabel` in `internal/viewer/links.go`
-   is the only place a link's relation and target become text. The detail, the status line
-   and any row mark name a link through it.
+   is the only place a link's relation and its target's short name become text. The detail
+   and the status line name a link through it, except the status line for a target whose
+   timeline is not open, which names it in full, as `-t` takes it.

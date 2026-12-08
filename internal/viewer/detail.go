@@ -39,8 +39,8 @@ func (c *detailCache) of(id string, build func() []string) []string {
 	return slices.Clip(lines)
 }
 
-// detailLines are expanded e under its row: its text wrapped, its meta line, its tags, its links, each annotation
-// with its attachments, then e's own attachments.
+// detailLines are expanded e under its row: its text wrapped, its meta line, its tags, its links,
+// each annotation with its attachments, then e's own attachments.
 func (m Model) detailLines(e timeline.Event) []string {
 	lines := m.details.of(e.ID, func() []string { return m.eventBlock(e) })
 	for _, a := range m.annotations[e.ID] {
@@ -51,7 +51,8 @@ func (m Model) detailLines(e timeline.Event) []string {
 	return append(lines, m.attachmentLines(m.attachments[e.ID], expandedIndent)...)
 }
 
-// eventBlock is e's text wrapped, its meta line, its tags and its links, each after the detail's indent.
+// eventBlock is e's text wrapped, its meta line, its tags and its links, each after the detail's
+// indent.
 func (m Model) eventBlock(e timeline.Event) []string {
 	lines := m.wrapped(expandedIndent, printable(e.Text), lipgloss.NewStyle())
 	lines = append(lines, m.packed(expandedIndent, m.metaItems(e), " · ")...)

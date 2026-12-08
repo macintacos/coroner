@@ -103,8 +103,9 @@ type Model struct {
 	shortNames []string
 	// annotations holds the snapshot's annotations by event id.
 	annotations map[string][]timeline.Annotation
-	// links holds the snapshot's links by the id of each event they join, oldest first.
-	links map[string][]timeline.LinkEnds
+	// links holds the snapshot's links by the id of each event they join, oldest first, each read
+	// from that event's end.
+	links map[string][]linkView
 	// attachments holds the snapshot's attachments by the id of their event or annotation.
 	attachments map[string][]timeline.Attachment
 	// expanded holds the ids of the events whose detail shows.
@@ -530,10 +531,10 @@ func (m Model) show(snapshot Snapshot, match Match) Model {
 			m.annotations[*a.EventID] = append(m.annotations[*a.EventID], a)
 		}
 	}
-	m.links = map[string][]timeline.LinkEnds{}
+	m.links = map[string][]linkView{}
 	for _, l := range snapshot.Links {
-		m.links[l.Link.FromEventID] = append(m.links[l.Link.FromEventID], l)
-		m.links[l.Link.ToEventID] = append(m.links[l.Link.ToEventID], l)
+		m.links[l.Link.FromEventID] = append(m.links[l.Link.FromEventID], linkView{kind: l.Link.Kind, outgoing: true, far: l.To})
+		m.links[l.Link.ToEventID] = append(m.links[l.Link.ToEventID], linkView{kind: l.Link.Kind, far: l.From})
 	}
 	m.attachments = map[string][]timeline.Attachment{}
 	for _, a := range snapshot.Attachments {

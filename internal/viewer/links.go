@@ -13,65 +13,59 @@ import (
 // relationWidth is the cells the widest relation, ⇠ copied from, takes.
 const relationWidth = 13
 
-// linkView is a link as the event at one of its ends reads it: how it relates to the other end, far.
+// linkView is a link as the event at one of its ends reads it: outgoing from that end or not, and
+// the other end, far.
 type linkView struct {
-	relation string
+	kind     timeline.LinkKind
+	outgoing bool
 	far      timeline.LinkEnd
-}
-
-// linksOf are the links of the event with id, oldest first, each read from that event's end.
-func (m Model) linksOf(id string) []linkView {
-	var views []linkView
-	for _, l := range m.links[id] {
-		outgoing := l.Link.FromEventID == id
-		far := l.From
-		if outgoing {
-			far = l.To
-		}
-		views = append(views, linkView{relation: relation(l.Link.Kind, outgoing), far: far})
-	}
-
-	return views
 }
 
 // relation is how a link of kind reads from its from end when outgoing, otherwise from its to end.
 func relation(kind timeline.LinkKind, outgoing bool) string {
-	switch {
-	case kind == timeline.LinkSameAs:
+	switch kind {
+	case timeline.LinkSameAs:
 		return "≡ same as"
-	case kind == timeline.LinkLedTo && outgoing:
-		return "⇢ led to"
-	case kind == timeline.LinkLedTo:
+	case timeline.LinkLedTo:
+		if outgoing {
+			return "⇢ led to"
+		}
 		return "⇠ led from"
-	case outgoing:
-		return "⇠ copied from"
+	case timeline.LinkCopiedFrom:
+		if outgoing {
+			return "⇠ copied from"
+		}
+		return "⇢ copied to"
 	}
 
-	return "⇢ copied to"
+	return string(kind)
 }
 
-// linkLabel is v's relation and its target, the far timeline's short name and #seq. The detail, the
-// status line and the row marks of folded copies all name a link through it.
+// linkLabel is v's relation and its target, the far timeline's short name and #seq. The detail and
+// the hidden-by-filter status line name a link through it.
 func (m Model) linkLabel(v linkView) (string, string) {
-	name := v.far.TimelineName
-	if i, ok := m.timelineIndex[v.far.TimelineID]; ok {
-		name = m.shortNames[i]
-	} else {
-		open := make([]string, 0, len(m.snapshot.Timelines)+1)
-		for _, t := range m.snapshot.Timelines {
-			open = append(open, t.Name)
-		}
-		short := shortNames(append(open, name))
-		name = short[len(short)-1]
+	return relation(v.kind, v.outgoing), m.farName(v.far) + seqRef(v.far.Seq)
+}
+
+// farName is far's timeline's short name, among the open timelines when it is not one of them.
+func (m Model) farName(far timeline.LinkEnd) string {
+	if i, ok := m.timelineIndex[far.TimelineID]; ok {
+		return m.shortNames[i]
 	}
 
-	return v.relation, name + "#" + strconv.FormatInt(v.far.Seq, 10)
+	open := make([]string, 0, len(m.snapshot.Timelines)+1)
+	for _, t := range m.snapshot.Timelines {
+		open = append(open, t.Name)
+	}
+	short := shortNames(append(open, far.TimelineName))
+
+	return short[len(short)-1]
 }
 
 // linkLines are e's links, one line each: numbered when e has several, then the relation, the
 // target and the far event's text, cut to the window.
 func (m Model) linkLines(e timeline.Event) []string {
-	views := m.linksOf(e.ID)
+	views := m.links[e.ID]
 	numberWidth := len(strconv.Itoa(len(views)))
 	lines := make([]string, 0, len(views))
 	for i, v := range views {
@@ -93,7 +87,8 @@ func (m Model) followCursor() (tea.Model, tea.Cmd) {
 		return m, nil
 	}
 
-	views := m.linksOf(m.snapshot.Events[m.cursor].ID)
+	id := m.snapshot.Events[m.cursor].ID
+	views := m.links[id]
 	switch len(views) {
 	case 0:
 		return m.say(statusMessage{text: "No links on this event."}), nil
@@ -101,8 +96,11 @@ func (m Model) followCursor() (tea.Model, tea.Cmd) {
 		return m.follow(views[0])
 	}
 
-	m.expanded[m.snapshot.Events[m.cursor].ID] = true
-	return m.render().openPrompt(linkPrompt, "")
+	m.expanded[id] = true
+	m, read := m.render().readImages()
+	next, focus := m.openPrompt(linkPrompt, "")
+
+	return next, tea.Batch(read, focus)
 }
 
 // followNumber follows the cursor event's link numbered value in its detail.
@@ -111,7 +109,7 @@ func (m Model) followNumber(value string) (tea.Model, tea.Cmd) {
 		return m, nil
 	}
 
-	views := m.linksOf(m.snapshot.Events[m.cursor].ID)
+	views := m.links[m.snapshot.Events[m.cursor].ID]
 	n, err := strconv.Atoi(value)
 	if err != nil || n < 1 || n > len(views) {
 		return m.say(statusMessage{text: "Type a link's number, 1 to " + strconv.Itoa(len(views)) + ".", failed: true}), nil
@@ -124,7 +122,7 @@ func (m Model) followNumber(value string) (tea.Model, tea.Cmd) {
 // why it cannot.
 func (m Model) follow(v linkView) (Model, tea.Cmd) {
 	if _, ok := m.timelineIndex[v.far.TimelineID]; !ok {
-		target := v.far.TimelineName + "#" + strconv.FormatInt(v.far.Seq, 10)
+		target := v.far.TimelineName + seqRef(v.far.Seq)
 		return m.say(statusMessage{text: target + " isn't open here. To see it too, run: " + m.openCommand(v.far.TimelineName)}), nil
 	}
 
@@ -136,7 +134,7 @@ func (m Model) follow(v linkView) (Model, tea.Cmd) {
 
 	m.back = append(slices.Clip(m.back), m.snapshot.Events[m.cursor].ID)
 	m.expanded[v.far.EventID] = true
-	return m.render().moveTo(i).readImages()
+	return m.render().landOn(i).readImages()
 }
 
 // goBack returns the cursor to the event l last left.
@@ -152,9 +150,17 @@ func (m Model) goBack() Model {
 		return m.say(statusMessage{text: "The event l left isn't shown now."})
 	}
 
-	// From below, scroll would keep an event taller than the list at its bottom, hiding its row.
+	return m.landOn(i)
+}
+
+// landOn moves the cursor to event i, its row on screen: from below, scroll would keep an event
+// taller than the list at its bottom, hiding its row.
+func (m Model) landOn(i int) Model {
 	m = m.moveTo(i)
-	m.body.SetYOffset(m.blocks[i].top)
+	if top := m.blocks[m.cursor].top; m.body.YOffset() > top {
+		m.body.SetYOffset(top)
+	}
+
 	return m.scroll()
 }
 
@@ -165,13 +171,17 @@ func (m Model) eventIndex(id string) int {
 
 // openCommand is the command that opens the open timelines and the one named name.
 func (m Model) openCommand(name string) string {
-	// The timeline name grammar holds no ', so single quotes make each a whole POSIX quote.
 	var b strings.Builder
 	b.WriteString("coroner timeline view")
 	for _, t := range m.snapshot.Timelines {
-		b.WriteString(" -t '" + t.Name + "'")
+		b.WriteString(" -t " + shellQuote(t.Name))
 	}
-	b.WriteString(" -t '" + name + "'")
+	b.WriteString(" -t " + shellQuote(name))
 
 	return b.String()
+}
+
+// shellQuote is s as one single-quoted POSIX word.
+func shellQuote(s string) string {
+	return "'" + strings.ReplaceAll(s, "'", `'\''`) + "'"
 }

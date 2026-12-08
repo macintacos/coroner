@@ -289,16 +289,17 @@ var _ = Describe("timelineLoader", func() {
 	})
 
 	Describe("links", func() {
-		ids := map[string]string{}
+		var timelineIDs map[string]string
 
 		BeforeEach(func(ctx SpecContext) {
+			timelineIDs = map[string]string{}
 			for _, name := range []string{"a", "b", "c"} {
 				Expect(run(ctx, "timeline", "create", name, "--json")).To(Equal(0), errOut.String())
 				var created struct {
 					ID string `json:"id"`
 				}
 				Expect(json.Unmarshal(out.Bytes(), &created)).To(Succeed())
-				ids[name] = created.ID
+				timelineIDs[name] = created.ID
 				Expect(run(ctx, "event", "add", "event in "+name, "--at", "2026-09-11T03:14:07Z", "-t", name)).To(Equal(0), errOut.String())
 			}
 			Expect(run(ctx, "event", "link", "a#1", "b#1", "--kind", "same_as")).To(Equal(0), errOut.String())
@@ -310,17 +311,19 @@ var _ = Describe("timelineLoader", func() {
 		}
 
 		It("reads each link between two open timelines once, with both its ends", func(ctx SpecContext) {
-			snapshot, err := timelinecmd.Loader(ctx, app.OpenStoreReadOnly, db, []string{ids["a"], ids["b"]})(viewer.Match{})
+			snapshot, err := timelinecmd.Loader(ctx, app.OpenStoreReadOnly, db, []string{timelineIDs["a"], timelineIDs["b"]})(viewer.Match{})
 
 			Expect(err).NotTo(HaveOccurred())
-			Expect(snapshot.Links).To(HaveLen(2))
+			Expect(snapshot.Links).To(HaveExactElements(
+				HaveField("Link.Kind", timeline.LinkSameAs), HaveField("Link.Kind", timeline.LinkLedTo),
+			))
 			Expect(snapshot.Links).To(ContainElement(SatisfyAll(
 				HaveField("Link.Kind", timeline.LinkSameAs), HaveField("From", end("a")), HaveField("To", end("b")),
 			)))
 		})
 
 		It("reads the links into an open timeline from one that is not open", func(ctx SpecContext) {
-			snapshot, err := timelinecmd.Loader(ctx, app.OpenStoreReadOnly, db, []string{ids["a"]})(viewer.Match{})
+			snapshot, err := timelinecmd.Loader(ctx, app.OpenStoreReadOnly, db, []string{timelineIDs["a"]})(viewer.Match{})
 
 			Expect(err).NotTo(HaveOccurred())
 			Expect(snapshot.Links).To(HaveLen(2))

@@ -110,8 +110,8 @@ The conventions are in [`patterns.md`](patterns.md#detail).
   is not open, the status line names it. The viewer never loads it, and the cursor stays
   where it was.
 - **Command:** the status line's `coroner timeline view` command single-quotes every
-  timeline name. Chosen over quoting only names that need it, which leaves every name
-  bare, since a timeline name never needs quoting.
+  timeline name, escaping any `'` in one. Chosen over quoting only names that need it, so
+  a pasted line stays safe whatever a name holds.
 
 ## 2026-12-08: gap tiers
 

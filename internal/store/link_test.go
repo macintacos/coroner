@@ -2,8 +2,6 @@ package store_test
 
 import (
 	"fmt"
-	"strconv"
-	"strings"
 	"time"
 
 	. "github.com/onsi/ginkgo/v2"
@@ -71,33 +69,36 @@ var _ = Describe("Links", func() {
 
 	It("lists the links from and to a timeline's events, each with both its ends, oldest first", func(ctx SpecContext) {
 		s = openStore(ctx)
+		type ref struct {
+			name string
+			seq  int64
+		}
 		ts := map[string]timeline.Timeline{}
-		events := map[string]timeline.Event{}
+		events := map[ref]timeline.Event{}
 		for i, name := range []string{"a", "b", "c"} {
 			t := timeline.Timeline{ID: uuid(30 + i), Name: name, Refs: []string{}, CreatedAt: created, UpdatedAt: created}
 			Expect(s.CreateTimeline(ctx, t)).To(Succeed())
 			ts[name] = t
-			for seq := 1; seq <= 2; seq++ {
-				e := newEvent(40+i*2+seq, t, fmt.Sprintf("%s#%d happened", name, seq))
+			for seq := range int64(2) {
+				r := ref{name, seq + 1}
+				e := newEvent(40+i*2+int(r.seq), t, fmt.Sprintf("%s#%d happened", name, r.seq))
 				Expect(s.AddEvent(ctx, e, "")).Error().NotTo(HaveOccurred())
-				events[fmt.Sprintf("%s#%d", name, seq)] = e
+				events[r] = e
 			}
 		}
-		end := func(ref string) timeline.LinkEnd {
-			e := events[ref]
-			name, seq, _ := strings.Cut(ref, "#")
-			n, _ := strconv.ParseInt(seq, 10, 64)
-			return timeline.LinkEnd{EventID: e.ID, TimelineID: ts[name].ID, TimelineName: name, Seq: n, Text: e.Text}
+		end := func(r ref) timeline.LinkEnd {
+			e := events[r]
+			return timeline.LinkEnd{EventID: e.ID, TimelineID: ts[r.name].ID, TimelineName: r.name, Seq: r.seq, Text: e.Text}
 		}
 		var want []timeline.LinkEnds
 		for i, l := range []struct {
-			from, to string
+			from, to ref
 			kind     timeline.LinkKind
 		}{
-			{"a#1", "b#1", timeline.LinkLedTo},
-			{"c#1", "a#2", timeline.LinkSameAs},
-			{"a#1", "a#2", timeline.LinkLedTo},
-			{"b#1", "b#2", timeline.LinkCopiedFrom},
+			{ref{"a", 1}, ref{"b", 1}, timeline.LinkLedTo},
+			{ref{"c", 1}, ref{"a", 2}, timeline.LinkSameAs},
+			{ref{"a", 1}, ref{"a", 2}, timeline.LinkLedTo},
+			{ref{"b", 1}, ref{"b", 2}, timeline.LinkCopiedFrom},
 		} {
 			link := newLink(50+i, events[l.from], events[l.to], l.kind)
 			Expect(s.AddLink(ctx, link)).To(Succeed())

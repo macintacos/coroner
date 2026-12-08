@@ -116,10 +116,7 @@ var _ = Describe("links between events", func() {
 	)
 
 	It("numbers the links of an event with several", func() {
-		m, _ := press(open(demoOverlay("inc-7314-checkout"), viewer.Match{}, l), "@")
-		m, _ = press(typeText(m, "Nov 19 19:03"), "enter")
-		Expect(cursorLine(m)).To(ContainSubstring("#40"))
-		m, _ = press(m, "enter")
+		m, _ := press(at40(open(demoOverlay("inc-7314-checkout"), viewer.Match{}, l)), "enter")
 
 		var numbered []string
 		for line := range strings.SplitSeq(screen(m), "\n") {
@@ -150,6 +147,13 @@ var _ = Describe("links between events", func() {
 		Expect(shown[i+1]).To(ContainSubstring("pg_stat_statements"))
 
 		m, _ = press(m, "backspace")
+		Expect(cursorLine(m)).To(And(ContainSubstring("checkout"), ContainSubstring("#22")))
+	})
+
+	It("follows a link up to an event taller than the list, landing on its row", func() {
+		m, _ := press(expand22(open(demoOverlay("inc-7314-checkout", "inc-7314-ledger-db"), viewer.Match{}, l)), "l")
+		m, _ = press(m, "l")
+
 		Expect(cursorLine(m)).To(And(ContainSubstring("checkout"), ContainSubstring("#22")))
 	})
 
@@ -208,6 +212,14 @@ var _ = Describe("links between events", func() {
 
 		m, _ = press(m, "backspace")
 		Expect(cursorLine(m)).To(Equal(cursor))
+	})
+
+	It("quotes a timeline name holding ' as one POSIX word in the command that opens it", func() {
+		s := linked(timeline.LinkLedTo)
+		s.Links[0].To.TimelineID, s.Links[0].To.TimelineName = "elsewhere", "it's"
+		m, _ := press(open(s, viewer.Match{}, l), "l")
+
+		Expect(strings.Join(strings.Fields(screen(m)), " ")).To(ContainSubstring(`-t 'it'\''s'`))
 	})
 
 	It("says when the filter hides the target", func() {

@@ -254,8 +254,6 @@ these:
 | `f` | list | filter by text, which `/` does today | [EXC-2551](https://linear.app/macintacos/issue/EXC-2551/search-events-and-annotations-with-nn) |
 | `x` | list | clear every filter | [EXC-2552](https://linear.app/macintacos/issue/EXC-2552/make-filters-visible-and-easy-to-clear) |
 | tab | prompt | accept the suggestion or did-you-mean | [EXC-2552](https://linear.app/macintacos/issue/EXC-2552/make-filters-visible-and-easy-to-clear) |
-| `l` | list | follow the cursor event's link; a choice when several | landed in [EXC-2549](https://linear.app/macintacos/issue/EXC-2549/show-and-follow-links-between-events) |
-| backspace | list | back to where `l` left | landed in [EXC-2549](https://linear.app/macintacos/issue/EXC-2549/show-and-follow-links-between-events) |
 | `i` | list | the timeline overview | [EXC-2556](https://linear.app/macintacos/issue/EXC-2556/show-a-timelines-overview-and-refs) |
 | `o` | list | open the cursor event's attachment | [EXC-2557](https://linear.app/macintacos/issue/EXC-2557/open-attachments-from-the-viewer) |
 | `v`, space | picker | view; mark several to view together | [EXC-2558](https://linear.app/macintacos/issue/EXC-2558/view-timelines-from-the-picker) |

@@ -139,8 +139,7 @@ func (q *Queries) ListEventLinks(ctx context.Context, eventID string) ([]EventLi
 }
 
 const listTimelineLinkEnds = `-- name: ListTimelineLinkEnds :many
-SELECT event_link.id, event_link.from_event_id, event_link.to_event_id, event_link.kind,
-  event_link.created_at, event_link.author,
+SELECT event_link.id, event_link.from_event_id, event_link.to_event_id, event_link.kind, event_link.created_at, event_link.author,
   from_event.timeline_id AS from_timeline_id, from_timeline.name AS from_timeline_name,
   from_event.seq AS from_seq, from_event.text AS from_text,
   to_event.timeline_id AS to_timeline_id, to_timeline.name AS to_timeline_name,
@@ -150,17 +149,13 @@ JOIN event AS from_event ON from_event.id = event_link.from_event_id
 JOIN timeline AS from_timeline ON from_timeline.id = from_event.timeline_id
 JOIN event AS to_event ON to_event.id = event_link.to_event_id
 JOIN timeline AS to_timeline ON to_timeline.id = to_event.timeline_id
-WHERE from_event.timeline_id = ?1 OR to_event.timeline_id = ?1
+WHERE event_link.from_event_id IN (SELECT event.id FROM event WHERE event.timeline_id = ?1)
+  OR event_link.to_event_id IN (SELECT event.id FROM event WHERE event.timeline_id = ?1)
 ORDER BY event_link.created_at, event_link.id
 `
 
 type ListTimelineLinkEndsRow struct {
-	ID               string
-	FromEventID      string
-	ToEventID        string
-	Kind             string
-	CreatedAt        string
-	Author           *string
+	EventLink        EventLink
 	FromTimelineID   string
 	FromTimelineName string
 	FromSeq          int64
@@ -181,12 +176,12 @@ func (q *Queries) ListTimelineLinkEnds(ctx context.Context, timelineID string) (
 	for rows.Next() {
 		var i ListTimelineLinkEndsRow
 		if err := rows.Scan(
-			&i.ID,
-			&i.FromEventID,
-			&i.ToEventID,
-			&i.Kind,
-			&i.CreatedAt,
-			&i.Author,
+			&i.EventLink.ID,
+			&i.EventLink.FromEventID,
+			&i.EventLink.ToEventID,
+			&i.EventLink.Kind,
+			&i.EventLink.CreatedAt,
+			&i.EventLink.Author,
 			&i.FromTimelineID,
 			&i.FromTimelineName,
 			&i.FromSeq,

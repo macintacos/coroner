@@ -147,13 +147,11 @@ func linkFromRow(row sqlcgen.EventLink) (timeline.Link, error) {
 }
 
 func linkEndsFromRow(row sqlcgen.ListTimelineLinkEndsRow) (timeline.LinkEnds, error) {
-	l, err := linkFromRow(sqlcgen.EventLink{
-		ID: row.ID, FromEventID: row.FromEventID, ToEventID: row.ToEventID, Kind: row.Kind, CreatedAt: row.CreatedAt, Author: row.Author,
-	})
+	l, err := linkFromRow(row.EventLink)
 
 	return timeline.LinkEnds{
 		Link: l,
-		From: timeline.LinkEnd{EventID: row.FromEventID, TimelineID: row.FromTimelineID, TimelineName: row.FromTimelineName, Seq: row.FromSeq, Text: row.FromText},
-		To:   timeline.LinkEnd{EventID: row.ToEventID, TimelineID: row.ToTimelineID, TimelineName: row.ToTimelineName, Seq: row.ToSeq, Text: row.ToText},
+		From: timeline.LinkEnd{EventID: row.EventLink.FromEventID, TimelineID: row.FromTimelineID, TimelineName: row.FromTimelineName, Seq: row.FromSeq, Text: row.FromText},
+		To:   timeline.LinkEnd{EventID: row.EventLink.ToEventID, TimelineID: row.ToTimelineID, TimelineName: row.ToTimelineName, Seq: row.ToSeq, Text: row.ToText},
 	}, err
 }
