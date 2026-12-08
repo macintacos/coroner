@@ -510,8 +510,8 @@ func (m Model) show(snapshot Snapshot, match Match) Model {
 	return m.render()
 }
 
-// render keeps the cursor on an event and rebuilds the event list's lines, and the strip, when the
-// snapshot or the width changed since it was built.
+// render keeps the cursor on an event, rebuilds the event list's columns and lines, and rebuilds
+// the strip only when the snapshot or the width changed since it was built.
 func (m Model) render() Model {
 	m.cursor = max(min(m.cursor, len(m.snapshot.Events)-1), 0)
 	m.widths = m.measure(m.snapshot.measured())

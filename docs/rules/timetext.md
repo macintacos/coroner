@@ -11,9 +11,10 @@
    approximate, the zone label of a set of times (`DayZone`, `WallZone`) and the export
    stamp. Surfaces keep only layout: bold, code spans, `–` or `to`, `~` or
    `approximately`, `Jan 02` or `2006-01-02`, padding and widths. Never add a time rule to
-   a surface. The one exception is the viewer's row, which fits a time into 9 cells: it
-   cuts the clock to the second, reads a day as `all day` and shows an interval's length
-   as `↦1h36m`, as its gap rows show a silence's. The rest waits for the event's detail
+   a surface. The one exception is the viewer: its row fits a time into 9 cells, cutting
+   the clock to the second and showing an interval's length as `↦1h36m`, as its gap rows
+   show a silence's, and its row and the strip's cursor label read a day as `all day`. The
+   rest waits for the event's detail
    ([EXC-2548](https://linear.app/macintacos/issue/EXC-2548)).
 3. **Its table spec is the behaviour contract for people-facing time text:** a row in
    [`timetext_test.go`](../../internal/timetext/timetext_test.go) that changes is a change

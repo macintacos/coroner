@@ -313,6 +313,7 @@ var _ = Describe("The time strip", func() {
 		all := marks(m)
 
 		matches := demo()
+		matches.Unfiltered = demo().Events
 		matches.Events = slices.DeleteFunc(matches.Events, func(e timeline.Event) bool { return !strings.Contains(e.Text, "checkout") })
 		Expect(len(matches.Events)).To(BeNumerically(">=", 2))
 		l.next = matches
