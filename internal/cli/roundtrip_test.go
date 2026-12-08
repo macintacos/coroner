@@ -37,7 +37,10 @@ import (
 
 // This file belongs to the contract suite: weakening what it requires is a contract change.
 
-const exportFixtures = "../../testdata/export"
+const (
+	exportFixtures = "../../testdata/export"
+	demoDataset    = "../../testdata/demo/inc-7314/inc-7314.jsonl"
+)
 
 // Plain test, not a Ginkgo spec: rapid keys its repro hint and fail files on the test name.
 func TestExportImportRoundTrip(t *testing.T) {
@@ -290,6 +293,25 @@ var _ = Describe("Frozen export fixtures", func() {
 		},
 		entries,
 	)
+})
+
+var _ = Describe("The INC-7314 demo dataset", func() {
+	It("imports into an empty database with every record and attachment", func(ctx SpecContext) {
+		dir := GinkgoT().TempDir()
+		out, err := coroner{home: dir}.run(ctx, "--db", filepath.Join(dir, "coroner.db"), "import", demoDataset, "--json")
+		Expect(err).NotTo(HaveOccurred())
+
+		var result importResult
+		Expect(json.Unmarshal([]byte(out), &result)).To(Succeed())
+		Expect(result).To(Equal(importResult{
+			Timelines:   importCounts{Inserted: 8},
+			Sources:     importCounts{Inserted: 31},
+			Events:      importCounts{Inserted: 119},
+			Annotations: importCounts{Inserted: 62},
+			Attachments: importCounts{Inserted: 19},
+			Links:       importCounts{Inserted: 24},
+		}))
+	})
 })
 
 // checkRoundTrip writes m into dir/a.db and round-trips it, returning its first export.

@@ -18,15 +18,18 @@ unset CORONER_TIMELINE
 
 # Loaded beside its final place and moved in whole, so an interrupted load is retried.
 if [[ ! -d $demo ]]; then
-	mkdir -p "$MISE_PROJECT_ROOT/.cache"
+	mkdir -p -- "$MISE_PROJECT_ROOT/.cache"
 	tmp=$(mktemp -d "$demo.XXXXXX")
-	trap 'rm -rf "$tmp"' EXIT
+	trap 'rm -rf -- "$tmp"' EXIT
 	export CORONER_DB=$tmp/coroner.db
 	"$coroner" import -q "$data/inc-7314.jsonl"
+	# The export carries neither overlays nor the current timeline; overlay create -q still prints its id.
 	"$coroner" overlay create inc-7314 -q -t inc-7314-checkout -t inc-7314-ledger-db -t ledger-v4.12-rollout -t inc-7314-customer-impact >/dev/null
 	"$coroner" overlay create inc-7314-all -q -t inc-7314-checkout -t inc-7314-ledger-db -t ledger-v4.12-rollout -t inc-7314-edge-tls -t inc-7314-customer-impact >/dev/null
 	"$coroner" timeline use inc-7314-checkout -q
-	mv "$tmp" "$demo"
+	mv -- "$tmp" "$demo"
+	# When a concurrent first run moved its load in first, mv nested ours inside it.
+	rm -rf -- "${demo:?}/${tmp##*/}"
 fi
 
 export CORONER_DB=$demo/coroner.db
