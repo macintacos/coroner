@@ -62,11 +62,11 @@ func fixture() viewer.Snapshot {
 		},
 		Annotations: []timeline.Annotation{
 			{
-				EventID: &stepdown, Kind: timeline.AnnotationEvidence, Body: "replSetStepDown called\nterm 12 -> 13",
+				ID: "a1", EventID: &stepdown, Kind: timeline.AnnotationEvidence, Body: "replSetStepDown called\nterm 12 -> 13",
 				Source: new("mongod"), Author: new("julian"),
 			},
-			{EventID: &stepdown, Kind: timeline.AnnotationComment, Body: "The heartbeat timeout looks too tight", Author: new("julian")},
-			{Kind: timeline.AnnotationComment, Body: "On the whole timeline, so never under an event"},
+			{ID: "a2", EventID: &stepdown, Kind: timeline.AnnotationComment, Body: "The heartbeat timeout looks too tight", Author: new("julian")},
+			{ID: "a3", Kind: timeline.AnnotationComment, Body: "On the whole timeline, so never under an event"},
 		},
 	}
 }
@@ -775,6 +775,29 @@ var _ = Describe("the viewer", func() {
 			matchGolden("detail", screen(opened(detailed(), 80, 20)))
 		})
 
+		It("wraps an expanded event once per width, not on every render", func() {
+			id := detailed().Events[0].ID
+			lines := func(m tea.Model) []string {
+				vm, ok := m.(viewer.Model)
+				Expect(ok).To(BeTrue())
+				return viewer.DetailLines(vm, id)
+			}
+			m := opened(detailed(), 80, 20)
+			before := lines(m)
+			Expect(before).NotTo(BeEmpty())
+
+			m, _ = m.Update(tea.WindowSizeMsg{Width: 80, Height: 20})
+			m, _ = press(m, "b", "b")
+			after := lines(m)
+			Expect(&after[0]).To(BeIdenticalTo(&before[0]))
+
+			narrow := lines(resized(m, 60))
+			Expect(narrow).NotTo(Equal(before))
+			for _, line := range narrow {
+				Expect(lipgloss.Width(line)).To(BeNumerically("<=", 60))
+			}
+		})
+
 		It("wraps the detail to a 60-column screen", func() {
 			matchGolden("detail-60", screen(opened(detailed(), 60, 20)))
 		})
@@ -786,10 +809,13 @@ var _ = Describe("the viewer", func() {
 			e.OccurredAt = e.OccurredAt.Truncate(time.Second)
 			evidence, comment := s.Annotations[0], s.Annotations[1]
 			by := func(a timeline.Annotation, author string) timeline.Annotation {
+				a.ID += author
 				a.Author = new(author)
 				return a
 			}
-			s.Annotations = []timeline.Annotation{evidence, evidence, by(comment, "deshawn"), comment, by(comment, "priya")}
+			copied := evidence
+			copied.ID += "2"
+			s.Annotations = []timeline.Annotation{evidence, copied, by(comment, "deshawn"), comment, by(comment, "priya")}
 			shown := screen(opened(s, 80, 60))
 
 			Expect(strings.Join(strings.Fields(shown), " ")).To(ContainSubstring(detailedText))

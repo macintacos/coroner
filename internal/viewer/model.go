@@ -110,7 +110,10 @@ type Model struct {
 	widths  widths
 	columns columns
 	// strip is the time strip for the snapshot at the window's width, rebuilt only when either changes.
-	strip         *strip
+	strip *strip
+	// details holds the expanded events' wrapped lines at the window's width, rebuilt when the
+	// snapshot or the width changes.
+	details       *detailCache
 	stripHidden   bool
 	cursor        int
 	prompt        prompt
@@ -512,6 +515,7 @@ func (m Model) show(snapshot Snapshot, match Match) Model {
 	}
 
 	m.strip = nil
+	m.details = nil
 	return m.render()
 }
 
@@ -522,6 +526,9 @@ func (m Model) render() Model {
 	m.widths = m.measure(m.snapshot.measured())
 	m.widths.timeline = timelineWidth(m.shortNames, m.width)
 	m.columns = m.widths.fit(m.width)
+	if m.details == nil || m.details.width != m.width {
+		m.details = newDetailCache(m.width)
+	}
 	m.lines, m.blocks = m.bodyLines()
 	if m.strip == nil || m.strip.width != m.width {
 		m.strip = newStrip(m.snapshot.Events, m.opts.Location, m.width, m.styles.gap.UnsetBold())

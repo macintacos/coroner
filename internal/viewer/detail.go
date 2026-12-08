@@ -16,15 +16,40 @@ import (
 // expandedIndent is where an expanded event's detail starts.
 const expandedIndent = indent + "  "
 
+// detailCache holds the wrapped lines of expanded events and of their annotations at one window
+// width, by event or annotation id.
+type detailCache struct {
+	width int
+	lines map[string][]string
+}
+
+func newDetailCache(width int) *detailCache {
+	return &detailCache{width: width, lines: map[string][]string{}}
+}
+
+// of returns id's lines, building them with build the first time they are asked for.
+func (c *detailCache) of(id string, build func() []string) []string {
+	lines, ok := c.lines[id]
+	if !ok {
+		lines = build()
+		c.lines[id] = lines
+	}
+
+	return lines
+}
+
 // detailLines are expanded e under its row: its text wrapped, its meta line, its tags, each annotation
 // with its attachments, then e's own attachments.
 func (m Model) detailLines(e timeline.Event) []string {
-	limit := m.width - lipgloss.Width(expandedIndent)
-	lines := m.wrapped(expandedIndent, printable(e.Text), lipgloss.NewStyle())
-	lines = append(lines, prefixed(expandedIndent, packed(m.metaItems(e), " · ", limit))...)
-	lines = append(lines, prefixed(expandedIndent, packed(tagItems(e.Tags), "  ", limit))...)
+	lines := slices.Clone(m.details.of(e.ID, func() []string {
+		limit := m.width - lipgloss.Width(expandedIndent)
+		lines := m.wrapped(expandedIndent, printable(e.Text), lipgloss.NewStyle())
+		lines = append(lines, prefixed(expandedIndent, packed(m.metaItems(e), " · ", limit))...)
+		return append(lines, prefixed(expandedIndent, packed(tagItems(e.Tags), "  ", limit))...)
+	}))
 	for _, a := range m.annotations[e.ID] {
-		lines = append(lines, m.annotationBlock(a)...)
+		lines = append(lines, m.details.of(a.ID, func() []string { return m.annotationBlock(a) })...)
+		lines = append(lines, m.attachmentLines(m.attachments[a.ID], m.annotationPrefix(a))...)
 	}
 
 	return append(lines, m.attachmentLines(m.attachments[e.ID], expandedIndent)...)
@@ -91,14 +116,14 @@ func tagItems(tags []string) []string {
 }
 
 // annotationBlock is a under its kind · source · author head, evidence marked ▌ and keeping its
-// lines, a comment marked │ and wrapped, then a's attachments.
+// lines, a comment marked │ and wrapped.
 func (m Model) annotationBlock(a timeline.Annotation) []string {
-	mark, kind, markStyle, textStyle := "▌", "evidence", m.styles.evidence, lipgloss.NewStyle()
+	kind, textStyle := "evidence", lipgloss.NewStyle()
 	if a.Kind == timeline.AnnotationComment {
-		mark, kind, markStyle, textStyle = "│", "comment", m.styles.comment, m.styles.comment
+		kind, textStyle = "comment", m.styles.comment
 	}
 
-	prefix := expandedIndent + markStyle.Render(mark) + " "
+	prefix := m.annotationPrefix(a)
 	lines := []string{m.fit(prefix + textStyle.Render(annotationHead(kind, a)))}
 	if a.Kind == timeline.AnnotationComment {
 		lines = append(lines, m.wrapped(prefix, printable(a.Body), textStyle)...)
@@ -108,7 +133,15 @@ func (m Model) annotationBlock(a timeline.Annotation) []string {
 		}
 	}
 
-	return append(lines, m.attachmentLines(m.attachments[a.ID], prefix)...)
+	return lines
+}
+
+// annotationPrefix starts each of a's lines: the detail's indent, then ▌ for evidence or │ for a comment.
+func (m Model) annotationPrefix(a timeline.Annotation) string {
+	if a.Kind == timeline.AnnotationComment {
+		return expandedIndent + m.styles.comment.Render("│") + " "
+	}
+	return expandedIndent + m.styles.evidence.Render("▌") + " "
 }
 
 // annotationHead is kind, then a's source and author where it has them, · between them.
