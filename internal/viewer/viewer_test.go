@@ -252,6 +252,16 @@ var _ = Describe("the viewer", func() {
 			Expect(sgrBefore(shown, "election,phase:detect")).NotTo(MatchRegexp(foreground), shown)
 		})
 
+		It("draws a prompt's cursor in reverse video of the default colours", func() {
+			m, _ := press(open(fixture(), viewer.Match{}, l), "@")
+			shown := profiled(m, colorprofile.ANSI)
+
+			cursor := regexp.MustCompile(`\x1b\[([0-9;]*)m \x1b\[0?m`).FindStringSubmatch(shown)
+			Expect(cursor).NotTo(BeNil(), shown)
+			Expect(cursor[1]).To(MatchRegexp(`(^|;)7(;|$)`), shown)
+			Expect(cursor[1]).NotTo(MatchRegexp(`(^|;)(3[0-8]|9[0-7])(;|$)`), shown)
+		})
+
 		It("marks evidence with a green ▌ and reads a comment in italic", func() {
 			m, _ := press(open(fixture(), viewer.Match{}, l), "enter")
 			shown := profiled(m, colorprofile.ANSI)

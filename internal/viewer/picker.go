@@ -242,12 +242,12 @@ func (d pickerDelegate) Render(w io.Writer, m list.Model, index int, item list.I
 	details := pad(c.events, d.widths.events) + "  " + pad(c.last, d.widths.last) + "  " + c.refs
 	fit := func(line string) string { return ansi.Truncate(line, m.Width(), "…") }
 	if index == m.Index() {
-		top, bottom := fit("› "+c.marker+"  "+name+"  "+title), fit("›    "+details)
+		top, bottom := fit("› "+c.marker+"  "+name+"  "+title), fit("›      "+details)
 		_, _ = io.WriteString(w, s.selected.Render(top)+"\n"+s.selected.Render(bottom))
 		return
 	}
 
-	top, bottom := fit(indent+c.marker+"  "+name+"  "+title), fit(indent+"   "+details)
+	top, bottom := fit(indent+c.marker+"  "+name+"  "+title), fit(indent+"     "+details)
 	_, _ = io.WriteString(w, top+"\n"+bottom)
 }
 
@@ -299,7 +299,7 @@ func filterStyles() textinput.Styles {
 	f.Focused.Suggestion = f.Focused.Placeholder
 	f.Blurred.Suggestion = f.Focused.Placeholder
 	f.Blurred.Text = lipgloss.NewStyle()
-	f.Cursor.Color = lipgloss.White
+	f.Cursor.Color = lipgloss.NoColor{}
 
 	return f
 }

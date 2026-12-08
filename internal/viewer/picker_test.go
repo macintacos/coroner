@@ -4,6 +4,7 @@ import (
 	"context"
 	"io"
 	"reflect"
+	"strings"
 	"time"
 
 	tea "charm.land/bubbletea/v2"
@@ -131,6 +132,22 @@ var _ = Describe("the timeline picker", func() {
 		} {
 			Expect(s).To(ContainSubstring(field))
 		}
+	})
+
+	It("sets each timeline's details two cells in from its name", func() {
+		lines := strings.Split(screen(openPicker("")), "\n")
+		column := func(prefix string) int {
+			for _, line := range lines {
+				if before, _, found := strings.Cut(line, prefix); found {
+					return len([]rune(before))
+				}
+			}
+			Fail("no line holds " + prefix)
+			return 0
+		}
+
+		Expect(column("5 events")).To(Equal(column("mongo-outage") + 2))
+		Expect(column("0 events")).To(Equal(column("db-2-disk-full") + 2))
 	})
 
 	It("marks the page shown with • and the others with ·", func() {

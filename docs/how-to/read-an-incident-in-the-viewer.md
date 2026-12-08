@@ -244,13 +244,13 @@ two lines: `*` on the current one, its name and its title or `-`, then its event
   3 timelines
 
      mongo-outage       Primary election storm
-     5 events  last 2026-09-12 --:-- EDT   INC-4821, https://jira.example.com/b…
+       5 events  last 2026-09-12 --:-- EDT   INC-4821, https://jira.example.com…
 
 › *  db-2-disk-full     -
-›    0 events  -                           -
+›      0 events  -                           -
 
      checkout-rollback  Checkout deploy rolled back
-     1 event   last 2026-09-11 ~00:01 EDT  INC-4830
+       1 event   last 2026-09-11 ~00:01 EDT  INC-4830
 
   ↑/k up • ↓/j down • / filter • enter use • q quit • ? more
 ```

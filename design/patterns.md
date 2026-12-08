@@ -114,6 +114,8 @@ view were picked.
   next key clears.
 - The time zone shows once, in the header.
 - The screen works down to 60×20, where the list keeps at least 12 rows.
+- The picker marks the page shown `•` and the others `·`, and sets each timeline's details
+  two cells in from its name.
 
 ### Strip
 
@@ -153,6 +155,7 @@ view were picked.
   exact time with milliseconds and own offset, where the event has them.
 - A comment wraps. Evidence keeps its lines and indentation, and a line cut at the edge
   ends in `→`, so nothing is lost silently.
+- A comment's head and text read in italic; evidence stays roman.
 
 ### Gaps
 
