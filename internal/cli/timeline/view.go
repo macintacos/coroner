@@ -151,9 +151,9 @@ func openViewer(ctx context.Context, app clikit.App, inv clikit.Invocation, z cl
 
 // Loader returns the viewer's Load for the timelines with timelineIDs in the database at
 // path. It lists the timelines of timelineIDs that match.Timelines names, in timelineIDs' order, or
-// every one when it names none. Each call checks the match as event list's flags are checked, then opens the database
-// with open, which must not create it, reads and closes it again; its errors carry their hints in
-// their text.
+// every one when it names none. Each call checks the match as event list's flags are checked,
+// then opens the database with open, which must not create it, reads and closes it again; its
+// errors carry their hints in their text.
 func Loader(ctx context.Context, open StoreOpener, path string, timelineIDs []string) func(viewer.Match) (viewer.Snapshot, error) {
 	return func(match viewer.Match) (viewer.Snapshot, error) {
 		filter := store.EventFilter{
@@ -271,9 +271,9 @@ func hinted(err error) error {
 // readSnapshot reads the events that filter keeps of the timelines filter.TimelineIDs names, or of
 // every one of timelines when it names none, merged in one order; when filter narrows them, every
 // event of timelines too, which the viewer sizes its columns by; how many events filter's sources,
-// tags and text keep in each of timelines; and every annotation, attachment, source, tag and link in them, a link to
-// another timeline included. filter.TimelineIDs, when set, is a subset of timelines' ids, in
-// their order.
+// tags and text keep in each of timelines; and every annotation, attachment, source, tag and
+// link in them, a link to another timeline included. filter.TimelineIDs, when set, is a subset
+// of timelines' ids, in their order.
 func readSnapshot(ctx context.Context, s *store.Store, timelines []timeline.Timeline, filter store.EventFilter) (viewer.Snapshot, error) {
 	opened := clikit.TimelineIDs(timelines)
 	if len(filter.TimelineIDs) == 0 {

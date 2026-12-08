@@ -11,7 +11,8 @@ import (
 )
 
 // listGaps are the silences of at least gapThreshold the event list shows, by the id of the event
-// each ends at: none under a source, tag or text filter, where a silence between matches says nothing of the timeline.
+// each ends at: none under a source, tag or text filter, where a silence between matches says
+// nothing of the timeline.
 func listGaps(events []timeline.Event, match Match) map[string]time.Duration {
 	gaps := map[string]time.Duration{}
 	if match.narrows() {
