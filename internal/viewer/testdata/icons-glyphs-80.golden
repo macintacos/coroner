@@ -1,5 +1,5 @@
 inc-7314-checkout  Checkout 5xx storm during the Ear…  times in America/New_York
-46 events · Tue Nov 17 → Tue Nov 24 · INC-7314 · PD-88412 · +2 refs · 4 timelin…
+46 events · Tue Nov 17 → Tue Nov 24 · 4 timeline annotations (i)
   ── 28m · nothing recorded ────────────────────────────────────────────────────
 ›  20:18:30 pg_stat_statements: the top quer… root  slack       2 3 1 #22
     pg_stat_statements: the top query is the tax_adjustments lookup by order_id,

@@ -111,12 +111,14 @@ view were picked.
 - Header line 1: one timeline's name, its title cut with `…` so the zone always shows, and
   `times in <zone>`; with several timelines, the overlay's name or `<n> timelines`, and
   the zone.
-- Header line 2, joined by ` · ` and cut from the right: the event count, then
-  `n copies folded` while copies fold, then each filter as
+- Header line 2, joined by ` · `: the event count, then `n copies folded` while copies
+  fold, then each filter as
   `timeline: checkout · source: a or b · tag: x and y · text: "…"`, the timeline shown
   alone first; the span, as `Tue Nov 17 → Tue Nov 24`, from the days the list files the
   first and last events under, over every event; the first two distinct refs and
-  `+n refs`; and `n timeline annotations (i)` when there are any.
+  `+n refs`; and `n timeline annotations (i)` when there are any. When it does not fit, it
+  drops the refs, then the span, whole; the count, the filters and the `(i)` hint stay,
+  and what still does not fit is cut from the right.
 - Header line 3, with several timelines: the legend, an item per timeline, as
   `1▍checkout 46`, three spaces apart; the first nine numbered, each count under the
   filter. A timeline hidden while another shows alone reads `2▯ledger-db 22`: `▯` in its

@@ -130,7 +130,7 @@ var _ = Describe("folding copies", func() {
 			m := openOverlay(demoOverlay(incAll()...), l)
 			legend := lines(m)[2]
 
-			Expect(lines(m)[1]).To(HavePrefix("98 events · 12 copies folded · Tue Nov 10 → Tue Nov 24"))
+			Expect(lines(m)[1]).To(HavePrefix("98 events · 12 copies folded · "))
 			Expect(rowCount(resize(m, 120, 400))).To(Equal(98))
 
 			m, _ = press(m, "=")

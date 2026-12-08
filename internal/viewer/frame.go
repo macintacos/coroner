@@ -17,7 +17,7 @@ import (
 
 // header is the name line over the facts line, then, with several timelines open, the legend.
 func (m Model) header() string {
-	header := m.fit(m.nameLine()) + "\n" + m.fit(strings.Join(m.facts(), " · "))
+	header := m.fit(m.nameLine()) + "\n" + m.factsLine()
 	if len(m.snapshot.Timelines) > 1 {
 		header += "\n" + m.fit(m.legendText)
 	}
@@ -131,21 +131,31 @@ func (m Model) nameLine() string {
 	return left + strings.Repeat(" ", max(m.width-lipgloss.Width(left)-lipgloss.Width(right), 1)) + right
 }
 
-// facts are the row count, the copies folded and the filter, the span, the refs and the
-// annotations on the whole timeline.
-func (m Model) facts() []string {
-	facts := append([]string{m.summary()}, m.span()...)
-	facts = append(facts, m.refItems()...)
+// factsLine is header line 2: the row count, the copies folded and the filter, the span, the refs
+// and the annotations hint, dropping the refs and then the span whole until the line fits.
+func (m Model) factsLine() string {
+	head, span, refs, hint := []string{m.summary()}, m.span(), m.refItems(), m.annotationHint()
+	for _, facts := range [][]string{slices.Concat(head, span, refs, hint), slices.Concat(head, span, hint)} {
+		if line := strings.Join(facts, " · "); lipgloss.Width(line) <= m.width {
+			return line
+		}
+	}
 
+	return m.fit(strings.Join(slices.Concat(head, hint), " · "))
+}
+
+// annotationHint is how many annotations the whole timelines carry, with the (i) that shows them;
+// empty with none.
+func (m Model) annotationHint() []string {
 	n := 0
 	for _, as := range m.timelineAnnotations {
 		n += len(as)
 	}
-	if n > 0 {
-		facts = append(facts, count(n, "timeline annotation")+" (i)")
+	if n == 0 {
+		return nil
 	}
 
-	return facts
+	return []string{count(n, "timeline annotation") + " (i)"}
 }
 
 // span is the first and last day the event list files events under, whatever the filter keeps;

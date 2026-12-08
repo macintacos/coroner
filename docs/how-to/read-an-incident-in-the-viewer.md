@@ -63,7 +63,7 @@ its source column:
 
 ```text
 inc-7314-all                                           times in America/New_York
-98 events · 12 copies folded · Tue Nov 10 → Tue Nov 24 · INC-7314 · PD-88412 · …
+98 events · 12 copies folded · 7 timeline annotations (i)
 1▍checkout 46   2▍ledger-db 22   3▍ledger-v… 17   4▍edge-tls 9   5▍customer… 16
   ▍checkout               19:11:02 Priya acked PD-88412                       #3
   ▍checkout               19:12    Opened #inc-7314 and declar…               #5
@@ -97,7 +97,7 @@ still name their copies in the hidden timelines:
 
 ```text
 inc-7314-all                                           times in America/New_York
-46 events · timeline: checkout · Tue Nov 10 → Tue Nov 24 · INC-7314 · PD-88412 …
+46 events · timeline: checkout · 7 timeline annotations (i)
 1▍checkout 46   2▯ledger-db 22   3▯ledger-v… 17   4▯edge-tls 9   5▯customer… 16
   ▍checkout               19:18:20 Cloudflare: e…  ≡ edge-tls…   💬1 📎1 🔀1  #9
   ▍checkout               19:22    Decision: roll the edge cer…              #10
@@ -189,7 +189,7 @@ line names each filter, and the `s`, `t` and `f` prompts open holding these valu
 
 ```text
 mongo-outage  Primary election storm                   times in America/New_York
-3 events · source: mongod or slack · tag: election · Thu Sep 10 → Fri Sep 11 · …
+3 events · source: mongod or slack · tag: election · 1 timeline annotation (i)
 ```
 
 With several timelines open, the legend counts what the filter keeps, so a 0 says that
@@ -228,8 +228,9 @@ title is cut with `…` so the zone always shows. The second line holds, joined 
   `1 timeline annotation (i)`, where `(i)` names the key that shows them
   ([Read the overview](#read-the-overview)).
 
-A second line too wide for the window is cut from the right with `…`, so at 80 columns a
-timeline with many refs can lose its annotation count.
+A second line too wide for the window drops the refs, then the span, so the count, the
+filters and the annotation count stay; at 80 columns the demo timeline reads
+`46 events · Tue Nov 17 → Tue Nov 24 · 4 timeline annotations (i)`.
 
 Each row reads, left to right:
 
@@ -504,7 +505,7 @@ counts `🔀1` and its detail names the other event:
 
 ```text
 inc-7314-checkout  Checkout 5xx storm during the Ear…  times in America/New_York
-46 events · Tue Nov 17 → Tue Nov 24 · INC-7314 · PD-88412 · +2 refs · 4 timelin…
+46 events · Tue Nov 17 → Tue Nov 24 · 4 timeline annotations (i)
   ── 28m · nothing recorded ────────────────────────────────────────────────────
 ›  20:18:30 pg_stat_statements: the top quer…  root    slack     🧾2 💬3 🔀1 #22
     pg_stat_statements: the top query is the tax_adjustments lookup by order_id,
@@ -531,7 +532,7 @@ ledger-db #16, whose detail links back:
 
 ```text
 2 timelines                                            times in America/New_York
-68 events · Mon Nov 16 → Tue Nov 24 · INC-7314 · PD-88412 · +3 refs · 5 timelin…
+68 events · Mon Nov 16 → Tue Nov 24 · 5 timeline annotations (i)
 1▍checkout 46   2▍ledger-db 22
     💬 comment  👤 priya
     │ Confirmed on db-ledger-1 too (replica now): same plan.
@@ -601,7 +602,7 @@ text, and scrolls to its line, since the event is taller than the screen:
 
 ```text
 inc-7314-checkout  Checkout 5xx storm during the Ear…  times in America/New_York
-46 events · Tue Nov 17 → Tue Nov 24 · INC-7314 · PD-88412 · +2 refs · 4 timelin…
+46 events · Tue Nov 17 → Tue Nov 24 · 4 timeline annotations (i)
     ▌ ------------------------------------------------------------------------…→
     ▌  Limit  (cost=412883.21..412883.34 rows=50 width=71) (actual time=3911.2…→
     ▌    Buffers: shared hit=18233 read=171044

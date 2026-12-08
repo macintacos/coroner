@@ -2513,14 +2513,15 @@ var _ = Describe("the viewer", func() {
 			Expect(lines(m)[0]).To(Equal("inc-7314-checkout  Checkout 5xx storm during the Ear…  times in America/New_York"))
 		})
 
-		It("shows the span, the first two refs and the timeline annotations", func() {
-			want := "46 events · Tue Nov 17 → Tue Nov 24 · INC-7314 · PD-88412 · +2 refs · 4 timeline annotations (i)"
-			m := resize(open(demoOverlay("inc-7314-checkout"), viewer.Match{}, l), 120, 20)
-			Expect(strings.TrimRight(lines(m)[1], " ")).To(Equal(want))
-
-			m = resize(m, 80, 20)
-			Expect(lines(m)[1]).To(Equal(ansi.Truncate(want, 80, "…")))
-		})
+		DescribeTable("drops the refs, then the span, whole to keep the annotations hint",
+			func(width, height int, want string) {
+				m := resize(open(demoOverlay("inc-7314-checkout"), viewer.Match{}, l), width, height)
+				Expect(lines(m)[1]).To(Equal(want))
+			},
+			Entry("every fact at 120 columns", 120, 36, "46 events · Tue Nov 17 → Tue Nov 24 · INC-7314 · PD-88412 · +2 refs · 4 timeline annotations (i)"),
+			Entry("without the refs at 80 columns", 80, 24, "46 events · Tue Nov 17 → Tue Nov 24 · 4 timeline annotations (i)"),
+			Entry("without the refs and span at 60 columns", 60, 20, "46 events · 4 timeline annotations (i)"),
+		)
 
 		It("keeps the span under a filter", func() {
 			s := demoOverlay("inc-7314-checkout")
@@ -2541,7 +2542,6 @@ var _ = Describe("the viewer", func() {
 			Expect(shown[0]).To(SatisfyAll(HavePrefix("inc-7314-all"), HaveSuffix("times in America/New_York")))
 			Expect(lipgloss.Width(shown[0])).To(BeNumerically("<=", 80))
 			Expect(lipgloss.Width(shown[1])).To(BeNumerically("<=", 80))
-			Expect(shown[1]).To(ContainSubstring("INC-7314 · PD-88412 · "))
 		})
 
 		It("counts the timelines of an unnamed overlay", func() {
