@@ -1,0 +1,16 @@
+ledger=> EXPLAIN (ANALYZE, BUFFERS) SELECT id, line_item_id, amount_minor, currency, reason
+ledger->   FROM tax_adjustments WHERE order_id = 'ord_01JD4X9K2M7Q' ORDER BY created_at DESC LIMIT 50;
+                                                         QUERY PLAN
+----------------------------------------------------------------------------------------------------------------------------
+ Limit  (cost=412883.21..412883.34 rows=50 width=71) (actual time=3911.204..3911.212 rows=7 loops=1)
+   Buffers: shared hit=18233 read=171044
+   ->  Sort  (cost=412883.21..412883.36 rows=58 width=71) (actual time=3911.201..3911.205 rows=7 loops=1)
+         Sort Key: created_at DESC
+         Sort Method: quicksort  Memory: 25kB
+         ->  Seq Scan on tax_adjustments  (cost=0.00..412881.50 rows=58 width=71) (actual time=1802.551..3911.148 rows=7 loops=1)
+               Filter: (order_id = 'ord_01JD4X9K2M7Q'::text)
+               Rows Removed by Filter: 11048213
+               Buffers: shared hit=18233 read=171044
+ Planning Time: 0.211 ms
+ Execution Time: 3911.290 ms
+(11 rows)

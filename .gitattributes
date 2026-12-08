@@ -1,4 +1,5 @@
 *.db binary
 testdata/export/** -text
+testdata/demo/** -text
 internal/cli/testdata/script/contract/export-fixtures.txtar -text
 internal/export/html/vendor/*.js -text -diff linguist-vendored

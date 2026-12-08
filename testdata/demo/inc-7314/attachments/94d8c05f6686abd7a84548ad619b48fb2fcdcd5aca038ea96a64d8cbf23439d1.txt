@@ -1,0 +1,10 @@
+2026-11-20 00:40:21,104 INFO: no action. I am (db-ledger-1), the leader with the lock
+2026-11-20 00:40:31,887 WARNING: Request failed to db-ledger-1: GET http://10.40.2.11:8008/patroni (HTTPConnectionPool(host='10.40.2.11', port=8008): Read timed out. (read timeout=2))
+2026-11-20 00:40:41,902 WARNING: Request failed to db-ledger-1: GET http://10.40.2.11:8008/patroni (Read timed out. (read timeout=2))
+2026-11-20 00:40:51,300 ERROR: db-ledger-1 health check failed 3 of 3; leader key not renewed (ttl=30)
+2026-11-20 00:41:07,018 INFO: Got response from db-ledger-2 http://10.40.2.12:8008/patroni: {"state": "running", "role": "replica", "xlog": {"received_location": 88134421504, "replayed_location": 88131276800}}
+2026-11-20 00:41:07,412 INFO: promoted self to leader by acquiring session lock
+2026-11-20 00:41:09,671 INFO: cleared rewind state after becoming the leader
+2026-11-20 00:41:52,660 INFO: no action. I am (db-ledger-2), the leader with the lock
+2026-11-20 00:44:03,118 INFO: db-ledger-1: running pg_rewind from db-ledger-2
+2026-11-20 00:46:40,002 INFO: db-ledger-1: starting as a secondary

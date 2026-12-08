@@ -1,0 +1,4 @@
+2026-11-20T00:33:12.118Z ERROR checkout-api-7d9c6b-xq2lp ledger.Client.RecordTax: rpc error: code = DeadlineExceeded desc = context deadline exceeded (timeout=3s, attempt=1/1, order=ord_01JD4X9K2M7Q, upstream=ledger-service.ledger.svc.cluster.local:9090)
+2026-11-20T00:33:12.119Z ERROR checkout-api-7d9c6b-xq2lp checkout.Complete: aborting: ledger write failed: rpc error: code = DeadlineExceeded desc = context deadline exceeded
+2026-11-20T00:33:12.904Z WARN  checkout-api-7d9c6b-8fj2n circuitbreaker[ledger]: half-open -> open (failures=57/100 window=10s)
+2026-11-20T00:41:09.442Z ERROR checkout-api-7d9c6b-xq2lp ledger.Client.RecordTax: rpc error: code = Unavailable desc = pq: the database system is in recovery mode

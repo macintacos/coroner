@@ -25,6 +25,8 @@ exclude = [
   "docs/reference/cli",
   # Markdown export goldens: rumdl fmt would reflow them. Their spec runs rumdl check itself.
   "internal/export/testdata/markdown",
+  # Demo dataset sidecars: import refuses one whose bytes no longer match its sha256.
+  "testdata/demo",
 ]
 
 [per-file-ignores]
