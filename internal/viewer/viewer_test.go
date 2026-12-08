@@ -667,7 +667,7 @@ var _ = Describe("the viewer", func() {
 			matchGolden("own-offset", got)
 		})
 
-		It("files an event under timetext's day and shows its clock alone, where the picker adds the offset and the end's date", func() {
+		It("files an event under timetext's day and shows its clock alone, where the picker shows a day's own date and a time's offset, each with the end's date", func() {
 			for _, e := range ownOffsetEvents()[:3] {
 				r := timetext.Read(e, newYork())
 				one := fixture()
@@ -679,16 +679,20 @@ var _ = Describe("the viewer", func() {
 				Expect(err).NotTo(HaveOccurred())
 				Expect(got).To(ContainSubstring("── " + day.Format("Mon 2006-01-02")))
 				Expect(got).To(MatchRegexp(regexp.QuoteMeta(cmp.Or(r.Start.Clock, "all day")) + ` +(↦\S+ )?` + e.Text + ` `))
-				if e.Precision == timeline.PrecisionDay {
-					Expect(last).To(Equal("last " + r.Day))
-					continue
-				}
-				Expect(last).To(HavePrefix("last " + r.Day + " "))
-				Expect(last).To(ContainSubstring(cmp.Or(r.Start.Clock, "--:--") + " " + r.Start.Offset))
-				if r.End != nil {
-					end, err := time.Parse(time.DateOnly, r.End.Date)
-					Expect(err).NotTo(HaveOccurred())
-					Expect(last).To(ContainSubstring("–" + end.Format("Jan 02 ")))
+				if r.Start.Clock == "" {
+					want := "last " + r.Start.Date
+					if r.End != nil && r.End.Date != r.Start.Date {
+						want += "–" + r.End.Date
+					}
+					Expect(last).To(Equal(want))
+				} else {
+					Expect(last).To(HavePrefix("last " + r.Day + " "))
+					Expect(last).To(ContainSubstring(r.Start.Clock + " " + r.Start.Offset))
+					if r.End != nil {
+						end, err := time.Parse(time.DateOnly, r.End.Date)
+						Expect(err).NotTo(HaveOccurred())
+						Expect(last).To(ContainSubstring("–" + end.Format("Jan 02 ")))
+					}
 				}
 			}
 		})

@@ -278,7 +278,9 @@ With several timelines open, the list also takes these:
   keep a two-cell gutter.
 - Each row takes two lines. The first holds the mark cell, the `*` cell for the current
   timeline, the name and the title, cut only at the window's edge; the second sets the
-  details two cells in from the name. A day-precision last event reads `last <date>`.
+  details two cells in from the name. A day-precision last event reads `last <date>`, its
+  own date rather than the day the zone files it under, then `–<end date>` when it spans
+  days, with `~` before the date when approximate.
 - The cursor row starts with `›` on its first line only, and both lines are reverse video.
 - A marked row shows `◆`, plain, in its own cell, a space before `*`.
 - Overlay rows follow the timelines in name order, with an empty mark cell and

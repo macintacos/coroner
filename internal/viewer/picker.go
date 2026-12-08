@@ -35,7 +35,8 @@ type TimelineRow struct {
 // PickOptions is what the picker lists and says, and the zone its times show in.
 type PickOptions struct {
 	Rows []TimelineRow
-	// Overlays are listed after Rows; each of their TimelineIDs must be a row's.
+	// Overlays are listed after Rows, each with its TimelineIDs that are rows'; an overlay with
+	// none is left out.
 	Overlays []timeline.Overlay
 	// Notice is shown above the rows; "" shows none.
 	Notice string
@@ -46,11 +47,12 @@ type PickOptions struct {
 // PickAction is what leaving the picker asks its command to do.
 type PickAction int
 
-// The actions: PickNone on q, or esc with no filter applied; PickUse on enter, to make
-// Choice.Timelines[0] current; PickView on v, to view Choice.Timelines as one view.
 const (
+	// PickNone is q, or esc with no filter applied.
 	PickNone PickAction = iota
+	// PickUse is enter, to make Choice.Timelines[0] current.
 	PickUse
+	// PickView is v, to view Choice.Timelines as one view.
 	PickView
 )
 
@@ -60,9 +62,10 @@ type Choice struct {
 	Timelines []timeline.Timeline
 }
 
-// Pick shows the picker on term until enter, which uses the timeline under the cursor, v, which
-// views the marked timelines, or else the timeline or overlay under the cursor, q, or esc when no
-// filter is applied, which choose nothing, Ctrl-C, which returns ErrInterrupted, or the end of ctx.
+// Pick shows the picker on term until it is left, and returns how: enter uses the timeline under
+// the cursor; v views the marked timelines, or else the timeline or overlay under the cursor; q, or
+// esc with no filter applied, chooses nothing. Ctrl-C returns ErrInterrupted, as does the end of
+// ctx.
 func Pick(ctx context.Context, term Terminal, opts PickOptions) (Choice, error) {
 	final, err := program(ctx, term, NewPicker(opts))
 	if err != nil {
@@ -80,8 +83,7 @@ type Picker struct {
 	// say is the status line's message until the next key; "" shows the position.
 	say           string
 	choice        Choice
-	marked        map[string]bool
-	rows          pickerDelegate
+	delegate      pickerDelegate
 	width, height int
 	keys          pickerKeyMap
 }
@@ -105,12 +107,15 @@ func NewPicker(opts PickOptions) Picker {
 	}
 	for _, o := range opts.Overlays {
 		it := overlayItem(o, opts.Rows, opts.Location)
+		if len(it.members) == 0 {
+			continue
+		}
 		items = append(items, it)
 		columns = append(columns, it.columns)
 	}
 
-	rows := pickerDelegate{widths: measureColumns(columns), selected: newStyles().selected}
-	l := list.New(items, rows, 0, 0)
+	delegate := pickerDelegate{widths: measureColumns(columns), selected: newStyles().selected}
+	l := list.New(items, delegate, 0, 0)
 	l.SetShowTitle(false)
 	l.SetShowStatusBar(false)
 	l.SetShowPagination(false)
@@ -134,7 +139,7 @@ func NewPicker(opts PickOptions) Picker {
 		l.Select(i)
 	}
 
-	return Picker{list: l, notice: opts.Notice, rows: rows, keys: keys}.resize(80, 24)
+	return Picker{list: l, notice: opts.Notice, delegate: delegate, keys: keys}.resize(80, 24)
 }
 
 // overlayItem is o's row: its members, resolved from rows in o's order, and its fields.
@@ -159,7 +164,7 @@ func overlayItem(o timeline.Overlay, rows []TimelineRow, loc *time.Location) pic
 
 	c := pickerFields(TimelineRow{Timeline: timeline.Timeline{Name: o.Name}, EventCount: events, Last: last}, loc)
 	c.title, c.refs = "overlay of "+strings.Join(shortNames(names), ", "), ""
-	return pickerItem{members: members, columns: c}
+	return pickerItem{overlay: o.Name, members: members, columns: c}
 }
 
 // Choice returns how the picker was left.
@@ -179,15 +184,14 @@ func (p Picker) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		return p.resize(msg.Width, msg.Height), nil
 	case tea.KeyPressMsg:
 		p.say = ""
-		if p.list.FilterState() == list.Filtering {
-			// Before the list, whose ForceQuit quits rather than interrupts.
-			if key.Matches(msg, p.keys.interrupt) {
-				return p, tea.Interrupt
-			}
-			break
+		// Before the list, whose ForceQuit quits rather than interrupts.
+		if key.Matches(msg, p.keys.interrupt) {
+			return p, tea.Interrupt
 		}
-		if next, cmd, ok := p.press(msg); ok {
-			return next, cmd
+		if p.list.FilterState() != list.Filtering {
+			if next, cmd, ok := p.press(msg); ok {
+				return next, cmd
+			}
 		}
 	}
 
@@ -200,60 +204,69 @@ func (p Picker) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 // press applies the picker's own keys, outside a filter being typed; ok false leaves msg to the
 // list.
 func (p Picker) press(msg tea.KeyPressMsg) (Picker, tea.Cmd, bool) {
-	item, _ := p.list.SelectedItem().(pickerItem)
+	item, selected := p.list.SelectedItem().(pickerItem)
 	switch {
-	case key.Matches(msg, p.keys.interrupt):
-		return p, tea.Interrupt, true
 	case key.Matches(msg, p.keys.view):
-		p.choice = Choice{Action: PickView, Timelines: p.viewed(item)}
-		return p, tea.Quit, len(p.choice.Timelines) > 0
-	case (key.Matches(msg, p.keys.use) || key.Matches(msg, p.keys.mark)) && item.members != nil:
+		viewed := p.viewed(item, selected)
+		if len(viewed) == 0 {
+			return p, nil, false
+		}
+		p.choice = Choice{Action: PickView, Timelines: viewed}
+		return p, tea.Quit, true
+	case (key.Matches(msg, p.keys.use) || key.Matches(msg, p.keys.mark)) && item.overlay != "":
 		p.say = overlayKeysMessage
 		return p, nil, true
-	case key.Matches(msg, p.keys.use) && p.list.SelectedItem() != nil:
+	case key.Matches(msg, p.keys.use) && selected:
 		p.choice = Choice{Action: PickUse, Timelines: []timeline.Timeline{item.timeline}}
 		return p, tea.Quit, true
-	case key.Matches(msg, p.keys.mark) && p.list.SelectedItem() != nil:
-		p.marked = maps.Clone(p.marked)
-		if p.marked == nil {
-			p.marked = map[string]bool{}
+	case key.Matches(msg, p.keys.mark) && selected:
+		// Clone: a Picker is a value, and an earlier one keeps its marks.
+		marked := maps.Clone(p.delegate.marked)
+		if marked == nil {
+			marked = map[string]bool{}
 		}
-		if p.marked[item.timeline.ID] {
-			delete(p.marked, item.timeline.ID)
+		if marked[item.timeline.ID] {
+			delete(marked, item.timeline.ID)
 		} else {
-			p.marked[item.timeline.ID] = true
+			marked[item.timeline.ID] = true
 		}
-		p.rows.marked = p.marked
-		p.list.SetDelegate(p.rows)
+		p.delegate.marked = marked
+		p.list.SetDelegate(p.delegate)
 		return p, nil, true
 	}
 
 	return p, nil, false
 }
 
-// viewed is what v views: the marked timelines in list order, or else item's timeline or members.
-func (p Picker) viewed(item pickerItem) []timeline.Timeline {
+// viewed is what v views: the marked timelines in list order, or else the selected item's timeline
+// or members.
+func (p Picker) viewed(item pickerItem, selected bool) []timeline.Timeline {
 	var marked []timeline.Timeline
 	for _, it := range p.list.Items() {
-		if row, ok := it.(pickerItem); ok && p.marked[row.timeline.ID] {
+		if row, ok := it.(pickerItem); ok && row.overlay == "" && p.delegate.marked[row.timeline.ID] {
 			marked = append(marked, row.timeline)
 		}
 	}
 	switch {
 	case len(marked) > 0:
 		return marked
-	case item.members != nil:
+	case item.overlay != "":
 		return item.members
-	case p.list.SelectedItem() != nil:
+	case selected:
 		return []timeline.Timeline{item.timeline}
 	}
 
 	return nil
 }
 
+// headerView is what View draws above the list: the header and the status line.
+func (p Picker) headerView() string {
+	return "Timelines\n" + p.statusView()
+}
+
 // View draws the notice, the header, the status line, the list, then the key bar.
 func (p Picker) View() tea.View {
-	content := "Timelines\n" + p.statusView() + "\n" + p.list.View() + "\n" + p.keyBarView()
+	content := p.headerView() + "\n" + p.list.View() + "\n" + p.keyBarView()
 	if notice := p.noticeView(); notice != "" {
 		content = notice + "\n" + content
 	}
@@ -266,7 +279,7 @@ func (p Picker) View() tea.View {
 func (p Picker) resize(width, height int) Picker {
 	p.width, p.height = width, height
 	p.list.SetWidth(width)
-	height -= pickerHeaderHeight + lipgloss.Height(p.keyBarView())
+	height -= lipgloss.Height(p.headerView()) + lipgloss.Height(p.keyBarView())
 	if notice := p.noticeView(); notice != "" {
 		height -= lipgloss.Height(notice)
 	}
@@ -274,26 +287,25 @@ func (p Picker) resize(width, height int) Picker {
 	return p
 }
 
-// pickerHeaderHeight is the lines View draws above the list: the header and the status line.
-const pickerHeaderHeight = 2
-
 // statusView is the status line: the message, or else the cursor's position among the rows shown,
 // the filter they match and how many timelines are marked, cut to the window.
 func (p Picker) statusView() string {
+	if p.say != "" {
+		return ansi.Truncate(p.say, p.list.Width(), "…")
+	}
+
 	shown := len(p.list.VisibleItems())
 	filter := p.list.FilterValue()
 	status := fmt.Sprintf("%d of %d", p.list.Index()+1, shown)
-	switch {
-	case p.say != "":
-		status = p.say
-	case p.list.FilterState() == list.Unfiltered || filter == "":
-	case shown == 0:
-		status = "nothing matches “" + oneLine(filter) + "”"
-	default:
-		status += " matching “" + oneLine(filter) + "”"
+	if p.list.FilterState() != list.Unfiltered && filter != "" {
+		if shown == 0 {
+			status = "nothing matches “" + oneLine(filter) + "”"
+		} else {
+			status += " matching “" + oneLine(filter) + "”"
+		}
 	}
-	if p.say == "" && len(p.marked) > 0 {
-		status += fmt.Sprintf(" · %d marked", len(p.marked))
+	if marked := len(p.delegate.marked); marked > 0 {
+		status += fmt.Sprintf(" · %d marked", marked)
 	}
 
 	return ansi.Truncate(status, p.list.Width(), "…")
@@ -363,18 +375,23 @@ func pickerFields(row TimelineRow, loc *time.Location) pickerColumns {
 	return c
 }
 
-// lastTime reads e as the picker's last event: its date alone at day precision, ~ first when
-// approximate, else its date and time.
+// lastTime reads e as the picker's last event: a timed one as its day and time in loc, a day as its
+// own date, to its end's date when that differs, with ~ first when approximate.
 func lastTime(e timeline.Event, loc *time.Location) string {
 	r := timetext.Read(e, loc)
-	if e.Precision != timeline.PrecisionDay {
+	if r.Start.Clock != "" {
 		return r.Day + " " + strings.TrimSpace(eventTime(e, loc))
 	}
+
+	text := r.Start.Date
+	if r.End != nil && r.End.Date != r.Start.Date {
+		text += "–" + r.End.Date
+	}
 	if r.Approximate {
-		return "~" + r.Day
+		text = "~" + text
 	}
 
-	return r.Day
+	return text
 }
 
 // pickerWidths are the picker's column widths.
@@ -395,21 +412,24 @@ func measureColumns(rows []pickerColumns) pickerWidths {
 	return w
 }
 
-// pickerItem is a timeline's row, or, when members is non-nil, an overlay's.
+// pickerItem is a timeline's row, or, when overlay is set, an overlay's, with its members in the
+// overlay's order.
 type pickerItem struct {
 	timeline timeline.Timeline
-	members  []timeline.Timeline
-	columns  pickerColumns
+	// overlay is the overlay's name; "" on a timeline's row.
+	overlay string
+	members []timeline.Timeline
+	columns pickerColumns
 }
 
 // FilterValue is what typing after / matches: a timeline's name and title, or an overlay's name
 // and its timelines' names.
 func (i pickerItem) FilterValue() string {
-	if i.members == nil {
+	if i.overlay == "" {
 		return i.timeline.Name + " " + i.timeline.Title
 	}
 
-	names := []string{i.columns.name}
+	names := []string{i.overlay}
 	for _, t := range i.members {
 		names = append(names, t.Name)
 	}
@@ -420,7 +440,7 @@ func (i pickerItem) FilterValue() string {
 const markGlyph = "◆"
 
 // pickerDelegate draws each row on two lines, in aligned columns: its mark, marker, name and title,
-// then, under the name, its event count, last event and refs.
+// then, two cells in from the name, its event count, last event and refs.
 type pickerDelegate struct {
 	widths   pickerWidths
 	selected lipgloss.Style
@@ -445,11 +465,12 @@ func (d pickerDelegate) Render(w io.Writer, m list.Model, index int, item list.I
 	details := pad(c.events, d.widths.events) + "  " + pad(c.last, d.widths.last) + "  " + c.refs
 	fit := func(line string) string { return ansi.Truncate(line, m.Width(), "…") }
 	mark := " "
-	if it.members == nil && d.marked[it.timeline.ID] {
+	if it.overlay == "" && d.marked[it.timeline.ID] {
 		mark = markGlyph
 	}
-	row := mark + " " + c.marker + " " + name + "  " + c.title
-	bottom := fit(indent + "      " + details)
+	prefix := mark + " " + c.marker + " "
+	row := prefix + name + "  " + c.title
+	bottom := fit(indent + strings.Repeat(" ", lipgloss.Width(prefix)+2) + details)
 	if index == m.Index() {
 		band := func(line string) string { return d.selected.Render(pad(fit(line), m.Width())) }
 		_, _ = io.WriteString(w, band("› "+row)+"\n"+band(bottom))

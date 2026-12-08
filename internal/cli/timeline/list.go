@@ -24,10 +24,10 @@ func newTimelineListCommand(ctx context.Context, app clikit.App) *cobra.Command 
 			"On a terminal it opens a picker that also shows each timeline's refs, event count and\n" +
 			"last event, then the overlays 'coroner overlay create' saved: / filters, enter makes the\n" +
 			"timeline under the cursor current, space marks timelines, v views the marked timelines as\n" +
-			"one, or else the timeline or overlay under the cursor, and q quits. Quitting the viewer v\n" +
-			"opened exits to the shell.\n" +
-			"--format text, --json, --no-input, CORONER_NO_INPUT or piping the output prints the timelines\n" +
-			"instead: a marker, the name and the title on each row, tab-separated when piped.",
+			"one, or else the timeline or overlay under the cursor, and q quits. Quitting that viewer\n" +
+			"exits to the shell.\n" +
+			"--format text, --json, --no-input, CORONER_NO_INPUT or piping the output prints the\n" +
+			"timelines instead: a marker, the name and the title on each row, tab-separated when piped.",
 		Args:        cobra.NoArgs,
 		Annotations: map[string]string{clikit.FormatsAnnotation: "text,json"},
 		Example:     "  $ coroner timeline list\n  $ coroner timeline list --json",
@@ -81,8 +81,6 @@ func pickTimeline(ctx context.Context, app clikit.App, inv clikit.Invocation) er
 		return printTimelines(inv.Out, nil, "")
 	}
 
-	// timeline view --overlay refuses an overlay with no timelines.
-	overlays = slices.DeleteFunc(overlays, func(o timeline.Overlay) bool { return len(o.TimelineIDs) == 0 })
 	choice, err := viewer.Pick(ctx,
 		viewer.Terminal{In: app.In, Out: app.Out, NoColor: !inv.OutColor, Env: terminalEnv(app.LookupEnv)},
 		viewer.PickOptions{Rows: rows, Overlays: overlays, Notice: clikit.ShadowNotice(app.LookupEnv), Location: z.Loc})
@@ -105,12 +103,24 @@ func pickTimeline(ctx context.Context, app clikit.App, inv clikit.Invocation) er
 	return nil
 }
 
-// viewPicked reads timelines and opens the viewer on them as one view.
+// viewPicked reads timelines again by id, since they may have changed while the picker waited,
+// and opens the viewer on them as one view.
 func viewPicked(ctx context.Context, app clikit.App, inv clikit.Invocation, z clikit.Zone, timelines []timeline.Timeline) error {
+	app.Logger().Debug("timelines picked to view", "timeline_ids", clikit.TimelineIDs(timelines))
+
 	var snapshot viewer.Snapshot
 	err := clikit.WithStorePath(ctx, app, inv.Cfg.DBPath, func(s *store.Store) error {
-		var err error
-		snapshot, err = readSnapshot(ctx, s, timelines, store.EventFilter{})
+		fresh, err := clikit.TimelinesByID(ctx, s, clikit.TimelineIDs(timelines))
+		if errors.Is(err, store.ErrNotFound) {
+			return &clikit.Error{
+				Kind: clikit.KindTimelineNotFound, Message: "a timeline picked was deleted while the picker was open",
+				Hint: "Run 'coroner timeline list' to see the timelines.", Err: err,
+			}
+		}
+		if err != nil {
+			return err
+		}
+		snapshot, err = readSnapshot(ctx, s, fresh, store.EventFilter{})
 		return err
 	})
 	if err != nil {
@@ -118,13 +128,7 @@ func viewPicked(ctx context.Context, app clikit.App, inv clikit.Invocation, z cl
 	}
 	clikit.LogRead(app.Logger(), snapshot.Counts())
 
-	names := make([]string, 0, len(timelines))
-	for _, t := range timelines {
-		names = append(names, t.Name)
-	}
-	app.Logger().Debug("timelines picked to view", "timelines", names)
-
-	return openViewer(ctx, app, inv, z, viewer.Options{Snapshot: snapshot})
+	return openViewer(ctx, app, inv, z, snapshot, viewer.Match{})
 }
 
 // usePicked makes picked current through timeline use's run function and prints what changed.

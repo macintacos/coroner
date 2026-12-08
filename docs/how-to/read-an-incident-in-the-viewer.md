@@ -26,9 +26,6 @@ coroner timeline view --overlay inc-7314-all
 coroner timeline view -t mongo-failover -t checkout-latency-regression
 ```
 
-The picker opens several too: mark them with space and press `v`
-([Pick or view timelines](#pick-or-view-timelines)).
-
 `--overlay` opens an overlay saved with
 [`coroner overlay create`](../reference/cli/coroner_overlay_create.md) in place of a `-t`
 for each of its timelines, and takes neither `-t` nor a timeline name beside it.
@@ -67,6 +64,9 @@ inc-7314-checkout + inc-7314-ledger-db + ledger-v4.12-rollout + inc-7314-edge-t�
 
 enter expand • s source • t tag • / text • @ jump • l link • ? keys • q quit
 ```
+
+The picker opens several too: mark them with space and press `v`
+([Pick or view timelines](#pick-or-view-timelines)).
 
 ## Open it filtered
 
@@ -415,8 +415,6 @@ The footer lists the most used:
 ```text
 enter expand • s source • t tag • / text • @ jump • l link • ? keys • q quit
 ```
-
-The picker's keys are in [Pick or view timelines](#pick-or-view-timelines).
 
 ## Pick or view timelines
 

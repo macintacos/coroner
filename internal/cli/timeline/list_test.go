@@ -7,6 +7,7 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"strings"
 	"sync/atomic"
 	"time"
 
@@ -206,12 +207,14 @@ var _ = Describe("timeline list on a terminal", func() {
 				To(Equal(0), errOut.String())
 		})
 
-		// viewed is the diagnostic log's line for the snapshot the viewer opened on: its counts.
+		// viewed is the counts of the records read logged after the picker's v: the viewer's snapshot.
 		viewed := func() string {
 			GinkgoHelper()
 			logged, err := os.ReadFile(config.DiagnosticLogPath(env["CORONER_DB"]))
 			Expect(err).NotTo(HaveOccurred())
-			return regexp.MustCompile(`"counts":\{"timelines":\d+,"events":\d+`).FindString(string(logged))
+			_, afterPick, found := strings.Cut(string(logged), `"msg":"timelines picked to view"`)
+			Expect(found).To(BeTrue())
+			return regexp.MustCompile(`"counts":\{"timelines":\d+,"events":\d+`).FindString(afterPick)
 		}
 
 		It("opens the viewer on the timeline under the cursor with v and changes nothing", func(ctx SpecContext) {
@@ -235,6 +238,27 @@ var _ = Describe("timeline list on a terminal", func() {
 			Expect(viewed()).To(HaveSuffix(`"timelines":2,"events":2`))
 		}, NodeTimeout(10*time.Second))
 
+		It("fails before the viewer opens when the timeline picked is deleted while the picker waits", func(ctx SpecContext) {
+			in, typed := io.Pipe()
+			DeferCleanup(typed.Close)
+			deleter := app
+			var deleteErr bytes.Buffer
+			deleter.Out, deleter.Err = io.Discard, &deleteErr
+			deleter.Args = []string{"timeline", "delete", "db-2-disk-full", "--yes"}
+			deleted := make(chan int, 1)
+			go func() {
+				_, _ = typed.Write([]byte("j"))
+				deleted <- cli.Run(ctx, deleter)
+				_, _ = typed.Write([]byte("v"))
+			}()
+			a := app
+			a.In, a.InIsTTY, a.OutIsTTY = in, true, true
+
+			Expect(run(ctx, a, "timeline", "list")).To(Equal(3), errOut.String())
+			Expect(<-deleted).To(Equal(0), deleteErr.String())
+			Expect(errOut.String()).To(ContainSubstring("deleted"))
+		}, NodeTimeout(10*time.Second))
+
 		It("exits 130 on ctrl+c in the viewer it opened", func(ctx SpecContext) {
 			Expect(pickThenRepeat(ctx, "jv", "\x03")).To(Equal(130))
 		}, NodeTimeout(10*time.Second))
@@ -244,7 +268,7 @@ var _ = Describe("timeline list on a terminal", func() {
 
 			logged, err := os.ReadFile(config.DiagnosticLogPath(env["CORONER_DB"]))
 			Expect(err).NotTo(HaveOccurred())
-			Expect(string(logged)).To(ContainSubstring(`"msg":"timelines picked to view","command":"coroner timeline list","timelines":["mongo-outage","db-2-disk-full"]`))
+			Expect(string(logged)).To(MatchRegexp(`"msg":"timelines picked to view","command":"coroner timeline list","timeline_ids":\["[^"]+","[^"]+"\]`))
 		}, NodeTimeout(10*time.Second))
 	})
 

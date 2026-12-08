@@ -87,25 +87,22 @@ func messages(cmd tea.Cmd) []tea.Msg {
 	return msgs
 }
 
-// chosen is how m was left: its action and the names of the timelines it acts on.
-func chosen(m tea.Model) (viewer.PickAction, []string) {
-	GinkgoHelper()
-	p, ok := m.(viewer.Picker)
-	Expect(ok).To(BeTrue())
-	c := p.Choice()
-	var names []string
+// names are the names of the timelines c acts on.
+func names(c viewer.Choice) []string {
+	var got []string
 	for _, t := range c.Timelines {
-		names = append(names, t.Name)
+		got = append(got, t.Name)
 	}
-	return c.Action, names
+	return got
 }
 
 // expectChoice fails unless m was left with action on the timelines named.
-func expectChoice(m tea.Model, action viewer.PickAction, names ...string) {
+func expectChoice(m tea.Model, action viewer.PickAction, want ...string) {
 	GinkgoHelper()
-	got, gotNames := chosen(m)
-	Expect(got).To(Equal(action))
-	Expect(gotNames).To(Equal(names))
+	p, ok := m.(viewer.Picker)
+	Expect(ok).To(BeTrue())
+	Expect(p.Choice().Action).To(Equal(action))
+	Expect(names(p.Choice())).To(HaveExactElements(want))
 }
 
 // filtered types "/" then text into m's filter.
@@ -223,6 +220,25 @@ var _ = Describe("the timeline picker", func() {
 		Expect(cmd()).To(BeAssignableToTypeOf(tea.QuitMsg{}))
 		expectChoice(m, viewer.PickView, "checkout-rollback", "mongo-outage")
 	})
+
+	It("views the marked timelines with v even with the cursor on an overlay", func() {
+		m, _ := press(openPicker(""), " ", "G", "v")
+
+		expectChoice(m, viewer.PickView, "db-2-disk-full")
+	})
+
+	DescribeTable("lists no overlay none of whose timelines is a row",
+		func(ids ...string) {
+			overlay := timeline.Overlay{ID: "0199a1b2-0000-7000-8000-000000000050", Name: "hollow", TimelineIDs: ids}
+			m, _ := viewer.NewPicker(viewer.PickOptions{Rows: pickerRows(), Overlays: []timeline.Overlay{overlay}, Location: newYork()}).
+				Update(tea.WindowSizeMsg{Width: 80, Height: 20})
+
+			Expect(screen(m)).NotTo(ContainSubstring("hollow"))
+			Expect(statusLine(m)).To(Equal("2 of 3"))
+		},
+		Entry("with no timelines"),
+		Entry("with timelines that are no row's", "0199a1b2-0000-7000-8000-000000000099"),
+	)
 
 	DescribeTable("says enter and space act on timelines on an overlay row",
 		func(key string) {
@@ -410,16 +426,12 @@ var _ = Describe("the timeline picker", func() {
 		}
 
 		DescribeTable("returns how the picker was left",
-			func(keys string, action viewer.PickAction, names ...string) {
+			func(keys string, action viewer.PickAction, want ...string) {
 				c, err := pick(keys)
 
 				Expect(err).NotTo(HaveOccurred())
 				Expect(c.Action).To(Equal(action))
-				got := []string{}
-				for _, t := range c.Timelines {
-					got = append(got, t.Name)
-				}
-				Expect(got).To(Equal(names))
+				Expect(names(c)).To(HaveExactElements(want))
 			},
 			Entry("using the timeline under the cursor on enter", "\r", viewer.PickUse, "db-2-disk-full"),
 			Entry("viewing the timeline under the cursor on v", "v", viewer.PickView, "db-2-disk-full"),
