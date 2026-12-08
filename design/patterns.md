@@ -235,7 +235,8 @@ view were picked.
   seq and the exact time with milliseconds and own offset, where the event has them,
   separated by two spaces.
 - The meta line and the tags pack whole items to the width. An item wider than the line
-  splits on its own and ends its line.
+  splits on its own and ends its line. It breaks between words, a word wider than the line
+  breaks at the edge, and an icon stays with its text.
 - A comment wraps. Evidence keeps its lines and indentation, and a line cut at the edge
   ends in `…→`, so nothing is lost silently.
 - Each link takes one line after the tags: one pill holding its relation and the far event

@@ -93,10 +93,10 @@ func (m Model) metaItems(e timeline.Event) []string {
 		items = append(items, m.pill(icons.Source, s, m.detailWidth()))
 	}
 	if e.Author != nil {
-		items = append(items, m.icon(icons.Author)+" "+oneLine(*e.Author))
+		items = append(items, m.icon(icons.Author)+nbsp+oneLine(*e.Author))
 	}
 	if e.URL != nil {
-		items = append(items, m.icon(icons.URL)+" "+oneLine(*e.URL))
+		items = append(items, m.icon(icons.URL)+nbsp+oneLine(*e.URL))
 	}
 	if e.EndedAt != nil {
 		end := partText(*r.End, r.Start.Date)
@@ -222,9 +222,13 @@ func (m Model) wrapped(prefix, text string, style lipgloss.Style) []string {
 	return lines
 }
 
+// nbsp joins an icon to its text so packed never breaks a line between them; packed shows it as a
+// plain space.
+const nbsp = "\u00a0"
+
 // packed puts items on lines that fit the window after the detail's indent, sep between them,
-// splitting only an item wider than that on its own, each line after the indent. A split item ends
-// its line, so its tail never reads as part of the next item.
+// splitting only an item wider than that on its own, between words, each line after the indent. A
+// split item ends its line, so its tail never reads as part of the next item.
 func (m Model) packed(items []string, sep string) []string {
 	limit := max(m.detailWidth(), 1)
 	var lines []string
@@ -235,13 +239,13 @@ func (m Model) packed(items []string, sep string) []string {
 			lines[last] += sep + item
 			continue
 		}
-		parts := strings.Split(ansi.Hardwrap(item, limit, true), "\n")
+		parts := strings.Split(ansi.Wrap(item, limit, ""), "\n")
 		lastItemSplit = len(parts) > 1
 		lines = append(lines, parts...)
 	}
 
 	for i, line := range lines {
-		lines[i] = expandedIndent + line
+		lines[i] = expandedIndent + strings.ReplaceAll(line, nbsp, " ")
 	}
 
 	return lines

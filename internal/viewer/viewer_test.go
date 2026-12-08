@@ -1188,6 +1188,16 @@ var _ = Describe("the viewer", func() {
 			Expect(lines(m)).To(ContainElement(HavePrefix("    inc-7314-checkout  Checkout 5xx storm during the Early Access email blast   📡 slack   👤 deshawn")))
 		})
 
+		It("breaks a timeline and title wider than the window between words", func() {
+			m := resize(open(demoOverlay("ledger-v4.12-rollout", "inc-7314-checkout"), viewer.Match{}, l), 80, 60)
+			m, _ = press(m, "E")
+
+			Expect(lines(m)).To(ContainElements(
+				HavePrefix("    ledger-v4.12-rollout  ledger-service v4.12.0: tax reconciliation change "),
+				HavePrefix("    history "),
+			))
+		})
+
 		It("wraps an expanded event once per width, not on every render", func() {
 			id := detailed().Events[0].ID
 			lines := func(m tea.Model) []string {
