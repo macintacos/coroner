@@ -26,9 +26,10 @@ coroner timeline view -t mongo-failover -t checkout-latency-regression
 ```
 
 The viewer merges their events in the order they happened; events at the same instant
-order by timeline, then by their number. The header joins the names with ` + ` and shows a
-title only for a single timeline. Each row starts with a column naming its timeline, which
-the viewer cuts with `…` to fit and tints with that timeline's colour:
+order by timeline ID, not the order `-t` names them, then by seq. The header joins the
+names with ` + ` and shows a title only for a single timeline. Each row starts with a
+column naming its timeline, which the viewer cuts with `…` to fit and tints with that
+timeline's color:
 
 ```text
 mongo-failover + checkout-latency-regression           times in America/New_York
@@ -87,8 +88,8 @@ second, the event count (`1 event`, `5 events`) and any filter.
 Each row reads, left to right:
 
 - the timeline, when several are shown;
-- `#seq`, the event's number in its timeline, given in the order events were recorded, so
-  numbers can run out of order;
+- `#seq`, the event's seq: a counter its timeline gives each event as it is added, so seqs
+  can run out of order;
 - the time;
 - the source, or `-`;
 - the tags joined with commas, or `-`;
@@ -104,12 +105,16 @@ The time column reads:
 - The clock shows the event's precision, how exactly its time was recorded: `23:14:07` to
   the second, `10:--` to the hour, `--:--` to the day.
 - An interval reads `00:10–00:40`, with an en dash. An end on another day gets its date,
-  as `Sep 11 --:--–Sep 12 --:--`.
+  as `23:50–Sep 12 00:20`.
 - The zone's abbreviation, such as `EDT`, follows.
 
-Some offsets from UTC are a part-hour, such as +05:30. An event recorded to the hour or
-the day in such an offset may not line up with an hour or day in the viewer's zone. It
-then reads in its own offset, as `10:-- +05:30`.
+An event recorded to the hour or the day may not line up with an hour or day in the
+viewer's zone, such as a day recorded in UTC and viewed in New York, or an hour recorded
+at +05:30. It then reads in its own offset, as `10:-- +05:30` or `Sep 11 --:-- +00:00`. It
+is still filed under the day its instant falls on in the viewer's zone, and shows its own
+date when that differs; a day interval dates both ends, as
+`Sep 11 --:--–Sep 12 --:-- +00:00`.
+[Timestamps and time zones](../explanation/timestamps-and-timezones.md) explains why.
 
 ## Spot the gaps and the days
 
@@ -138,7 +143,7 @@ where it has them, and each annotation's attachments under it:
 ```
 
 Image attachments show inline in kitty, Ghostty and iTerm2 3.7 or later, outside a
-multiplexer such as tmux, with colour on. Elsewhere a placeholder names the file, and
+multiplexer such as tmux, with color on. Elsewhere a placeholder names the file, and
 [`coroner attachment export`](../reference/cli/coroner_attachment_export.md) copies it
 out.
 
@@ -163,7 +168,7 @@ filter before it. With no event left, the viewer says
 
 ## Jump to a time
 
-`@` opens `Jump to time: `. Type any time
+`@` opens `Jump to time:`. Type any time
 [`coroner help time`](../reference/cli/coroner_help_time.md) describes, absolute or
 relative, read in the viewer's zone. `enter` moves the cursor to the first event at or
 after it, or to the last event when every event is earlier. It moves only the cursor and
@@ -224,7 +229,7 @@ coroner timeline list
 On a terminal, `coroner timeline list` opens a picker titled `Timelines` with
 `N timelines`. With no timelines it prints how to create one instead. Each timeline takes
 two lines: `*` on the current one, its name and its title or `-`, then its event count,
-`last <date> <time>` or `-`, and its refs, such as ticket ids or links, or `-`:
+`last <date> <time>` or `-`, and its refs, such as issue keys or URLs, or `-`:
 
 ```text
   Timelines
@@ -253,11 +258,11 @@ chosen timeline.
 ## Read without a terminal
 
 The viewer and the picker open only when stdin and stdout are a terminal, `TERM` is not
-`dumb`, and neither `--no-input` nor `CORONER_NO_INPUT` is set. Otherwise, or with
-`--format text`, `coroner timeline view` prints plain text: a summary, then the events.
-Each event shows the gap since the event before it, and starts with its timeline's name
-when several are shown. `--json` prints the timeline object, so it takes one timeline.
-`coroner timeline list` prints the list.
+`dumb`, and neither `--no-input` nor `CORONER_NO_INPUT` is set to a true value. Otherwise,
+or with `--format text`, `coroner timeline view` prints plain text: a summary, then the
+events. Each event shows the gap since the event before it, and starts with its timeline's
+name when several are shown. `--json` prints the timeline object, so it takes one
+timeline. `coroner timeline list` prints the list.
 
 ```sh
 coroner timeline view --format text
