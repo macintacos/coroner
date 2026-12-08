@@ -162,8 +162,8 @@ type Model struct {
 	timelineIndex map[string]int
 	// shortNames holds each of the snapshot's timelines' short name, in its Timelines' order.
 	shortNames []string
-	// eventCounts holds how many of the events the filter kept each of its timelines has, in its
-	// Timelines' order.
+	// eventCounts holds how many events each of the snapshot's timelines has under the filter's
+	// sources, tags and text, shown or not, in its Timelines' order.
 	eventCounts []int
 	// legendText is header line 3 with several timelines open, fitted to width in render.
 	legendText string
@@ -185,7 +185,7 @@ type Model struct {
 	// back holds the ids of the events l left, newest last.
 	back []string
 	// gaps holds the silence the event list shows before each event, by the id of the event that
-	// ends it; empty under a filter.
+	// ends it; empty under a source, tag or text filter.
 	gaps   map[string]time.Duration
 	images inlineImages
 	// copies are the sets of copies among the loaded events, and list the rows the event list shows,
@@ -380,8 +380,14 @@ func (m Model) listKey(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
 		return m.previousMatch()
 	case key.Matches(msg, m.keys.clear) && m.search.open():
 		return m.endSearch(), nil
-	case key.Matches(msg, m.keys.clearFilters, m.keys.clear) && m.pending.narrows():
+	case key.Matches(msg, m.keys.clearFilters, m.keys.clear) && m.pending.filtered():
 		return m.load(Match{})
+	case key.Matches(msg, m.keys.solo):
+		return m.load(m.pending.alone(m.snapshot.Timelines[int(msg.Code-'1')].ID))
+	case key.Matches(msg, m.keys.all) && len(m.pending.Timelines) > 0:
+		match := m.pending
+		match.Timelines = nil
+		return m.load(match)
 	case key.Matches(msg, m.keys.jump):
 		return m.openPrompt(jumpPrompt, "")
 	case key.Matches(msg, m.keys.link):
@@ -881,7 +887,13 @@ func (m Model) show(snapshot Snapshot, match Match) Model {
 	}
 	m.copies = findCopies(snapshot.allEvents(), snapshot.Links, m.timelineIndex)
 	m.shortNames = shortNames(names)
-	m.eventCounts = eventCounts(snapshot.Events, m.timelineIndex, len(snapshot.Timelines))
+	m.eventCounts = make([]int, len(snapshot.Timelines))
+	for id, n := range snapshot.EventCounts {
+		if i, ok := m.timelineIndex[id]; ok {
+			m.eventCounts[i] = n
+		}
+	}
+	m.keys = m.keys.numbered(min(len(snapshot.Timelines), numberedTimelines))
 	m.annotations = map[string][]timeline.Annotation{}
 	m.timelineAnnotations = map[string][]timeline.Annotation{}
 	for _, a := range snapshot.Annotations {

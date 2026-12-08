@@ -34,22 +34,28 @@ const (
 	numberedTimelines = 9
 )
 
-// eventCounts is how many of events each of n timelines holds, by its index in timelineIndex; a
-// timeline with none counts 0.
-func eventCounts(events []timeline.Event, timelineIndex map[string]int, n int) []int {
-	counts := make([]int, n)
-	for _, e := range events {
-		counts[timelineIndex[e.TimelineID]]++
-	}
-
-	return counts
+// shown reports whether timeline i of the snapshot's Timelines is shown.
+func (m Model) shown(i int) bool {
+	return len(m.match.Timelines) == 0 || slices.Contains(m.match.Timelines, m.snapshot.Timelines[i].ID)
 }
 
-// timelineMark is timeline i's number, for the first numberedTimelines, then its ▍ in its colour.
+// shownAlone is the short name of the one timeline shown of several, or "".
+func (m Model) shownAlone() string {
+	if len(m.match.Timelines) != 1 {
+		return ""
+	}
+	return m.shortNames[m.timelineIndex[m.match.Timelines[0]]]
+}
+
+// timelineMark is timeline i's number, for the first numberedTimelines, then in its colour its ▍,
+// or ▯ while it is hidden.
 func (m Model) timelineMark(i int) string {
 	number := ""
 	if i < numberedTimelines {
 		number = strconv.Itoa(i + 1)
+	}
+	if !m.shown(i) {
+		return number + m.timelineGlyph(i, hiddenBar)
 	}
 
 	return number + m.bar(i)
@@ -182,7 +188,7 @@ func count(n int, noun string) string {
 }
 
 // summary counts the rows and the copies folded into them, then names each filter applied, as in
-// 3 events · 1 copy folded · source: mongod or slack · tag: election · text: "primary".
+// 3 events · 1 copy folded · timeline: checkout · source: mongod or slack · tag: election · text: "primary".
 func (m Model) summary() string {
 	parts := []string{count(len(m.list.rows), "event")}
 	if folded := len(m.snapshot.Events) - len(m.list.rows); folded > 0 {
@@ -191,6 +197,15 @@ func (m Model) summary() string {
 			noun = "copy"
 		}
 		parts = append(parts, strconv.Itoa(folded)+" "+noun+" folded")
+	}
+	if len(m.match.Timelines) > 0 {
+		var names []string
+		for i, name := range m.shortNames {
+			if m.shown(i) {
+				names = append(names, name)
+			}
+		}
+		parts = append(parts, "timeline: "+strings.Join(names, " or "))
 	}
 	if len(m.match.Sources) > 0 {
 		parts = append(parts, "source: "+strings.Join(m.match.Sources, " or "))

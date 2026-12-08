@@ -77,6 +77,12 @@ func (m Match) narrows() bool {
 	return len(m.Sources) > 0 || len(m.Tags) > 0 || m.Contains != ""
 }
 
+// filtered reports whether m hides any event: it shows some of the timelines, or names a source,
+// tag or text.
+func (m Match) filtered() bool {
+	return len(m.Timelines) > 0 || m.narrows()
+}
+
 // LogValue is what narrowed a load, as the diagnostic log's filter: the sources and tags matched,
 // and contains, true when text was matched, never the text.
 func (m Match) LogValue() slog.Value {

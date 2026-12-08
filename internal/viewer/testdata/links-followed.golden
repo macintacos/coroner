@@ -17,4 +17,4 @@
     ▌     2 |       3.4 |   159.2 | INSERT INTO tax_adjustments ...             
     ▌     3 |       0.9 |    23.0 | SELECT * FROM ledger_entries WHERE account…→
 
-enter expand • = fold • s/t/f filter • / search • @ jump • ? keys • q quit
+enter expand • 1–2 solo • 0 all • = fold • s/t/f filter • ? keys • q quit

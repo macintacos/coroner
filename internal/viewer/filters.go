@@ -215,6 +215,18 @@ func (s statusMessage) offering(offer Match, name string) statusMessage {
 	return s
 }
 
+// alone is a copy of m showing only the timeline id, or every timeline when it already shows only
+// that one.
+func (m Match) alone(id string) Match {
+	if slices.Equal(m.Timelines, []string{id}) {
+		m.Timelines = nil
+		return m
+	}
+	m.Timelines = []string{id}
+
+	return m
+}
+
 // replacing is a copy of m with the source (sourcePrompt) or tag (tagPrompt) typed replaced by
 // name, or with typed dropped when name is already listed, so no name shows twice; the rest of
 // the filter as it was.

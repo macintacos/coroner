@@ -296,6 +296,46 @@ func TestViewerWatch(t *testing.T) {
 	t.Run("one-load", inBubble(testWatchOneLoad))
 	t.Run("quit", inBubble(testWatchQuit))
 	t.Run("empty-wal", inBubble(testWatchEmptyWAL))
+	t.Run("solo", inBubble(testWatchSolo))
+}
+
+// testWatchSolo refreshes while one of two timelines shows alone.
+func testWatchSolo(t *testing.T) {
+	files := newFakeFiles(watchedDB, watchedWAL)
+	all := overlay()
+	failover := all.Timelines[0].ID
+	loader := &gatedLoader{next: alone(all, failover)}
+	opts := watchOptions(t, files, loader)
+	opts.Snapshot = all
+	var (
+		mu   sync.Mutex
+		last viewer.Match
+	)
+	opts.Load = func(m viewer.Match) (viewer.Snapshot, error) {
+		mu.Lock()
+		last = m
+		mu.Unlock()
+		return loader.load(m)
+	}
+	d := watching(opts)
+	defer d.quit()
+	d.press("1")
+
+	loader.mu.Lock()
+	loader.next.EventCounts = map[string]int{failover: 2, all.Timelines[1].ID: 7}
+	loader.mu.Unlock()
+	files.write(watchedWAL)
+	d.advance(3 * time.Second)
+
+	if calls := loader.counts().calls; calls != 2 {
+		t.Errorf("loads = %d; want 2", calls)
+	}
+	mu.Lock()
+	defer mu.Unlock()
+	if !slices.Equal(last.Timelines, []string{failover}) {
+		t.Errorf("refresh loaded timelines %v; want [%s]", last.Timelines, failover)
+	}
+	expectShows(t, d.screen(), "▯checkout-latency-regression 7")
 }
 
 // testWatchEmptyWAL writes as SQLite does: the writer's close checkpoints and deletes the -wal,

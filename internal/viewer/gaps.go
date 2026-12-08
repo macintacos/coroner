@@ -33,7 +33,11 @@ func (m Model) loudGapEndsAt(i int) bool { return m.gaps[m.list.rows[i].ID] >= l
 // clock's column; a shorter gap is a mark in the row's gutter.
 func (m Model) breaks(gap time.Duration, newDay string) []string {
 	if gap >= loudGap {
-		label := m.styles.gap.UnsetForeground().Render(formatGap(gap) + " · nothing recorded")
+		where := "recorded"
+		if name := m.shownAlone(); name != "" {
+			where = "in " + name
+		}
+		label := m.styles.gap.UnsetForeground().Render(formatGap(gap) + " · nothing " + where)
 		if newDay != "" {
 			label = newDay + " · " + label
 		}

@@ -100,7 +100,7 @@ func overlay() viewer.Snapshot {
 			ID: id, TimelineID: timelineID, Seq: seq, OccurredAt: at, Precision: timeline.PrecisionSecond, Source: new(source), Text: text,
 		}
 	}
-	return viewer.Snapshot{
+	return counted(viewer.Snapshot{
 		Timelines: []timeline.Timeline{
 			{ID: failover, Name: "mongo-failover", Title: "Primary failover"},
 			{ID: latency, Name: "checkout-latency-regression", Title: "Checkout latency"},
@@ -111,7 +111,24 @@ func overlay() viewer.Snapshot {
 			event("0199a1b2-0000-7000-8000-0000000000b2", latency, 2, utc(11, 3, 14, 7), "mongod", "Slow query on checkout.orders"),
 			event("0199a1b2-0000-7000-8000-0000000000a2", failover, 2, utc(11, 3, 15, 0), "mongod", "New primary elected"),
 		},
+	})
+}
+
+// counted is s with EventCounts tallying its events by timeline, as Load counts them.
+func counted(s viewer.Snapshot) viewer.Snapshot {
+	s.EventCounts = map[string]int{}
+	for _, e := range s.Events {
+		s.EventCounts[e.TimelineID]++
 	}
+	return s
+}
+
+// alone is s as Load reads it showing only the timeline timelineID: every timeline and count kept,
+// every event in Unfiltered, and only that timeline's in Events.
+func alone(s viewer.Snapshot, timelineID string) viewer.Snapshot {
+	s.Unfiltered = s.Events
+	s.Events = slices.DeleteFunc(slices.Clone(s.Events), func(e timeline.Event) bool { return e.TimelineID != timelineID })
+	return s
 }
 
 // badged is a timeline whose events each carry one evidence annotation, one comment and one
@@ -258,7 +275,7 @@ func sgrBefore(shown, text string) string {
 
 // expectFloors fails unless every SGR in shown keeps the contrast floors: nothing faint, bold
 // only on a loud gap's line and label, and a foreground colour only on a gap's line or ┆, a strip
-// silence's dots, evidence's ▌ or a timeline's ▍.
+// silence's dots, evidence's ▌ or a timeline's ▍ or ▯.
 func expectFloors(shown string) {
 	GinkgoHelper()
 	for _, sgr := range regexp.MustCompile(`\x1b\[([0-9;]*)m([^\x1b\n]*)(\x1b\[0?m)?`).FindAllStringSubmatch(shown, -1) {
@@ -268,10 +285,10 @@ func expectFloors(shown string) {
 		}
 		Expect(params).NotTo(ContainElement("2"), "faint before %q", text)
 		if slices.Contains(params, "1") {
-			Expect(text).To(MatchRegexp(`^(─+|[0-9][0-9dhms]* · nothing recorded)$`), "bold before %q", text)
+			Expect(text).To(MatchRegexp(`^(─+|[0-9][0-9dhms]* · nothing (recorded|in \S+))$`), "bold before %q", text)
 		}
 		if slices.ContainsFunc(params, func(p string) bool { return regexp.MustCompile(`^(3[0-7]|9[0-7])$`).MatchString(p) }) {
-			Expect(text == "▌" || text == "▍" || regexp.MustCompile(`^(─+|·+|┆)$`).MatchString(text)).
+			Expect(text == "▌" || text == "▍" || text == "▯" || regexp.MustCompile(`^(─+|·+|┆)$`).MatchString(text)).
 				To(BeTrue(), "foreground %v before %q", params, text)
 		}
 	}
@@ -2210,6 +2227,7 @@ var _ = Describe("the viewer", func() {
 			added := after.Events[3]
 			added.ID, added.Seq, added.OccurredAt, added.Text = "0199a1b2-0000-7000-8000-0000000000a3", 3, added.OccurredAt.Add(time.Minute), "Arrived"
 			after.Events = append(after.Events, added)
+			after = counted(after)
 			m := resize(open(before, viewer.Match{}, l), 120, 20)
 			Expect(lines(m)[2]).To(ContainSubstring("mongo-failover 2"))
 
@@ -2559,14 +2577,14 @@ var _ = Describe("the viewer", func() {
 				})
 			}
 
-			return s
+			return counted(s)
 		}
 		// canary is inc-7314-all filtered to its three canary events, all the rollout's.
 		canary := func() viewer.Snapshot {
 			s := demoOverlay(incAll()...)
 			s.Unfiltered = s.Events
 			s.Events = slices.DeleteFunc(slices.Clone(s.Events), func(e timeline.Event) bool { return !slices.Contains(e.Tags, "canary") })
-			return s
+			return counted(s)
 		}
 		openCanary := func() tea.Model {
 			return openOptions(viewer.Options{Snapshot: canary(), Overlay: "inc-7314-all", Match: viewer.Match{Tags: []string{"canary"}}}, l)
@@ -2987,6 +3005,167 @@ var _ = Describe("the viewer", func() {
 			Entry("a part several names share", "phase", ""),
 			Entry("no name with it as a part", "roo", ""),
 		)
+	})
+})
+
+var _ = Describe("showing one timeline", func() {
+	var (
+		l   *loader
+		all viewer.Snapshot
+	)
+
+	BeforeEach(func() {
+		all = demoOverlay(incAll()...)
+		l = &loader{}
+	})
+
+	id := func(i int) string { return all.Timelines[i].ID }
+
+	// solo is m after pressing digit with the loader answering with timeline i alone.
+	solo := func(m tea.Model, digit string, i int) tea.Model {
+		l.next = alone(all, id(i))
+		m, cmd := press(m, digit)
+		return settle(m, cmd)
+	}
+
+	// every is m after pressing k with the loader answering with every timeline.
+	every := func(m tea.Model, k string) tea.Model {
+		l.next = all
+		m, cmd := press(m, k)
+		return settle(m, cmd)
+	}
+
+	// jump is m after jumping with @ to checkout #22, at Nov 19 20:18.
+	jump := func(m tea.Model) tea.Model {
+		m, _ = press(m, "@")
+		m, _ = press(typeText(m, "Nov 19 20:18"), "enter")
+		return m
+	}
+
+	at22 := func() tea.Model { return jump(solo(openOverlay(all, l), "1", 0)) }
+
+	It("shows the 28m rule before checkout #22 on 1, then @ Nov 19 20:18", func() {
+		m := at22()
+
+		Expect(l.matches[len(l.matches)-1].Timelines).To(Equal([]string{id(0)}))
+		Expect(cursorLine(m)).To(HaveSuffix("#22"))
+		Expect(lines(m)[cursorIndex(m)-1]).To(ContainSubstring("28m · nothing in checkout"))
+	})
+
+	DescribeTable("shows every timeline again, keeping the cursor on checkout #22",
+		func(k string) {
+			m := every(at22(), k)
+
+			Expect(l.matches[len(l.matches)-1].Timelines).To(BeEmpty())
+			Expect(cursorLine(m)).To(HaveSuffix("#22"))
+		},
+		Entry("on 0", "0"),
+		Entry("on x", "x"),
+		Entry("on esc", "esc"),
+		Entry("on 1 pressed again", "1"),
+	)
+
+	It("loads nothing on 0 with every timeline shown, leaving the cursor where it was", func() {
+		m := jump(openOverlay(all, l))
+		before := cursorLine(m)
+
+		m, cmd := press(m, "0")
+
+		Expect(cmd).To(BeNil())
+		Expect(l.matches).To(BeEmpty())
+		Expect(cursorLine(m)).To(Equal(before))
+	})
+
+	It("shows another timeline alone on its number", func() {
+		solo(solo(openOverlay(all, l), "1", 0), "2", 1)
+
+		Expect(l.matches[len(l.matches)-1].Timelines).To(Equal([]string{id(1)}))
+	})
+
+	It("counts every opened timeline in the legend while one shows alone", func() {
+		legend := lines(solo(openOverlay(all, l), "1", 0))[2]
+
+		for _, item := range []string{`1▍\S* 46`, `2▯\S* 22`, `3▯\S* 17`, `4▯\S* 9`, `5▯\S* 16`} {
+			Expect(legend).To(MatchRegexp(item))
+		}
+	})
+
+	It("names the timeline with the other filters in the header", func() {
+		m := solo(openOverlay(all, l), "1", 0)
+		Expect(lines(m)[1]).To(ContainSubstring("timeline: checkout"))
+
+		tag := alone(all, id(0)).Events[0].Tags[0]
+		m, _ = press(m, "t")
+		m, cmd := press(typeText(m, tag), "enter")
+		m = settle(m, cmd)
+
+		Expect(l.matches[len(l.matches)-1].Timelines).To(Equal([]string{id(0)}))
+		Expect(lines(m)[1]).To(ContainSubstring("timeline: checkout · tag: " + tag))
+	})
+
+	It("keeps the timeline alone on r", func() {
+		m, cmd := press(solo(openOverlay(all, l), "1", 0), "r")
+		settle(m, cmd)
+
+		Expect(l.matches[len(l.matches)-1].Timelines).To(Equal([]string{id(0)}))
+	})
+
+	It("carries the search and the expanded events over", func() {
+		m := jump(openOverlay(all, l))
+		m, _ = press(m, "enter")
+		detail := lines(m)[cursorIndex(m)+1]
+		m, _ = press(m, "/")
+		m, _ = press(typeText(m, "checkout"), "enter")
+		m = jump(m)
+
+		m = solo(m, "1", 0)
+
+		Expect(cursorLine(m)).To(HaveSuffix("#22"))
+		Expect(lines(m)[cursorIndex(m)+1]).To(Equal(detail))
+		Expect(keyBar(resize(m, 120, 20))).To(ContainSubstring("n/N match"))
+	})
+
+	It("moves the cursor to the nearest checkout event when its event is hidden", func() {
+		m := openOverlay(all, l)
+		for !strings.Contains(cursorLine(m), "ledger") {
+			m, _ = press(m, "j")
+		}
+
+		m = solo(m, "1", 0)
+
+		Expect(cursorLine(m)).To(ContainSubstring("checkout"))
+	})
+
+	It("does nothing on 1 to 9 or 0 with one timeline open, and leaves them out of the key list", func() {
+		m := open(demo(), viewer.Match{}, l)
+		for _, k := range []string{"1", "9", "0"} {
+			_, cmd := press(m, k)
+			Expect(cmd).To(BeNil())
+		}
+		Expect(l.matches).To(BeEmpty())
+
+		m, _ = press(m, "?")
+		Expect(screen(m)).NotTo(ContainSubstring("show one timeline"))
+	})
+
+	It("lists 1–5 solo and 0 all in the key bar, and both in the key list", func() {
+		m := resize(openOverlay(all, l), 120, 20)
+		Expect(keyBar(m)).To(HavePrefix("enter expand • 1–5 solo • 0 all • "))
+
+		m, _ = press(m, "?")
+		Expect(screen(m)).To(ContainSubstring("show one timeline"))
+		Expect(screen(m)).To(ContainSubstring("show every timeline"))
+	})
+
+	It("fits at 60×20", func() {
+		m := resize(solo(openOverlay(all, l), "1", 0), 60, 20)
+
+		expectFloors(profiled(m, colorprofile.ANSI))
+		Expect(listRows(m)).To(BeNumerically(">=", 12))
+	})
+
+	It("draws checkout alone at the 28m silence", func() {
+		matchGolden("solo", screen(at22()))
 	})
 })
 
