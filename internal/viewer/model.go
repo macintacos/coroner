@@ -310,9 +310,8 @@ func (m Model) listKey(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
 		return m.nextMatch()
 	case key.Matches(msg, m.keys.previousMatch):
 		return m.previousMatch()
-	case key.Matches(msg, m.keys.clear) && m.search.query != "":
-		m.search = search{}
-		return m.render(), nil
+	case key.Matches(msg, m.keys.clear) && m.search.open():
+		return m.endSearch(), nil
 	case (key.Matches(msg, m.keys.clearFilters) || key.Matches(msg, m.keys.clear)) && m.pending.narrows():
 		return m.load(Match{})
 	case key.Matches(msg, m.keys.jump):
@@ -632,7 +631,7 @@ func (m Model) show(snapshot Snapshot, match Match) Model {
 		m.links[l.Link.FromEventID] = append(m.links[l.Link.FromEventID], linkView{kind: l.Link.Kind, outgoing: true, far: l.To})
 		m.links[l.Link.ToEventID] = append(m.links[l.Link.ToEventID], linkView{kind: l.Link.Kind, far: l.From})
 	}
-	if m.search.query != "" {
+	if m.search.open() {
 		m.search = find(m.search.query, snapshot.Events, m.annotations)
 	}
 	m.attachments = map[string][]timeline.Attachment{}

@@ -134,7 +134,7 @@ func (m Model) footer() string {
 	keys.back.SetEnabled(len(m.back) > 0)
 
 	bar := keyMap.ShortHelp
-	if m.search.query != "" {
+	if m.search.open() {
 		bar = keyMap.SearchHelp
 	}
 	h := m.help

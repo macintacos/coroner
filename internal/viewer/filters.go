@@ -60,45 +60,74 @@ func listHead(value string) string {
 }
 
 // matchesRow is the line under an open filter prompt: tab, then up to shownMatches matches in a
-// window holding the one tab takes, marked ›, then the prompt's keys; only the keys when nothing
-// but what is typed matches. Each match shows only the name after the value's last comma, and the
-// row is cut whole at the window's width.
+// window as wide as fits around the one tab takes, marked ›, ending in … while more lie past it,
+// then the prompt's keys, or esc close alone where they don't fit; only the keys when nothing
+// but what is typed matches. With nothing typed, textinput matches nothing, so the row lists as
+// many names as fit before the keys, without tab. Each match shows only the name after the
+// value's last comma.
 func (m Model) matchesRow() string {
-	keys := "enter apply • esc close"
+	const keys = "enter apply • esc close"
 	value := m.input.Value()
-	shown, current := m.input.AvailableSuggestions(), -1
-	if value != "" {
-		shown, current = m.input.MatchedSuggestions(), m.input.CurrentSuggestionIndex()
+	if value == "" {
+		return m.namesRow(m.input.AvailableSuggestions(), keys)
 	}
-	shown, current = withoutTyped(shown, current, value)
+
+	shown, current := withoutTyped(m.input.MatchedSuggestions(), m.input.CurrentSuggestionIndex(), value)
 	if len(shown) == 0 {
 		return keys
 	}
 
-	first := max(0, current-shownMatches+1)
-	shown = shown[first:min(first+shownMatches, len(shown))]
+	current = min(max(current, 0), len(shown)-1)
 	head := len(listHead(value))
-	row := "tab"
+	labels := make([]string, len(shown))
 	for i, s := range shown {
-		label := s[min(head, len(s)):]
-		if first+i == current {
-			label = "›" + label
+		labels[i] = s[min(head, len(s)):]
+	}
+	labels[current] = "›" + labels[current]
+	row := func(first, last int) string {
+		r := "tab " + strings.Join(labels[first:last], " · ")
+		if first > 0 || last < len(labels) {
+			r += " · …"
 		}
-		label = " · " + label
-		if i == 0 {
-			label = " " + strings.TrimPrefix(label, " · ")
+		return r
+	}
+	fits := func(first, last int) bool { return lipgloss.Width(row(first, last)) <= m.width }
+	first, last := current, current+1
+	for first > 0 && last-first < shownMatches && fits(first-1, last) {
+		first--
+	}
+	for last < len(labels) && last-first < shownMatches && fits(first, last+1) {
+		last++
+	}
+
+	matches := row(first, last)
+	for _, tail := range []string{"   ↑/↓ cycle • " + keys, "   esc close"} {
+		if lipgloss.Width(matches+tail) <= m.width {
+			return matches + tail
 		}
-		if lipgloss.Width(row+label) > m.width {
+	}
+
+	return matches
+}
+
+// namesRow is as many of names, joined by ·, as fit before keys, then keys.
+func (m Model) namesRow(names []string, keys string) string {
+	row := ""
+	for _, name := range names {
+		next := name
+		if row != "" {
+			next = row + " · " + name
+		}
+		if lipgloss.Width(next+"   "+keys) > m.width {
 			break
 		}
-		row += label
+		row = next
+	}
+	if row == "" {
+		return keys
 	}
 
-	if lipgloss.Width(row+"   ↑/↓ cycle • "+keys) <= m.width {
-		row += "   ↑/↓ cycle • " + keys
-	}
-
-	return row
+	return row + "   " + keys
 }
 
 // meant is the name in names equal to typed ignoring case, else the only one holding typed as a
@@ -126,7 +155,7 @@ func meant(names []string, typed string) string {
 }
 
 // filter loads match, unless a source or tag in it can't be one: then it says so, offering the
-// timeline's name or the grammar's repair for it, and loads nothing.
+// timeline's name for it or for the grammar's repair of it, and loads nothing.
 func (m Model) filter(match Match) (Model, tea.Cmd) {
 	checks := []struct {
 		p        prompt
@@ -142,7 +171,7 @@ func (m Model) filter(match Match) (Model, tea.Cmd) {
 	for _, c := range checks {
 		for _, typed := range c.typed {
 			if c.validate(typed) != nil {
-				name := cmp.Or(meant(c.names, typed), c.suggest(typed))
+				name := cmp.Or(meant(c.names, typed), meant(c.names, c.suggest(typed)))
 				return m.say(offering(fmt.Sprintf("%q isn't a valid %s", typed, c.noun), match, c.p, typed, name, true)), nil
 			}
 		}

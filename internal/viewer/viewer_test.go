@@ -1897,6 +1897,35 @@ var _ = Describe("filter suggestions", func() {
 		Expect(keyBar(m)).To(ContainSubstring("cause:root"))
 	})
 
+	It("keeps the current match on the row however far it cycles", func() {
+		m, _ := press(resize(open(demo(), viewer.Match{}, l), 60, 20), "t")
+		m = typeText(m, "phase:")
+		for range 6 {
+			m, _ = press(m, "down")
+			Expect(lines(m)[len(lines(m))-2]).To(ContainSubstring(current(m)))
+		}
+	})
+
+	It("lists names without tab, keeping the prompt's keys, while nothing is typed", func() {
+		for _, width := range []int{80, 60} {
+			m, _ := press(resize(open(demo(), viewer.Match{}, l), width, 20), "t")
+			Expect(keyBar(m)).To(SatisfyAll(
+				Not(HavePrefix("tab")), Not(ContainSubstring("›")),
+				HaveSuffix("enter apply • esc close"), ContainSubstring(" · ")), "at %d columns", width)
+		}
+	})
+
+	It("keeps esc close on the row where the cycle keys don't fit", func() {
+		m, _ := press(resize(open(demo(), viewer.Match{}, l), 60, 20), "t", "c", "a", "u")
+		Expect(keyBar(m)).To(SatisfyAll(ContainSubstring("›"), HaveSuffix("esc close")))
+	})
+
+	It("marks matches that lie past the row", func() {
+		m, _ := press(resize(open(demo(), viewer.Match{}, l), 80, 24), "t")
+		m = typeText(m, "db, ph")
+		Expect(keyBar(m)).To(ContainSubstring("…"))
+	})
+
 	It("shows the matches under the prompt", func() {
 		m, _ := press(open(demo(), viewer.Match{}, l), "t", "c", "a", "u")
 		matchGolden("filter-prompt", screen(m))
@@ -1930,7 +1959,9 @@ var _ = Describe("did-you-mean", func() {
 	})
 
 	It("offers the repaired name for one that can't be a tag, on one line at 80 columns, without loading", func() {
-		m, _ := press(open(fixture(), viewer.Match{}, l), "t")
+		s := fixture()
+		s.Tags = append(s.Tags, "election")
+		m, _ := press(open(s, viewer.Match{}, l), "t")
 		m, cmd := press(typeText(m, "Election"), "enter")
 		Expect(cmd).To(BeNil())
 		Expect(l.matches).To(BeEmpty())
@@ -1943,6 +1974,16 @@ var _ = Describe("did-you-mean", func() {
 		m, cmd = press(m, "tab")
 		settle(m, cmd)
 		Expect(l.matches).To(HaveExactElements(viewer.Match{Tags: []string{"election"}}))
+	})
+
+	It("offers no repair the timeline doesn't carry", func() {
+		m, _ := press(open(demo(), viewer.Match{}, l), "t")
+		m, _ = press(typeText(m, "Election"), "enter")
+		Expect(statusLine(m)).To(SatisfyAll(ContainSubstring(`"Election"`), Not(ContainSubstring("tab"))))
+
+		_, cmd := press(m, "tab")
+		Expect(cmd).To(BeNil())
+		Expect(l.matches).To(BeEmpty())
 	})
 
 	It("keeps the rest of the filter when tab loads the did-you-mean", func() {

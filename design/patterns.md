@@ -120,7 +120,11 @@ view were picked.
 - The header's line 2 counts the events and names each filter:
   `source: a or b · tag: x and y · text: "…"`.
 - While a source, tag or text prompt is open, the key bar's line lists its matches,
-  `tab ›current · other`, the current one marked `›`.
+  `tab ›current · other · …`, the current one marked `›` and `…` ending them while more
+  lie past the row. Its keys fall back to `esc close` where they do not fit. With nothing
+  typed it lists names without `tab`, then `enter apply • esc close`.
+- A did-you-mean offers only a name the timeline carries.
+- `?` lists `tab accept` beside `esc close`.
 - The status line holds the open prompt. Otherwise it holds the newest message, which the
   next key clears.
 - The key bar's source, tag and text filter keys share one `s/t/f filter` hint. From a

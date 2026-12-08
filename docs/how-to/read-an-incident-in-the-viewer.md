@@ -456,8 +456,9 @@ tab ›cause:contributing · cause:root   ↑/↓ cycle • enter apply • esc 
 ```
 
 A name that can't be a source or tag keeps the filter before it; a name no event carries
-applies as typed. Either way the viewer says so on one line, offering the closest name
-when there is one. Once the prompt closes, `tab` on the event list applies the offer:
+applies as typed; when one of the timeline's names holds it, as `cause:root` holds `root`,
+the status line offers that name. Once the prompt closes, `tab` on the event list applies
+the offer:
 
 ```text
 no event is tagged "root" · tab → cause:root
@@ -527,7 +528,7 @@ Keys
 ↓/j    dn/scroll    i     overview        t filter by tag       esc    close
 pgup   page up      @     jump to time    f filter by text      q      quit
 pgdn   page down    /     search          x clear filters       ctrl+c interrupt
-g/home first        n     next match
+g/home first        n     next match                            tab    accept
 G/end  last         N     prev match
                     esc   clear
                     l     follow link

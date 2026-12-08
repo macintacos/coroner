@@ -80,6 +80,6 @@ func (k keyMap) FullHelp() [][]key.Binding {
 		{up, down, k.pageUp, k.pageDown, k.top, k.bottom},
 		{k.expand, k.overview, jump, k.search, k.nextMatch, k.previousMatch, k.clear, link, back, k.strip, k.refresh},
 		{source, tag, contains, k.clearFilters},
-		{k.help, k.cancel, k.quit, k.interrupt},
+		{k.help, k.cancel, k.quit, k.interrupt, k.accept},
 	}
 }
