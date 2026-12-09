@@ -107,6 +107,13 @@ view were picked.
 - Top to bottom: the header, the list, the strip, the status line and the key bar.
 - The header takes 2 lines, or 3 when several timelines are open: the third holds the
   legend.
+- Header line 1: one timeline's name, its title cut with `…` so the zone always shows, and
+  `times in <zone>`; with several timelines, the overlay's name or `<n> timelines`, and
+  the zone.
+- Header line 2, joined by ` · ` and cut from the right: the event count and filter; the
+  span, as `Tue Nov 17 → Tue Nov 24`, from the days the list files the first and last
+  events under, over every event; the first two distinct refs and `+n refs`; and
+  `n timeline annotations (i)` when there are any.
 - The strip takes 3 lines, shown when the terminal has at least 24 rows. With several
   timelines it gives each timeline a lane only while at most 8 timelines are open and the
   list keeps at least 15 rows; otherwise all timelines share one strip (§ Strip).
@@ -115,7 +122,8 @@ view were picked.
 - The key bar's source, tag and text filter keys share one `s/t/f filter` hint. From a
   submitted search until esc or a blank search clears it, `n/N match` stands in for
   `/ search`. After `@ jump` the bar shows `l link`, or `bksp back` in its place while
-  there is a way back; at 80 columns there is room for only one.
+  there is a way back; at 80 columns there is room for only one. `i overview` shows before
+  `? keys` only where the whole bar fits with it.
 - The time zone shows once, in the header.
 - The screen works down to 60×20, where the list keeps at least 12 rows.
 
@@ -177,6 +185,18 @@ view were picked.
   `#seq`, then that event's text, cut with `…` at the edge. When the event has several
   links, each line starts with its number.
 - A comment's head and text read in italic; evidence stays roman.
+
+### Overview
+
+- `i` replaces the list with the overview, under the header: `Overview`, a blank line,
+  then a block per timeline: its short name and title, its refs packed at the detail's
+  indent with ` · `, and its annotations on the whole timeline drawn as in the detail,
+  attachments as `▣ name · size` lines.
+- Then `Tags`, each as `tag n`, `cause:` and `phase:` first, and `Sources`, each as
+  `source n` by name, packed with two spaces and counted over every event. With none,
+  `No tags.` or `No sources.` sits under the heading.
+- No colour or bold beyond what the detail's annotations use.
+- `↑`/`↓`, `pgup`/`pgdn` and `g`/`G` scroll it; `esc` or `i` closes it and `q` quits.
 
 ### Gaps
 
@@ -272,7 +292,6 @@ picker's bubbles list keys that `Pick()` sets in `internal/viewer/picker.go`; th
 | `E` | list | expand or collapse every event | [EXC-2554](https://linear.app/macintacos/issue/EXC-2554/add-keys-for-gaps-days-and-half-pages) |
 | `x` | list | clear every filter | [EXC-2552](https://linear.app/macintacos/issue/EXC-2552/make-filters-visible-and-easy-to-clear) |
 | tab | prompt | accept the suggestion or did-you-mean | [EXC-2552](https://linear.app/macintacos/issue/EXC-2552/make-filters-visible-and-easy-to-clear) |
-| `i` | list | the timeline overview | [EXC-2556](https://linear.app/macintacos/issue/EXC-2556/show-a-timelines-overview-and-refs) |
 | `o` | list | open the cursor event's attachment | [EXC-2557](https://linear.app/macintacos/issue/EXC-2557/open-attachments-from-the-viewer) |
 
 Esc on the list clears the search first, then, with no search open, every filter

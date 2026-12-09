@@ -19,6 +19,13 @@ header's right side names the zone, as `times in America/New_York`.
 [Timestamps and time zones](../explanation/timestamps-and-timezones.md) explains how
 coroner reads and shows times.
 
+A timeline with no events says `No events yet. Add one with:` above the command that adds
+one to the timeline on screen, its name quoted for the shell:
+
+```sh
+coroner event add -t 'mongo-outage' '<text>'
+```
+
 ## View several timelines as one
 
 ```sh
@@ -32,19 +39,21 @@ for each of its timelines, and takes neither `-t` nor a timeline name beside it.
 
 The viewer merges their events in the order they happened; events at the same instant
 order by timeline ID, not the order `-t` or the overlay names them, then by seq. The
-header joins the names with ` + ` and shows a title only for a single timeline. Each row
-starts with a column naming its timeline by its short name, tinted with that timeline's
-color. A short name drops the longest prefix, ending at a `-`, that the name shares with
-another timeline in the view, so `inc-7314-checkout` reads `checkout` and
-`inc-7314-ledger-db` reads `ledger-db`, while `ledger-v4.12-rollout`, which shares no
-prefix, stays whole. Names whose short forms would match stay whole. The column is as wide
-as the widest short name, up to a quarter of the window but at least 16 cells. The viewer
-cuts a longer name with `…`. Here is `inc-7314-all` after `@ Nov 19 19:33`; at 80 columns
-this overlay has no room for its source column:
+header's first line names the overlay opened with `--overlay`, or counts the timelines, as
+`2 timelines`, and shows no title; the overview (`i`) lists each timeline with its title.
+An overlay viewed from the picker reads as a count too. Each row starts with a column
+naming its timeline by its short name, tinted with that timeline's color. A short name
+drops the longest prefix, ending at a `-`, that the name shares with another timeline in
+the view, so `inc-7314-checkout` reads `checkout` and `inc-7314-ledger-db` reads
+`ledger-db`, while `ledger-v4.12-rollout`, which shares no prefix, stays whole. Names
+whose short forms would match stay whole. The column is as wide as the widest short name,
+up to a quarter of the window but at least 16 cells. The viewer cuts a longer name with
+`…`. Here is `inc-7314-all` after `@ Nov 19 19:33`; at 80 columns this overlay has no room
+for its source column:
 
 ```text
-inc-7314-checkout + inc-7314-ledger-db + ledger-v4.12-rollout + inc-7314-edge-t…
-110 events
+inc-7314-all                                           times in America/New_York
+110 events · Tue Nov 10 → Tue Nov 24 · INC-7314 · PD-88412 · +6 refs · 7 timeli…
   ledger-db              19:12:15 autovacuum on tax_adjustments c…            #7
   checkout               19:14:40 Status page: Investigating, ele…  ⇄1        #7
   customer-impact        19:14:40 Status page: Investigating        ⇄1        #4
@@ -84,14 +93,14 @@ line names the filter, and the `s`, `t` and `f` prompts open holding these value
 
 ```text
 mongo-outage  Primary election storm                   times in America/New_York
-3 events from mongod or slack, tagged election
+3 events from mongod or slack, tagged election · Thu Sep 10 → Fri Sep 11 · 1 ti…
 ```
 
 ## Read the rows
 
 ```text
 mongo-outage  Primary election storm                   times in America/New_York
-5 events
+5 events · Thu Sep 10 → Sat Sep 12 · 1 timeline annotation (i)
   ── Thu 2026-09-10 ────────────────────────────────────────────────────────────
 ›  23:14:07 Primary stepped down                                 mongod ▌1 │1 #2
   ── Fri 2026-09-11 · 46m · nothing recorded ───────────────────────────────────
@@ -104,8 +113,19 @@ mongo-outage  Primary election storm                   times in America/New_York
 enter expand • s/t/f filter • / search • @ jump • l link • ? keys • q quit
 ```
 
-The header's first line holds the timeline's name, its title and `times in <zone>`; the
-second, the event count (`1 event`, `5 events`) and any filter.
+The header's first line holds the timeline's name, its title and `times in <zone>`; a long
+title is cut with `…` so the zone always shows. The second line holds, joined by ` · `:
+
+- the event count (`1 event`, `5 events`) and any filter;
+- the days the timeline spans, as `Thu Sep 10 → Sat Sep 12`, counted over every event
+  whatever the filter keeps;
+- the first two refs of the timelines on screen, then how many more, as `+2 refs`;
+- how many annotations sit on the whole timeline rather than an event, as
+  `1 timeline annotation (i)`, where `(i)` names the key that shows them
+  ([Read the overview](#read-the-overview)).
+
+A second line too wide for the window is cut from the right with `…`, so at 80 columns a
+timeline with many refs can lose its annotation count.
 
 Each row reads, left to right:
 
@@ -162,7 +182,7 @@ starts at 00:42:30, so no gap separates them. This screen shows every tier, and 
 
 ```text
 inc-7314-checkout  Checkout errors                     times in America/New_York
-9 events
+9 events · Thu Sep 10 → Fri Sep 11
   ── Thu 2026-09-10 ────────────────────────────────────────────────────────────
 ›  19:36:00 Checkout errors climb                                             #1
 ┆  19:41:09 5xx jumps to 31%                                                  #2
@@ -264,8 +284,33 @@ file, and [`coroner attachment export`](../reference/cli/coroner_attachment_expo
 copies it out.
 
 When an expanded event is taller than the screen, `↑` and `↓` scroll it a line at a time
-before moving to the next event. The viewer shows only annotations on events, not
-annotations on the timeline itself.
+before moving to the next event. Annotations on the whole timeline show in the overview
+([Read the overview](#read-the-overview)).
+
+## Read the overview
+
+`i` opens the overview of the timelines on screen: each timeline's short name and title,
+its refs, and its annotations on the whole timeline, shown as an expanded event's are;
+then `Tags`, each tag with how many events carry it, `cause:` and `phase:` first; then
+`Sources`, each source with its event count, by name. The counts cover every event,
+whatever the filter keeps. The header's `(i)` points here. The top of
+`inc-7314-checkout`'s overview:
+
+```text
+Overview
+
+  inc-7314-checkout  Checkout 5xx storm during the Early Access email blast
+    INC-7314 · PD-88412 · https://example.slack.com/archives/C07INC7314
+    https://status.example.com/incidents/7314
+    │ comment · deshawn
+    │ Root cause: ledger-service v4.12.0 (PR #4471) added a tax_adjustments
+    │ lookup by order_id to every checkout, and the index it needed (migration
+    │ 0194, PR #4502) never shipped.
+```
+
+`↑`/`↓`, `pgup`/`pgdn` and `g`/`G` scroll it, `esc` or `i` closes it, and `q` quits from
+it. The key bar shows `i overview` only where the window is wide enough for it beside
+every other hint; `?` always lists it.
 
 ## Follow a link
 
@@ -274,8 +319,8 @@ expands it. In the demo, checkout #22 is the same finding as ledger-db #16, so i
 counts `⇄1` and its detail names the other event:
 
 ```text
-inc-7314-checkout  Checkout 5xx storm during the Early Access email blast times…
-46 events
+inc-7314-checkout  Checkout 5xx storm during the Ear…  times in America/New_York
+46 events · Tue Nov 17 → Tue Nov 24 · INC-7314 · PD-88412 · +2 refs · 4 timelin…
   ── 28m · nothing recorded ────────────────────────────────────────────────────
 ›  20:18:30 cause:root pg_stat_statements: the top q…  slack        ▌2 │3 ⇄1 #22
     pg_stat_statements: the top query is the tax_adjustments lookup by order_id,
@@ -300,8 +345,8 @@ With `inc-7314-ledger-db` open beside it, `l` lands on ledger-db #16, whose deta
 back:
 
 ```text
-inc-7314-checkout + inc-7314-ledger-db                 times in America/New_York
-68 events
+2 timelines                                            times in America/New_York
+68 events · Mon Nov 16 → Tue Nov 24 · INC-7314 · PD-88412 · +3 refs · 5 timelin…
     │ 10:05 promotion, which matches the p99 slope in checkout-p99.png from
     │ 19:03.
     │ comment · priya
@@ -363,8 +408,8 @@ On `inc-7314-checkout`, `/` `rows removed` lands on #22, whose EXPLAIN evidence 
 text, and scrolls to its line, since the event is taller than the screen:
 
 ```text
-inc-7314-checkout  Checkout 5xx storm during the Early Access email blast times…
-46 events
+inc-7314-checkout  Checkout 5xx storm during the Ear…  times in America/New_York
+46 events · Tue Nov 17 → Tue Nov 24 · INC-7314 · PD-88412 · +2 refs · 4 timelin…
     ▌ ------------------------------------------------------------------------…→
     ▌  Limit  (cost=412883.21..412883.34 rows=50 width=71) (actual time=3911.2…→
     ▌    Buffers: shared hit=18233 read=171044
@@ -442,10 +487,11 @@ lists it.
 | `@`            | Jump to a time.                                                      |
 | `l`            | Follow the cursor event's link; asks which when there are several.   |
 | `backspace`    | Go back to where `l` left.                                           |
+| `i`            | Show the overview; `i` or `esc` closes it, and `q` quits from it.    |
 | `b`            | Show or hide the time strip.                                         |
 | `r`            | Refresh.                                                             |
 | `?`            | Show every key; `?` or `esc` closes the list, and `q` quits from it. |
-| `esc`          | Close a prompt or the key list; on the list, clear the search.       |
+| `esc`          | Close a prompt, the key list or the overview; else clear the search. |
 | `q`            | Quit.                                                                |
 | `ctrl+c`       | Stop coroner, which exits with code 130.                             |
 
@@ -455,11 +501,12 @@ lists it.
 Keys
 
 ↑/k    up/scroll    enter expand          s filter by source    ?      keys
-↓/j    dn/scroll    @     jump to time    t filter by tag       esc    close
-pgup   page up      /     search          f filter by text      q      quit
-pgdn   page down    n     next match                            ctrl+c interrupt
-g/home first        N     prev match
-G/end  last         esc   clear search
+↓/j    dn/scroll    i     overview        t filter by tag       esc    close
+pgup   page up      @     jump to time    f filter by text      q      quit
+pgdn   page down    /     search                                ctrl+c interrupt
+g/home first        n     next match
+G/end  last         N     prev match
+                    esc   clear search
                     l     follow link
                     bksp  go back
                     b     strip

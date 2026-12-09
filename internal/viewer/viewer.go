@@ -21,7 +21,7 @@ var ErrInterrupted = errors.New("interrupted")
 
 // Snapshot is one read of a timeline, or of several read together as an overlay.
 type Snapshot struct {
-	// Timelines are in the order they were selected, which picks each one's color.
+	// Timelines are in the order they were selected, which picks each one's color, never empty.
 	Timelines []timeline.Timeline
 	// Events are in timeline.CompareEvents order.
 	Events []timeline.Event
@@ -37,8 +37,8 @@ type Snapshot struct {
 	Links []timeline.LinkEnds
 }
 
-// measured are the events the event list sizes its columns by.
-func (s Snapshot) measured() []timeline.Event {
+// allEvents are every event of the timelines, whatever the filter keeps.
+func (s Snapshot) allEvents() []timeline.Event {
 	if len(s.Unfiltered) == 0 {
 		return s.Events
 	}
@@ -99,6 +99,9 @@ type Options struct {
 	// Location is the zone times show in, and typed times are read in.
 	Location  *time.Location
 	ZoneLabel string // shown verbatim in the header, e.g. "America/New_York" or "local"
+	// Overlay is the saved overlay's name the header shows in place of the timelines' count; empty
+	// when the timelines were not opened as a saved overlay.
+	Overlay string
 	// Now is the clock loads are timed by.
 	Now func() time.Time
 }

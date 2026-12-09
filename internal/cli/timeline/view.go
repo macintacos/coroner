@@ -123,6 +123,9 @@ func openViewer(ctx context.Context, app clikit.App, inv clikit.Invocation, z cl
 		ZoneLabel: z.Label,
 		Now:       app.Now,
 	}
+	if inv.Timelines.Overlay != nil {
+		opts.Overlay = *inv.Timelines.Overlay
+	}
 
 	err := errors.Join(viewer.Run(ctx, term, opts), flush())
 	if errors.Is(err, viewer.ErrInterrupted) {

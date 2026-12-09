@@ -16,6 +16,7 @@ import (
 	tea "charm.land/bubbletea/v2"
 	"charm.land/lipgloss/v2"
 	"github.com/charmbracelet/colorprofile"
+	"github.com/charmbracelet/x/ansi"
 	. "github.com/onsi/ginkgo/v2"
 	. "github.com/onsi/gomega"
 
@@ -196,6 +197,18 @@ func commented(body string) viewer.Snapshot {
 	return s
 }
 
+// expectShownVisibly expects each of words followed by visible on m's screen, and none of raw in
+// what m sends the terminal.
+func expectShownVisibly(m tea.Model, words []string, visible string, raw []string) {
+	GinkgoHelper()
+	for _, word := range words {
+		Expect(screen(m)).To(ContainSubstring(word + visible))
+	}
+	for _, r := range raw {
+		Expect(m.View().Content).NotTo(ContainSubstring(r))
+	}
+}
+
 // resized is m in a window width columns wide.
 func resized(m tea.Model, width int) tea.Model {
 	m, _ = m.Update(tea.WindowSizeMsg{Width: width, Height: 20})
@@ -276,15 +289,21 @@ func (l *loader) load(match viewer.Match) (viewer.Snapshot, error) {
 }
 
 func open(snapshot viewer.Snapshot, match viewer.Match, l *loader) tea.Model {
-	m := viewer.New(viewer.Options{
-		Snapshot:  snapshot,
-		Match:     match,
-		Load:      l.load,
-		Location:  newYork(),
-		ZoneLabel: "America/New_York",
-		Now:       func() time.Time { return utc(12, 21, 30, 0) },
-	})
-	next, _ := m.Update(tea.WindowSizeMsg{Width: 80, Height: 20})
+	return openOptions(viewer.Options{Snapshot: snapshot, Match: match}, l)
+}
+
+// openOverlay opens snapshot as the saved overlay named overlay.
+func openOverlay(snapshot viewer.Snapshot, overlay string, l *loader) tea.Model {
+	return openOptions(viewer.Options{Snapshot: snapshot, Overlay: overlay}, l)
+}
+
+// openOptions opens opts at 80×20 in America/New_York at a fixed clock, loading through l.
+func openOptions(opts viewer.Options, l *loader) tea.Model {
+	opts.Load = l.load
+	opts.Location = newYork()
+	opts.ZoneLabel = "America/New_York"
+	opts.Now = func() time.Time { return utc(12, 21, 30, 0) }
+	next, _ := viewer.New(opts).Update(tea.WindowSizeMsg{Width: 80, Height: 20})
 	return next
 }
 
@@ -415,6 +434,10 @@ var _ = Describe("the viewer", func() {
 		}),
 		Entry("the ? keys", func(l *loader) tea.Model {
 			m, _ := press(open(fixture(), viewer.Match{}, l), "?")
+			return m
+		}),
+		Entry("the i overview", func(l *loader) tea.Model {
+			m, _ := press(resize(open(demoOverlay("inc-7314-checkout"), viewer.Match{}, l), 80, 400), "i")
 			return m
 		}),
 		Entry("an overlay", func(l *loader) tea.Model { return open(overlay(), viewer.Match{}, l) }, "mongo-failover", "checkout-latency-re…"),
@@ -605,6 +628,26 @@ var _ = Describe("the viewer", func() {
 			matchGolden("empty", screen(open(empty, viewer.Match{}, l)))
 		})
 
+		It("suggests adding an event to the timeline on screen", func() {
+			Expect(screen(open(demoTimeline("inc-7350-search-latency"), viewer.Match{}, l))).To(ContainSubstring("coroner event add -t 'inc-7350-search-latency' '<text>'"))
+		})
+
+		It("marks where a narrow window cuts the command it suggests", func() {
+			empty := fixture()
+			empty.Events, empty.Annotations = nil, nil
+			empty.Timelines[0].Name = "api-gw-cert-expiry-2026-10-02"
+
+			Expect(lines(resize(open(empty, viewer.Match{}, l), 60, 20))).To(ContainElement(SatisfyAll(ContainSubstring("coroner event add -t 'api-gw"), HaveSuffix("…"))))
+		})
+
+		It("quotes a timeline name holding ' as one POSIX word in the command it suggests", func() {
+			empty := fixture()
+			empty.Events, empty.Annotations = nil, nil
+			empty.Timelines[0].Name = "it's"
+
+			Expect(screen(open(empty, viewer.Match{}, l))).To(ContainSubstring(`-t 'it'\''s'`))
+		})
+
 		It("keeps the evidence mark on each line of a body with carriage returns", func() {
 			crlf := fixture()
 			crlf.Annotations[0].Body = "replSetStepDown called\r\nterm 12 -> 13\r"
@@ -764,7 +807,7 @@ var _ = Describe("the viewer", func() {
 		})
 
 		It("matches the INC-7314 overlay's screen", func() {
-			m, _ := press(open(demoOverlay(incAll()...), viewer.Match{}, l), "@")
+			m, _ := press(openOverlay(demoOverlay(incAll()...), "inc-7314-all", l), "@")
 			m, _ = press(typeText(m, "Nov 19 19:33"), "enter")
 
 			matchGolden("overlay-demo", screen(m))
@@ -971,12 +1014,7 @@ var _ = Describe("the viewer", func() {
 				s.Attachments[0].Filename = "file" + control
 				m := opened(s, 160, 40)
 
-				for _, word := range []string{"text", "https://example.com/url", "author", "evidence", "annotator", "comment", "file"} {
-					Expect(screen(m)).To(ContainSubstring(word + visible))
-				}
-				for _, r := range raw {
-					Expect(m.View().Content).NotTo(ContainSubstring(r))
-				}
+				expectShownVisibly(m, []string{"text", "https://example.com/url", "author", "evidence", "annotator", "comment", "file"}, visible, raw)
 			},
 			controlCharacters,
 		)
@@ -1508,6 +1546,214 @@ var _ = Describe("the viewer", func() {
 			Expect(err).To(MatchError(context.Canceled))
 			Expect(err).NotTo(MatchError(viewer.ErrInterrupted))
 		})
+	})
+
+	Describe("the overview", func() {
+		checkout := func() tea.Model { return open(demoOverlay("inc-7314-checkout"), viewer.Match{}, l) }
+		trimmed := func(m tea.Model) []string {
+			var out []string
+			for _, line := range lines(m) {
+				out = append(out, strings.TrimSpace(line))
+			}
+			return out
+		}
+
+		It("opens the timeline's overview on i", func() {
+			m, _ := press(checkout(), "i")
+			matchGolden("overview", screen(m))
+		})
+
+		It("shows every annotation on the whole timeline with its author, every ref, the tags and the sources", func() {
+			m, _ := press(resize(checkout(), 80, 400), "i")
+			shown := screen(m)
+
+			for _, head := range []string{"comment · deshawn", "comment · priya", "evidence · bridge-call · deshawn", "comment · claude"} {
+				Expect(regexp.MustCompile(`(?m)[│▌] `+regexp.QuoteMeta(head)+` *$`).FindAllString(shown, -1)).To(HaveLen(1), head)
+			}
+			for _, ref := range []string{"INC-7314", "PD-88412", "https://example.slack.com/archives/C07INC7314", "https://status.example.com/incidents/7314"} {
+				Expect(shown).To(ContainSubstring(ref))
+			}
+			all := trimmed(m)
+			start := slices.Index(all, "Tags") + 1
+			tags := strings.Join(all[start:start+slices.Index(all[start:], "")], "  ")
+			Expect(tags).To(MatchRegexp(`^(cause:\S+ \d+  )+(phase:\S+ \d+  )+[^cp]`))
+			Expect(tags).To(ContainSubstring("  db 2"))
+			Expect(all).To(ContainElement("Sources"))
+			Expect(all).To(ContainElement(HavePrefix("▌ ▣ bridge-call-notes.md · ")))
+		})
+
+		It("says there are no tags and no sources under their headings when no event has one", func() {
+			m, _ := press(open(demoOverlay("inc-7350-search-latency"), viewer.Match{}, l), "i")
+			shown := lines(m)
+			below := func(heading string) string {
+				i := slices.IndexFunc(shown, func(line string) bool { return strings.TrimRight(line, " ") == "  "+heading })
+				Expect(i).NotTo(Equal(-1), heading)
+				return strings.TrimRight(shown[i+1], " ")
+			}
+
+			Expect(below("Tags")).To(Equal("    No tags."))
+			Expect(below("Sources")).To(Equal("    No sources."))
+		})
+
+		It("wraps a long title past its first line at the detail's indent and full width", func() {
+			s := demoOverlay("inc-7314-checkout")
+			s.Timelines[0].Title = strings.Repeat("word ", 30)
+			m, _ := press(resize(open(s, viewer.Match{}, l), 60, 40), "i")
+			shown := lines(m)
+
+			first := slices.IndexFunc(shown, func(line string) bool { return strings.HasPrefix(line, "  inc-7314-checkout  word") })
+			continued := strings.TrimRight(shown[first+1], " ")
+			Expect(continued).To(HavePrefix("    word"))
+			firstText := strings.TrimPrefix(strings.TrimRight(shown[first], " "), "  inc-7314-checkout  ")
+			Expect(len(strings.TrimSpace(continued))).To(BeNumerically(">", len(firstText)))
+		})
+
+		It("rewraps to the new width when the window narrows while it is open", func() {
+			m, _ := press(checkout(), "i")
+			m = resize(m, 60, 20)
+
+			Expect(screen(m)).To(ContainSubstring("https://example.slack.com/archives/C07INC7314"))
+			for _, line := range lines(m)[:19] {
+				Expect(lipgloss.Width(line)).To(BeNumerically("<=", 60), line)
+			}
+		})
+
+		It("closes on esc and on i, and quits on q", func() {
+			before := screen(checkout())
+			for _, closing := range []string{"esc", "i"} {
+				m, _ := press(checkout(), "i", closing)
+				Expect(screen(m)).To(Equal(before), closing)
+			}
+
+			_, cmd := press(checkout(), "i", "q")
+			Expect(cmd()).To(BeAssignableToTypeOf(tea.QuitMsg{}))
+		})
+
+		It("scrolls to its last line on G and back to Overview on g", func() {
+			tall, _ := press(resize(checkout(), 80, 400), "i")
+			all := trimmed(tall)
+			last := ""
+			for _, line := range all[slices.Index(all, "Sources"):] {
+				if line == "" {
+					break
+				}
+				last = line
+			}
+
+			m, _ := press(checkout(), "i", "G")
+			Expect(trimmed(m)).To(ContainElement(last))
+			Expect(trimmed(m)[2]).NotTo(Equal("Overview"))
+
+			m, _ = press(m, "g")
+			Expect(trimmed(m)[2]).To(Equal("Overview"))
+		})
+
+		It("lists each timeline of an overlay with its short name and title", func() {
+			s := demoOverlay(incAll()...)
+			m, _ := press(resize(open(s, viewer.Match{}, l), 80, 400), "i")
+
+			for i, short := range []string{"checkout", "ledger-db", "ledger-v4.12-rollout", "edge-tls", "customer-impact"} {
+				Expect(trimmed(m)).To(ContainElement(HavePrefix(short+"  "+s.Timelines[i].Title[:20])), short)
+			}
+		})
+
+		DescribeTable("shows a control character in an annotation on the whole timeline, a ref or a title as visible text, never sending it",
+			func(control, visible string, raw []string) {
+				s := demoOverlay("inc-7314-checkout")
+				s.Timelines[0].Title = "title" + control
+				s.Timelines[0].Refs = []string{"ref" + control}
+				i := slices.IndexFunc(s.Annotations, func(a timeline.Annotation) bool { return a.EventID == nil })
+				s.Annotations[i].Body, s.Annotations[i].Author = "body"+control, new("author"+control)
+				m, _ := press(resize(open(s, viewer.Match{}, l), 80, 400), "i")
+
+				expectShownVisibly(m, []string{"title", "ref", "body", "author"}, visible, raw)
+			},
+			controlCharacters,
+		)
+
+		It("fits 60 by 20", func() {
+			m, _ := press(resize(checkout(), 60, 20), "i")
+			shown := lines(m)
+
+			Expect(shown).To(HaveLen(20))
+			for _, line := range shown[:len(shown)-1] {
+				Expect(lipgloss.Width(line)).To(BeNumerically("<=", 60), line)
+			}
+		})
+
+		It("offers i in the key bar only when the whole bar fits with it", func() {
+			Expect(keyBar(resize(checkout(), 120, 20))).To(ContainSubstring("i overview • ? keys"))
+			Expect(keyBar(checkout())).To(SatisfyAll(Not(ContainSubstring("i overview")), HaveSuffix("q quit")))
+		})
+
+		It("measures the search bar, not the plain one, while a search is set", func() {
+			m := resize(checkout(), 87, 20)
+			Expect(keyBar(m)).To(ContainSubstring("i overview"))
+
+			m, _ = press(m, "/")
+			m = typeText(m, "ledger")
+			m, _ = press(m, "enter")
+			Expect(keyBar(m)).To(SatisfyAll(ContainSubstring("n/N match"), Not(ContainSubstring("i overview")), HaveSuffix("q quit")))
+		})
+	})
+
+	Describe("its header", func() {
+		It("names the timeline and cuts its title to keep the zone", func() {
+			m := open(demoTimeline("inc-7314-checkout"), viewer.Match{}, l)
+
+			Expect(lines(m)[0]).To(Equal("inc-7314-checkout  Checkout 5xx storm during the Ear…  times in America/New_York"))
+		})
+
+		It("shows the span, the first two refs and the timeline annotations", func() {
+			want := "46 events · Tue Nov 17 → Tue Nov 24 · INC-7314 · PD-88412 · +2 refs · 4 timeline annotations (i)"
+			m := resize(open(demoOverlay("inc-7314-checkout"), viewer.Match{}, l), 120, 20)
+			Expect(strings.TrimRight(lines(m)[1], " ")).To(Equal(want))
+
+			m = resize(m, 80, 20)
+			Expect(lines(m)[1]).To(Equal(ansi.Truncate(want, 80, "…")))
+		})
+
+		It("keeps the span under a filter", func() {
+			s := demoOverlay("inc-7314-checkout")
+			l.next = s
+			l.next.Unfiltered, l.next.Events = s.Events, s.Events[:3]
+			m, _ := press(open(s, viewer.Match{}, l), "f")
+			m = typeText(m, "x")
+			m, cmd := press(m, "enter")
+			m = settle(m, cmd)
+
+			Expect(lines(m)[1]).To(SatisfyAll(HavePrefix("3 events"), ContainSubstring("Tue Nov 17 → Tue Nov 24")))
+		})
+
+		It("names an overlay and fits each header line", func() {
+			m := openOverlay(demoOverlay(incAll()...), "inc-7314-all", l)
+			shown := lines(m)
+
+			Expect(shown[0]).To(SatisfyAll(HavePrefix("inc-7314-all"), HaveSuffix("times in America/New_York")))
+			Expect(lipgloss.Width(shown[0])).To(BeNumerically("<=", 80))
+			Expect(lipgloss.Width(shown[1])).To(BeNumerically("<=", 80))
+			Expect(shown[1]).To(ContainSubstring("INC-7314 · PD-88412 · +6 refs"))
+		})
+
+		It("counts the timelines of an unnamed overlay", func() {
+			m := open(demoOverlay(incAll()...), viewer.Match{}, l)
+
+			Expect(lines(m)[0]).To(HavePrefix("5 timelines "))
+		})
+
+		DescribeTable("shows a control character in a ref as visible text, never sending it",
+			func(control, visible string, raw []string) {
+				s := demoOverlay("inc-7314-checkout")
+				s.Timelines[0].Refs = []string{"ref" + control}
+				m := resize(open(s, viewer.Match{}, l), 200, 20)
+
+				Expect(lines(m)[1]).To(ContainSubstring("ref" + visible))
+				for _, r := range raw {
+					Expect(m.View().Content).NotTo(ContainSubstring(r))
+				}
+			},
+			controlCharacters,
+		)
 	})
 
 	Describe("leaving", func() {

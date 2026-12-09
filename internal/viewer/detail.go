@@ -16,8 +16,9 @@ import (
 // expandedIndent is where an expanded event's detail starts.
 const expandedIndent = indent + "  "
 
-// detailCache holds the wrapped lines of expanded events and of their annotations at one window
-// width, by event or annotation id.
+// detailCache holds the wrapped lines of expanded events and of their annotations, and of the
+// annotations on the whole timeline the overview shows, at one window width, by event or annotation
+// id.
 type detailCache struct {
 	width int
 	lines map[string][]string
@@ -43,14 +44,21 @@ func (c *detailCache) of(id string, build func() []string) []string {
 // each annotation with its attachments, then e's own attachments.
 func (m Model) detailLines(e timeline.Event) []string {
 	lines := m.details.of(e.ID, func() []string { return m.eventBlock(e) })
-	for _, a := range m.annotations[e.ID] {
-		lines = append(lines, m.details.of(a.ID, func() []string { return m.annotationBlock(a) })...)
-		lines = append(lines, m.attachmentLines(m.attachments[a.ID], m.annotationPrefix(a))...)
-	}
-
+	lines = append(lines, m.annotationLines(m.annotations[e.ID])...)
 	lines = append(lines, m.attachmentLines(m.attachments[e.ID], expandedIndent)...)
 	if m.search.matched[e.ID] {
 		return m.marked(lines)
+	}
+
+	return lines
+}
+
+// annotationLines are each of annotations' cached block followed by its attachments.
+func (m Model) annotationLines(annotations []timeline.Annotation) []string {
+	var lines []string
+	for _, a := range annotations {
+		lines = append(lines, m.details.of(a.ID, func() []string { return m.annotationBlock(a) })...)
+		lines = append(lines, m.attachmentLines(m.attachments[a.ID], m.annotationPrefix(a))...)
 	}
 
 	return lines
@@ -60,8 +68,8 @@ func (m Model) detailLines(e timeline.Event) []string {
 // indent.
 func (m Model) eventBlock(e timeline.Event) []string {
 	lines := m.wrapped(expandedIndent, printable(e.Text), lipgloss.NewStyle())
-	lines = append(lines, m.packed(expandedIndent, m.metaItems(e), " · ")...)
-	lines = append(lines, m.packed(expandedIndent, tagItems(e.Tags), "  ")...)
+	lines = append(lines, m.packed(m.metaItems(e), " · ")...)
+	lines = append(lines, m.packed(tagItems(e.Tags), "  ")...)
 
 	return append(lines, m.linkLines(e)...)
 }
@@ -186,11 +194,11 @@ func (m Model) wrapped(prefix, text string, style lipgloss.Style) []string {
 	return lines
 }
 
-// packed puts items on lines that fit the window after prefix, sep between them, splitting only an
-// item wider than that on its own, each line after prefix. A split item ends its line, so its tail
-// never reads as part of the next item.
-func (m Model) packed(prefix string, items []string, sep string) []string {
-	limit := max(m.width-lipgloss.Width(prefix), 1)
+// packed puts items on lines that fit the window after the detail's indent, sep between them,
+// splitting only an item wider than that on its own, each line after the indent. A split item ends
+// its line, so its tail never reads as part of the next item.
+func (m Model) packed(items []string, sep string) []string {
+	limit := max(m.width-lipgloss.Width(expandedIndent), 1)
 	var lines []string
 	lastItemSplit := false
 	for _, item := range items {
@@ -205,7 +213,7 @@ func (m Model) packed(prefix string, items []string, sep string) []string {
 	}
 
 	for i, line := range lines {
-		lines[i] = prefix + line
+		lines[i] = expandedIndent + line
 	}
 
 	return lines

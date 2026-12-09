@@ -63,7 +63,7 @@ type block struct {
 func (m Model) bodyLines() ([]string, []block) {
 	events := m.snapshot.Events
 	if len(events) == 0 {
-		return []string{indent + m.emptyMessage()}, nil
+		return m.emptyLines(), nil
 	}
 
 	lines := make([]string, 0, len(events))
@@ -87,12 +87,18 @@ func (m Model) bodyLines() ([]string, []block) {
 	return lines, blocks
 }
 
-func (m Model) emptyMessage() string {
+// emptyLines says why the list is empty and, for an empty timeline, the command that adds to it.
+// The command takes its own line because a long timeline name pushes the one-line form past 80
+// columns, and '<text>' is quoted because a bare <text> is a shell redirection.
+func (m Model) emptyLines() []string {
 	if m.match.narrows() {
-		return "No events match. Press s, t or f to change the filter."
+		return []string{indent + "No events match. Press s, t or f to change the filter."}
 	}
 
-	return "No events yet. Add one with: coroner event add <text>"
+	return []string{
+		indent + "No events yet. Add one with:",
+		m.fit(expandedIndent + "coroner event add -t " + shellQuote(m.snapshot.Timelines[0].Name) + " '<text>'"),
+	}
 }
 
 // printable is s with CRLF made LF, tabs made four spaces, and every other control character,
