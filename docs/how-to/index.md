@@ -18,7 +18,8 @@ see the [CLI reference](../reference/cli/coroner.md).
 - [Add events with the form](add-events-with-the-form.md): add events at a terminal by
   answering prompts instead of typing flags.
 - [Read an incident in the viewer](read-an-incident-in-the-viewer.md): open one or several
-  timelines in the viewer, read their rows and gaps, filter, jump and expand events.
+  timelines in the viewer, read their rows and gaps, filter, jump and read an event's
+  detail.
 - [Share a timeline in GitHub, Linear, Confluence and chat](export-to-github-linear-confluence.md):
   paste the Markdown export, and what survives in each destination.
 - [Query a timeline with jq](query-with-jq.md): answer questions about a JSONL export.

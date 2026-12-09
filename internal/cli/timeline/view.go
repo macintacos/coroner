@@ -31,9 +31,10 @@ func newTimelineViewCommand(ctx context.Context, app clikit.App) *cobra.Command 
 		Long: "Show a timeline and its events in the order they happened. Without a name, id, -t or\n" +
 			"--overlay, show the timeline CORONER_TIMELINE or 'coroner timeline use' selects.\n\n" +
 			"On a terminal it opens an interactive viewer, where ? lists the keys and q quits.\n" +
-			"Expanding an event shows its attachments: images inline in kitty, Ghostty and iTerm2 3.7 or\n" +
-			"later, outside a multiplexer such as tmux and with color on, and elsewhere a placeholder\n" +
-			"naming each file, which 'coroner attachment export' copies out.\n" +
+			"The detail pane beside or under the list shows the cursor's event and its attachments:\n" +
+			"images inline in kitty, Ghostty and iTerm2 3.7 or later, outside a multiplexer such as tmux\n" +
+			"and with color on, and elsewhere a placeholder naming each file, which\n" +
+			"'coroner attachment export' copies out.\n" +
 			"Pressing o opens the cursor event's attachment in the system's default app when it is one of\n" +
 			"PNG, JPEG, GIF and WebP images, plain text, JSON, PDFs and logs, and the viewer runs on the\n" +
 			"machine's own screen; otherwise it shows the 'coroner attachment export' command that saves\n" +

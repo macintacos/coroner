@@ -65,13 +65,6 @@ its source column:
 inc-7314-all                                           times in America/New_York
 98 events · 12 copies folded · 7 timeline annotations (i)
 1▍checkout 46   2▍ledger-db 22   3▍ledger-v… 17   4▍edge-tls 9   5▍customer… 16
-  ▍checkout               19:11:02 Priya acked PD-88412                       #3
-  ▍checkout               19:12    Opened #inc-7314 and declar…               #5
-  ▍ledger-db              19:12:15 autovacuum on tax_adjustmen…               #7
-  ▍checkout               19:14:40 Status page:…   ≡ customer…   🔀1          #7
-  ▍checkout               19:16    Marcus suspect…  ≡ edge-tls   🧾1 💬1 🔀1  #8
-  ▍checkout               19:18:20 Cloudflare: ed…  ≡ edge-tls   💬1 📎1 🔀1  #9
-  ▍edge-tls               19:19    No handshake errors in the…                #5
   ▍ledger-db              19:19:42 Checkpoint took 48 s (wrote…  🧾1 💬1      #8
   ▍customer-impact        19:20    ↦30m 140 tickets tagged che…  💬1 📎1      #5
   ▍checkout               19:22    Decision: roll the edge cer…              #10
@@ -80,8 +73,15 @@ inc-7314-all                                           times in America/New_York
   ▍ledger-db             ~19:26:00 Replication lag on db-ledge…  📎1          #9
   ▍checkout               19:31:05 Edge cert rollback complete…  🔀1         #12
 › ▍checkout               19:33    checkout-api pods healthy,…               #13
+╭─ #13 · 2026-11-19 19:33 EST ─────────────────────────────────────────────────╮
+│    checkout-api pods healthy, but ledger calls time out at the 3 s deadline  │
+│    inc-7314-checkout  Checkout 5xx storm during the Early Access email blast │
+│     📡 slack   👤 priya  #13  2026-11-19 19:33 EST                           │
+│     🔖 phase:triage   🔖 hypothesis   🔖 ledger                              │
+│                                                                              │
+╰──────────────────────────────────────────────────────────────────────────────╯
 
-enter expand • 1–5 solo • = unfold • s/t/f filter • / search • ? keys • q quit
+1–5 solo • = unfold • s/t/f filter • / search • @ jump • ? keys • q quit
 ```
 
 Copies on two timelines share one row ([Fold copies](#fold-copies)).
@@ -91,21 +91,14 @@ silences vanish under the others' events. `1` to `9` show the timeline with that
 the legend alone, with its own gaps; the same number again, or `0`, shows every timeline.
 Showing one timeline is a filter: the header names it, `x` and `esc` clear it with the
 other filters, and a refresh keeps it. The cursor stays on its event, or moves to the
-nearest one in time, and the search and the expanded events carry over. With one timeline
-open the keys do nothing. Here is `inc-7314-all` after `1`, then `@ Nov 19 20:18`; rows
-still name their copies in the hidden timelines:
+nearest one in time, the search carries over, and the pane follows the cursor. With one
+timeline open the keys do nothing. Here is `inc-7314-all` after `1`, then
+`@ Nov 19 20:18`; rows still name their copies in the hidden timelines:
 
 ```text
 inc-7314-all                                           times in America/New_York
 46 events · timeline: checkout · 7 timeline annotations (i)
 1▍checkout 46   2▯ledger-db 22   3▯ledger-v… 17   4▯edge-tls 9   5▯customer… 16
-  ▍checkout               19:18:20 Cloudflare: e…  ≡ edge-tls…   💬1 📎1 🔀1  #9
-  ▍checkout               19:22    Decision: roll the edge cer…              #10
-  ▍checkout              ~19:25    Someone on the bridge menti…  💬1         #11
-┆ ▍checkout               19:31:05 Edge cert rollback complete…  🔀1         #12
-  ▍checkout               19:33    checkout-api pods healthy,…               #13
-  ▍checkout               19:33:12 checkout-api: ledger.Client…  🧾1         #14
-  ▍checkout               19:36    checkout-api p99 at 4.8 s;…   💬1 📎2     #15
 ┆ ▍checkout               19:41:09 5xx jumps to 31%: ledger wr…  🧾1 💬1 🔀1 #16
   ▍checkout               19:42    Upgraded to SEV-1 and paged…              #17
   ▍checkout               19:44    DeShawn takes incident comm…  💬1         #18
@@ -114,8 +107,15 @@ inc-7314-all                                           times in America/New_York
   ▍checkout               19:50    Zendesk: 140 tickets tagged…              #21
   ── 28m · nothing in checkout ─────────────────────────────────────────────────
 › ▍checkout               20:18:30 pg_stat_state…  ≡ ledge…  +1  🧾2 💬3 🔀1 #22
+╭─ #22 · 2026-11-19 20:18:30 EST ──────────────────────────────────────────────╮
+│    pg_stat_statements: the top query is the tax_adjustments lookup by        │
+│    order_id, a seq scan over 11M rows                                        │
+│    inc-7314-checkout  Checkout 5xx storm during the Early Access email blast │
+│     📡 slack   👤 deshawn  #22  2026-11-19 20:18:30 EST                      │
+│     🔖 cause:root   🔖 phase:triage   🔖 db   🔖 query                       │
+╰─ 5 annotations · 1 link · 1 file · ↓ more ───────────────────────────────────╯
 
-enter expand • 1–5 solo • 0 all • s/t/f filter • / search • ? keys • q quit
+J/K detail • 1–5 solo • 0 all • s/t/f filter • / search • ? keys • q quit
 ```
 
 The picker opens several too: mark them with space and press `v`
@@ -138,27 +138,27 @@ Here is `inc-7314-all` at 120 columns:
 inc-7314-all                                                                                   times in America/New_York
 98 events · 12 copies folded · Tue Nov 10 → Tue Nov 24 · INC-7314 · PD-88412 · +6 refs · 7 timeline annotations (i)
 1▍checkout 46   2▍ledger-db 22   3▍ledger-v4.12-rollout 17   4▍edge-tls 9   5▍customer-impact 16
-  ▍checkout              ~19:10    #support-escalations: customers report "payment…   slack              🧾1          #6
-  ▍checkout               19:11:02 Priya acked PD-88412                               pagerduty                       #3
-  ▍checkout               19:12    Opened #inc-7314 and declared SEV-2: checkout e…   slack                           #5
-  ▍ledger-db              19:12:15 autovacuum on tax_adjustments canceled: lock ti…   db-ledger-1/post…               #7
-  ▍checkout               19:14:40 Status page: Investigating,…  ≡ customer-impact    statuspage         🔀1          #7
-  ▍checkout               19:16    Marcus suspects edge TLS: Cloudfla…  ≡ edge-tls    slack              🧾1 💬1 🔀1  #8
-  ▍checkout               19:18:20 Cloudflare: edge 5xx on checkout.e…  ≡ edge-tls    cloudflare         💬1 📎1 🔀1  #9
-  ▍edge-tls               19:19    No handshake errors in the origin TLS logs; rol…   slack                           #5
-  ▍ledger-db              19:19:42 Checkpoint took 48 s (wrote 1.9 GB)                db-ledger-1/post…  🧾1 💬1      #8
-  ▍customer-impact        19:20    ↦30m 140 tickets tagged checkout-failure           zendesk            💬1 📎1      #5
-  ▍checkout               19:22    Decision: roll the edge cert back to the DigiCe…   slack                          #10
-  ▍edge-tls               19:24:50 ↦6m Cert rollback propagating to all PoPs          cloudflare         🔀1          #6
-  ▍checkout              ~19:25    Someone on the bridge mentions the Early Access…   bridge-call        💬1         #11
-  ▍ledger-db             ~19:26:00 Replication lag on db-ledger-2 climbs to 14 s      grafana            📎1          #9
-  ▍checkout               19:31:05 Edge cert rollback complete; edge 5xx unchanged    cloudflare         🔀1         #12
-› ▍checkout               19:33    checkout-api pods healthy, but ledger calls tim…   slack                          #13
+  ▍checkout          ~19:10    #support-escalations:…    #6 ╭─ #13 · 2026-11-19 19:33 EST ─────────────────────────────╮
+  ▍checkout           19:11:02 Priya acked PD-88412      #3 │    checkout-api pods healthy, but ledger calls time out  │
+  ▍checkout           19:12    Opened #inc-7314 and d…   #5 │    at the 3 s deadline                                   │
+  ▍ledger-db          19:12:15 autovacuum on tax_adju…   #7 │    inc-7314-checkout  Checkout 5xx storm during the      │
+  ▍checkout           19:14:40 Status page…  ≡ custo…    #7 │    Early Access email blast                              │
+  ▍checkout           19:16    Marcus susp…  ≡ edge-…    #8 │     📡 slack   👤 priya  #13  2026-11-19 19:33 EST       │
+  ▍checkout           19:18:20 Cloudflare:…  ≡ edge-…    #9 │     🔖 phase:triage   🔖 hypothesis   🔖 ledger          │
+  ▍edge-tls           19:19    No handshake errors in…   #5 │                                                          │
+  ▍ledger-db          19:19:42 Checkpoint took 48 s (…   #8 │                                                          │
+  ▍customer-impact    19:20    ↦30m 140 tickets tagge…   #5 │                                                          │
+  ▍checkout           19:22    Decision: roll the edg…  #10 │                                                          │
+  ▍edge-tls           19:24:50 ↦6m Cert rollback prop…   #6 │                                                          │
+  ▍checkout          ~19:25    Someone on the bridge…   #11 │                                                          │
+  ▍ledger-db         ~19:26:00 Replication lag on db-…   #9 │                                                          │
+  ▍checkout           19:31:05 Edge cert rollback com…  #12 │                                                          │
+› ▍checkout           19:33    checkout-api pods heal…  #13 ╰──────────────────────────────────────────────────────────╯
 Nov 10 Nov 11  Nov 12  Nov 13       Nov 17 Nov 18 Nov 19           Nov 20                                         Nov 23
 ▁·22h··▁··20h··▁··21h··▁·3d··▁··1d··▁·22h··▁·15h··▁▁▁█▁▁▁▁ ▁21m·▁▁ ▁·3h·▁·4h··▁48m·▁·30m·▁·30m·▁▁20m·▁·32m·▁·5h·▁··2d··▁
                                                      ▲ Thu 19:33 checkout#13
 
-enter expand • 1–5 solo • = unfold • s/t/f filter • / search • @ jump • l link • i overview • ? keys • q quit
+1–5 solo • = unfold • s/t/f filter • / search • @ jump • l link • i overview • ? keys • q quit
 ```
 
 `=` unfolds every set, so each copy takes its own row, and `=` again folds them. Unfolded,
@@ -166,9 +166,9 @@ a copy's row names its direct twins, as `≡ ledger-db#16` for a `same_as` link 
 `⇠ checkout#19` for an event copied from checkout #19, and the key bar shows `= fold`. A
 copy whose twins the filter hides shows alone with its mark, folded or not.
 
-`enter` on a folded row expands every copy, each under a head of its timeline's `▍`, short
-name and `#seq`, with its own annotations and tags. The row's badges are its own event's.
-`l` follows the row event's own links and `o` opens its own attachments; a copy's
+The detail pane shows every copy of a folded row, each under a head of its timeline's `▍`,
+short name and `#seq`, with its own annotations and tags. The row's badges are its own
+event's. `l` follows the row event's own links and `o` opens its own attachments; a copy's
 attachments show without the `o` hint, so unfold with `=` to follow a copy's links or open
 its attachments. Search, `@` and `l` that land on a folded copy land on its row. The strip
 counts each set once.
@@ -212,8 +212,16 @@ mongo-outage  Primary election storm                   times in America/New_York
    00:42:30 Deploy rolled back                                                #3
   ── Sat 2026-09-12 ────────────────────────────────────────────────────────────
    all day  Postmortem drafted                                                #5
+╭─ #2 · 2026-09-10 23:14:07 EDT ───────────────────────────────────────────────╮
+│    Primary stepped down                                                      │
+│     📡 mongod   #2  2026-09-10 23:14:07 EDT                                  │
+│     🔖 phase:detect   🔖 election                                            │
+│    🧾 evidence   📡 mongod   👤 julian                                       │
+│    ▌ replSetStepDown called                                                  │
+│    ▌ term 12 -> 13                                                           │
+╰─ 2 annotations · ↓ more ─────────────────────────────────────────────────────╯
 
-enter expand • s/t/f filter • / search • @ jump • l link • ? keys • q quit
+J/K detail • s/t/f filter • / search • @ jump • l link • ? keys • q quit
 ```
 
 The header's first line holds the timeline's name, its title and `times in <zone>`; a long
@@ -268,7 +276,7 @@ The time column holds at most 9 cells, and the zone is named only in the header:
 - An interval shows its start, and its length starts its text, as `↦30m`.
 
 Milliseconds, an event's own offset, a part's date, its end time and its tags other than
-`cause:` are not on the row; expanding the event shows them, as does
+`cause:` are not on the row; the detail pane shows them, as does
 `coroner event view <seq>`.
 [Timestamps and time zones](../explanation/timestamps-and-timezones.md) explains how an
 event's time is kept.
@@ -289,8 +297,7 @@ always at the event that ends it:
 - 5 to 10 minutes: a `┆` at the start of the event's row, which the cursor's `›` covers.
 
 In the rows screen above, #4 starts at 00:10 and runs 30 minutes (`↦30m`), to 00:40; #3
-starts at 00:42:30, so no gap separates them. This screen shows every tier, and the
-16-minute silence counted from 23:58:30 past the all-day row:
+starts at 00:42:30, so no gap separates them. This screen shows every tier:
 
 ```text
 inc-7314-checkout  Checkout errors                     times in America/New_York
@@ -302,16 +309,17 @@ inc-7314-checkout  Checkout errors                     times in America/New_York
   ── 28m · nothing recorded ────────────────────────────────────────────────────
    20:18:30 pg_stat_statements top query                                      #4
 ┆  20:24:00 Hypothesis: index from 0194                                       #5
-┆  17m
-   20:41:00 Index rebuilt                                                     #6
-  ── 3h17m · nothing recorded ──────────────────────────────────────────────────
-   23:58:30 Flag ramp to 50%                                                  #7
-  ── Fri 2026-09-11 ────────────────────────────────────────────────────────────
-   all day  Finance: 3,412 failed checkouts                                   #8
-┆  16m
-   00:15:00 Flag ramp to 100%                                                 #9
+┆  17m                                                                          
+╭─ #1 · 2026-09-10 19:36:00 EDT ───────────────────────────────────────────────╮
+│    Checkout errors climb                                                     │
+│    #1  2026-09-10 19:36:00 EDT                                               │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+╰──────────────────────────────────────────────────────────────────────────────╯
 
-enter expand • s/t/f filter • / search • @ jump • l link • ? keys • q quit
+s/t/f filter • / search • @ jump • l link • i overview • ? keys • q quit
 ```
 
 Under a source, tag or text filter the list shows no gaps: a silence between the events a
@@ -339,7 +347,7 @@ Sep 10                                     Sep 11
 ▄···················46m····················▄                      ▄            █
 ▲ Thu 23:14:07 mongo-outage#2──────────────────────────────────────────────────╯
 
-enter expand • s/t/f filter • / search • @ jump • l link • ? keys • q quit
+J/K detail • s/t/f filter • / search • @ jump • l link • ? keys • q quit
 ```
 
 - The first row labels each day where its first event with a time of day falls. A label
@@ -370,9 +378,9 @@ takes no more lines than the single row.
 ▍ledger-v4.12-rollout  • • •• •    • •  •             │                  •••   •
 ▍edge-tls                                ••    •••    │                 •      •
 ▍customer-impact                •            • •━━━━•••     •         •      •
-                                                 ╰────▲ Thu 20:18:30 checkout#22
+                                                   ╰──▲ Thu 20:18:30 checkout#22
 
-enter expand • 1–5 solo • = unfold • s/t/f filter • / search • ? keys • q quit
+J/K detail • 1–5 solo • = unfold • s/t/f filter • / search • ? keys • q quit
 ```
 
 Under a filter the strip shows the matching events. An event recorded to the day takes the
@@ -380,11 +388,13 @@ column of the event before it and labels no day of its own. A timeline shows no 
 fewer than two of its events have a time of day, or when no time passes between them. `b`
 hides or shows it.
 
-## Expand an event
+## Read an event in the detail pane
 
-`enter` expands the event under the cursor, and `enter` again collapses it. `E` expands
-every event, or, when every one already is, collapses them all, keeping the cursor's row
-where it was on screen. Under the row, an expanded event shows, in order:
+A framed detail pane always shows the event under the cursor, and follows the cursor as it
+moves. From 110 columns it sits beside the list, taking half the window, with one blank
+column between them; below 110 it sits under the list, taking half the room the events
+have. Its top edge names the event's `#seq` and exact time, and its bottom edge counts its
+annotations, links and files. The pane shows, in order:
 
 - its whole text, wrapped on word boundaries;
 - a meta line: with several timelines open, the event's timeline in full and its title,
@@ -404,59 +414,104 @@ where it was on screen. Under the row, an expanded event shows, in order:
   `o export` when `o` shows the command that saves it instead
   ([Open an attachment](#open-an-attachment)).
 
+On a folded row the pane shows every copy, each under a head of its timeline's `▍`, short
+name and `#seq` ([Fold copies](#fold-copies)).
+
+At 120 columns:
+
 ```text
-›  20:18:30 ↦1h36m pg_stat_statements: the to…  root    slack    🧾1 💬1 📎1 #22
-    pg_stat_statements: the top query is the tax_adjustments lookup by order_id,
-    a seq scan over 11M rows
-     📡 slack   👤 deshawn
-    🔗 https://example.slack.com/archives/C07INC7314/p1732065510112
-    until 21:54:30.112 EST (1h36m)  #22  2026-11-19 20:18:30.112 EST
-     🔖 cause:root   🔖 phase:triage   🔖 db   🔖 query
-    🧾 evidence   📡 db-ledger-2/postgres   👤 priya
-    ▌  calls  | total_exec_time | mean_exec_time | query
-    ▌  48211  | 171840331.2     | 3564.4         | SELECT id, line_item_id, am…→
-    💬 comment  👤 claude
-    │ Seq-scan cost tracks the table's growth, about 1.1M rows an hour since the
-    │ 10:05 promotion, which matches the p99 slope in checkout-p99.png from
-    │ 19:03.
-    📎 p99.png · 184 KB  o open
+inc-7314-checkout  Checkout failures                                                           times in America/New_York
+2 events · Thu Nov 19 → Fri Nov 20
+  ── Thu 2026-11-19 ─────────────────────────────────────── ╭─ #22 · 2026-11-19 20:18:30.112 EST ──────────────────────╮
+›  20:18:30 ↦1h36m pg_stat_stateme…  root   🧾1 💬1 📎1 #22 │    pg_stat_statements: the top query is the              │
+  ── Fri 2026-11-20 · 10h17m · nothing recorded ─────────── │    tax_adjustments lookup by order_id, a seq scan over   │
+   08:12:00 Patroni promotes db-ledger-1;…              #23 │    11M rows                                              │
+                                                            │     📡 slack   👤 deshawn                                │
+                                                            │    🔗 https://example.slack.com/archives/C07INC7314/p173 │
+                                                            │    2065510112                                            │
+                                                            │    until 21:54:30.112 EST (1h36m)  #22                   │
+                                                            │    2026-11-19 20:18:30.112 EST                           │
+                                                            │     🔖 cause:root   🔖 phase:triage   🔖 db   🔖 query   │
+                                                            │    🧾 evidence   📡 db-ledger-2/postgres   👤 priya      │
+                                                            │    ▌  calls  | total_exec_time | mean_exec_time | query  │
+                                                            │    ▌  48211  | 171840331.2     | 3564.4         | SELE…→ │
+                                                            │    💬 comment  👤 claude                                 │
+                                                            │    │ Seq-scan cost tracks the table's growth, about 1.1M │
+                                                            │    │ rows an hour since the 10:05 promotion, which       │
+                                                            ╰─ 2 annotations · 1 file · ↓ more ────────────────────────╯
+Nov 19                                                                                                            Nov 20
+█·························································10h··························································█
+▲ Thu 20:18:30.112 inc-7314-checkout#22────────────────────────────────────────────────────────────────────────────────╯
+
+J/K detail • s/t/f filter • / search • @ jump • l link • i overview • ? keys • q quit
 ```
+
+At 80 columns:
+
+```text
+inc-7314-checkout  Checkout failures                   times in America/New_York
+2 events · Thu Nov 19 → Fri Nov 20
+  ── Thu 2026-11-19 ────────────────────────────────────────────────────────────
+›  20:18:30 ↦1h36m pg_stat_statements: the to…  root    slack    🧾1 💬1 📎1 #22
+  ── Fri 2026-11-20 · 10h17m · nothing recorded ────────────────────────────────
+   08:12:00 Patroni promotes db-ledger-1; writes res…   patroni              #23
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+╭─ #22 · 2026-11-19 20:18:30.112 EST ──────────────────────────────────────────╮
+│    pg_stat_statements: the top query is the tax_adjustments lookup by        │
+│    order_id, a seq scan over 11M rows                                        │
+│     📡 slack   👤 deshawn                                                    │
+│    🔗 https://example.slack.com/archives/C07INC7314/p1732065510112           │
+│    until 21:54:30.112 EST (1h36m)  #22  2026-11-19 20:18:30.112 EST          │
+│     🔖 cause:root   🔖 phase:triage   🔖 db   🔖 query                       │
+╰─ 2 annotations · 1 file · ↓ more ────────────────────────────────────────────╯
+
+J/K detail • s/t/f filter • / search • @ jump • l link • ? keys • q quit
+```
+
+When the event's lines do not fit, the bottom edge ends in `↓ more` while lines remain
+below, the key bar shows `J/K detail`, and `J` and `K` scroll the pane a line at a time.
+`↑` and `↓` always move the cursor. Annotations on the whole timeline show in the overview
+([Read the overview](#read-the-overview)).
 
 A control character or escape sequence stored in text, a URL or a name shows as text, such
 as `\x1b`, and never reaches the terminal.
 
-Image attachments show inline in kitty, Ghostty and iTerm2 3.7 or later, outside a
-multiplexer such as tmux, with color on. Elsewhere its `📎 name · size` line names the
-file, and [`coroner attachment export`](../reference/cli/coroner_attachment_export.md)
-copies it out.
-
-When an expanded event is taller than the screen, `↑` and `↓` scroll it a line at a time
-before moving to the next event. Annotations on the whole timeline show in the overview
-([Read the overview](#read-the-overview)).
+Image attachments show inside the pane in kitty, Ghostty and iTerm2 3.7 or later, outside
+a multiplexer such as tmux, with color on, at most the pane's width and half its height.
+Elsewhere its `📎 name · size` line names the file, and
+[`coroner attachment export`](../reference/cli/coroner_attachment_export.md) copies it
+out.
 
 ## Open an attachment
 
 `o` opens the cursor event's attachment in your system's default app, with `open` on macOS
 and `xdg-open` on Linux. The event's attachments include those on its annotations. When it
-has several, `o` expands the event and asks for the number its line shows:
+has several, `o` asks for the number its line in the detail pane shows:
 
 ```text
-›  23:14:07 Primary stepped down                          mongod  🧾1 💬1 📎2 #2
-    Primary stepped down
-     📡 mongod   #2  2026-09-10 23:14:07 EDT
-     🔖 phase:detect   🔖 election
-    🧾 evidence   📡 mongod   👤 julian
-    ▌ replSetStepDown called
-    ▌ term 12 -> 13
-    ▌ 1 📎 grafana.png · 16×16 · 9 KB  o open
-    💬 comment  👤 julian
-    │ The heartbeat timeout looks too tight
-    2 📎 p99.png · 40×30 · 184 KB  o open
-    3 📎 mongod.log · 2 MB  o open
-  ── Fri 2026-09-11 · 46m · nothing recorded ───────────────────────────────────
-  ~00:01    Pager fires for db-2                          slack               #1
-┆  00:10    ↦30m Replica lag above 30s                    mongod              #4
-Open attachment: its number in the detail
+╭─ #2 · 2026-09-10 23:14:07 EDT ───────────────────────────────────────────────╮
+│    Primary stepped down                                                      │
+│     📡 mongod   #2  2026-09-10 23:14:07 EDT                                  │
+│     🔖 phase:detect   🔖 election                                            │
+│    🧾 evidence   📡 mongod   👤 julian                                       │
+│    ▌ replSetStepDown called                                                  │
+│    ▌ term 12 -> 13                                                           │
+│    ▌ 1 📎 grafana.png · 9 KB  o open                                         │
+│    💬 comment  👤 julian                                                     │
+│    │ The heartbeat timeout looks too tight                                   │
+│    2 📎 p99.png · 184 KB  o open                                             │
+│    3 📎 mongod.log · 2 MB  o open                                            │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+╰─ 2 annotations · 3 files ────────────────────────────────────────────────────╯
+Sep 10                                     Sep 11
+▄···················46m····················▄                      ▄            █
+▲ Thu 23:14:07 mongo-outage#2──────────────────────────────────────────────────╯
+Open attachment: its number in the detail                                       
 enter open • esc close
 ```
 
@@ -475,8 +530,8 @@ line says so.
 ## Read the overview
 
 `i` opens the overview of the timelines on screen: each timeline's short name and title,
-its refs, and its annotations on the whole timeline, shown as an expanded event's are;
-then `Tags`, each tag with how many events carry it, `cause:` and `phase:` first; then
+its refs, and its annotations on the whole timeline, as the detail pane shows them; then
+`Tags`, each tag with how many events carry it, `cause:` and `phase:` first; then
 `Sources`, each source with its event count, by name. The counts cover every event,
 whatever the filter keeps. With several timelines open, each timeline's block starts with
 its legend item, whose count is what the filter keeps. The header's `(i)` points here. The
@@ -501,31 +556,31 @@ every other hint; `?` always lists it.
 
 ## Follow a link
 
-`l` follows the cursor event's link: the cursor lands on the event at its other end and
-expands it. In the demo, checkout #22 is the same finding as ledger-db #16, so its row
-counts `🔀1` and its detail names the other event:
+`l` follows the cursor event's link: the cursor lands on the event at its other end, and
+the detail pane shows it. In the demo, checkout #22 is the same finding as ledger-db #16,
+so its row counts `🔀1` and its detail names the other event:
 
 ```text
 inc-7314-checkout  Checkout 5xx storm during the Ear…  times in America/New_York
 46 events · Tue Nov 17 → Tue Nov 24 · 4 timeline annotations (i)
+┆  19:41:09 5xx jumps to 31%: ledger writes fail wi…   checkou…  🧾1 💬1 🔀1 #16
+   19:42    Upgraded to SEV-1 and paged DB on-call…    slack                 #17
+   19:44    DeShawn takes incident command; Priya m…   slack     💬1         #18
+   19:47:30 Status page: checkout failing for most…    statusp…  🔀1         #19
+   19:49    ⚠️ Stripe webhooks backing up — 2,100 r…   stripe                #20
+   19:50    Zendesk: 140 tickets tagged checkout-fa…   zendesk               #21
   ── 28m · nothing recorded ────────────────────────────────────────────────────
 ›  20:18:30 pg_stat_statements: the top quer…  root    slack     🧾2 💬3 🔀1 #22
-    pg_stat_statements: the top query is the tax_adjustments lookup by order_id,
-    a seq scan over 11M rows
-     📡 slack   👤 deshawn  #22  2026-11-19 20:18:30 EST
-     🔖 cause:root   🔖 phase:triage   🔖 db   🔖 query
-     🔀 ≡ same as ledger-db#16   pg_stat_statements on db-ledger-2: the tax_adj…
-    🧾 evidence   📡 db-ledger-2/postgres   👤 priya
-    ▌  calls  | total_exec_time | mean_exec_time | query
-    ▌ --------+-----------------+----------------+----------------------------…→
-    ▌  48211  | 171840331.2     | 3564.4         | SELECT id, line_item_id, am…→
-    ▌  51007  | 8120004.9       | 159.2          | INSERT INTO tax_adjustments…→
-    ▌  96002  | 2210440.1       | 23.0           | SELECT * FROM ledger_entrie…→
-    🧾 evidence   📡 db-ledger-2/postgres   👤 priya
-    ▌ ledger=> EXPLAIN (ANALYZE, BUFFERS) SELECT id, line_item_id, amount_mino…→
-    ▌ ledger->   FROM tax_adjustments WHERE order_id = 'ord_01JD4X9K2M7Q' ORDE…→
+╭─ #22 · 2026-11-19 20:18:30 EST ──────────────────────────────────────────────╮
+│    pg_stat_statements: the top query is the tax_adjustments lookup by        │
+│    order_id, a seq scan over 11M rows                                        │
+│     📡 slack   👤 deshawn  #22  2026-11-19 20:18:30 EST                      │
+│     🔖 cause:root   🔖 phase:triage   🔖 db   🔖 query                       │
+│     🔀 ≡ same as ledger-db#16   pg_stat_statements on db-ledger-2: the tax_… │
+│    🧾 evidence   📡 db-ledger-2/postgres   👤 priya                          │
+╰─ 5 annotations · 1 link · 1 file · ↓ more ───────────────────────────────────╯
 
-enter expand • s/t/f filter • / search • @ jump • l link • ? keys • q quit
+J/K detail • s/t/f filter • / search • @ jump • l link • ? keys • q quit
 ```
 
 With `inc-7314-ledger-db` open beside it, ledger-db #16 folds into #22's row, since the
@@ -536,23 +591,23 @@ ledger-db #16, whose detail links back:
 2 timelines                                            times in America/New_York
 68 events · Mon Nov 16 → Tue Nov 24 · 5 timeline annotations (i)
 1▍checkout 46   2▍ledger-db 22
-    💬 comment  👤 priya
-    │ Confirmed on db-ledger-1 too (replica now): same plan.
+  ▍ledger-db   19:43:30 db-ledger-2 CPU at 94% within 2 minute…              #14
+  ▍checkout    19:44    DeShawn takes incident command; Priya…   💬1         #18
+  ▍ledger-db   19:46:40 db-ledger-1 rejoins as a replica after…              #15
+  ▍checkout    19:47:30 Status page: checkout failing for most…  🔀1         #19
+  ▍checkout    19:49    ⚠️ Stripe webhooks backing up — 2,100…               #20
+  ▍checkout    19:50    Zendesk: 140 tickets tagged checkout-f…              #21
+  ▍checkout    20:18:30 pg_stat_statements:…  ≡ ledger-db#…  +1  🧾2 💬3 🔀1 #22
 › ▍ledger-db   20:18:30 pg_stat_statements…   ≡ checkout#22  +1  🧾1 🔀1     #16
-    pg_stat_statements on db-ledger-2: the tax_adjustments lookup is 71% of
-    total time
-    inc-7314-ledger-db  ledger Postgres saturation and Patroni failover
-     📡 db-ledger-2/postgres   👤 deshawn  #16  2026-11-19 20:18:30 EST
-     🔖 cause:root   🔖 query
-     🔀 ≡ same as checkout#22   pg_stat_statements: the top query is the tax_ad…
-    🧾 evidence   📡 db-ledger-2/postgres   👤 priya
-    ▌  rank | pct_total | mean_ms | query
-    ▌ ------+-----------+---------+-------------------------------------------…→
-    ▌     1 |      71.3 |  3564.4 | SELECT ... FROM tax_adjustments WHERE orde…→
-    ▌     2 |       3.4 |   159.2 | INSERT INTO tax_adjustments ...
-    ▌     3 |       0.9 |    23.0 | SELECT * FROM ledger_entries WHERE account…→
+╭─ #16 · 2026-11-19 20:18:30 EST ──────────────────────────────────────────────╮
+│    pg_stat_statements on db-ledger-2: the tax_adjustments lookup is 71% of   │
+│    total time                                                                │
+│    inc-7314-ledger-db  ledger Postgres saturation and Patroni failover       │
+│     📡 db-ledger-2/postgres   👤 deshawn  #16  2026-11-19 20:18:30 EST       │
+│     🔖 cause:root   🔖 query                                                 │
+╰─ 1 annotation · 1 link · ↓ more ─────────────────────────────────────────────╯
 
-enter expand • 1–2 solo • = fold • s/t/f filter • / search • ? keys • q quit
+J/K detail • 1–2 solo • = fold • s/t/f filter • / search • ? keys • q quit
 ```
 
 Unfolded, ledger-db #16 names its twin, `≡ checkout#22`, with its `root` cause behind
@@ -584,11 +639,10 @@ ignores case for ASCII letters, as the text filter does. The cursor lands on the
 matching event at or after it, and every event stays listed in its place. While the prompt
 is open, the key bar reads `enter search • esc close`.
 
-A matching event's row carries `◆` in its gutter, and in its expanded detail every line
-the text shows on carries `◆` in the same lane. The text is underlined wherever it shows,
-except on the cursor row. With `NO_COLOR` the underline goes and the `◆` stays. When the
-text is in one of the event's annotations, landing on it opens the event and scrolls to
-the first marked line.
+A matching event's row carries `◆` in its gutter, and in the pane every line the text
+shows on carries `◆` in the same lane. The text is underlined wherever it shows, except on
+the cursor row. With `NO_COLOR` the underline goes and the `◆` stays. When a match lies
+inside the detail, landing on its event scrolls the pane so the first marked line shows.
 
 `n` moves to the next matching event and `N` to the previous one, wrapping at either end.
 The status line says which match the cursor is on, as `match 2 of 5`, adding
@@ -600,29 +654,29 @@ empty search. A refresh or a new filter keeps the search and finds its matches a
 Search filters nothing; `f` filters the list by text instead.
 
 On `inc-7314-checkout`, `/` `rows removed` lands on #22, whose EXPLAIN evidence holds the
-text, and scrolls to its line, since the event is taller than the screen:
+text, and scrolls the pane to its line:
 
 ```text
 inc-7314-checkout  Checkout 5xx storm during the Ear…  times in America/New_York
 46 events · Tue Nov 17 → Tue Nov 24 · 4 timeline annotations (i)
-    ▌ ------------------------------------------------------------------------…→
-    ▌  Limit  (cost=412883.21..412883.34 rows=50 width=71) (actual time=3911.2…→
-    ▌    Buffers: shared hit=18233 read=171044
-    ▌    ->  Sort  (cost=412883.21..412883.36 rows=58 width=71) (actual time=3…→
-    ▌          Sort Key: created_at DESC
-    ▌          Sort Method: quicksort  Memory: 25kB
-    ▌          ->  Seq Scan on tax_adjustments  (cost=0.00..412881.50 rows=58 …→
-    ▌                Filter: (order_id = 'ord_01JD4X9K2M7Q'::text)
- ◆  ▌                Rows Removed by Filter: 11048213
-    ▌                Buffers: shared hit=18233 read=171044
-    ▌  Planning Time: 0.211 ms
-    ▌  Execution Time: 3911.290 ms
-    ▌ (11 rows)
-    ▌ 📎 explain-analyze.txt · 1 KB  o open
-    💬 comment  👤 deshawn
-    │ 11M rows, no index on order_id. Every checkout reads it twice: once for
-match 1 of 1
-enter expand • s/t/f filter • n/N match • @ jump • l link • ? keys • q quit
+┆  19:41:09 5xx jumps to 31%: ledger writes fail wi…   checkou…  🧾1 💬1 🔀1 #16
+   19:42    Upgraded to SEV-1 and paged DB on-call…    slack                 #17
+   19:44    DeShawn takes incident command; Priya m…   slack     💬1         #18
+   19:47:30 Status page: checkout failing for most…    statusp…  🔀1         #19
+   19:49    ⚠️ Stripe webhooks backing up — 2,100 r…   stripe                #20
+   19:50    Zendesk: 140 tickets tagged checkout-fa…   zendesk               #21
+  ── 28m · nothing recorded ────────────────────────────────────────────────────
+›◆ 20:18:30 pg_stat_statements: the top quer…  root    slack     🧾2 💬3 🔀1 #22
+╭─ #22 · 2026-11-19 20:18:30 EST ──────────────────────────────────────────────╮
+│    ▌          Sort Method: quicksort  Memory: 25kB                           │
+│    ▌          ->  Seq Scan on tax_adjustments  (cost=0.00..412881.50 rows=…→ │
+│    ▌                Filter: (order_id = 'ord_01JD4X9K2M7Q'::text)            │
+│ ◆  ▌                Rows Removed by Filter: 11048213                         │
+│    ▌                Buffers: shared hit=18233 read=171044                    │
+│    ▌  Planning Time: 0.211 ms                                                │
+╰─ 5 annotations · 1 link · 1 file · ↓ more ───────────────────────────────────╯
+match 1 of 1                                                                    
+J/K detail • s/t/f filter • n/N match • @ jump • l link • ? keys • q quit
 ```
 
 ## Filter the events
@@ -693,8 +747,8 @@ key. When a reread fails, the status line says why and the events shown stay. Wh
 prompt is open the viewer waits, and rereads once the prompt closes.
 
 The cursor stays on its event, on the same line of the screen where the list allows. When
-its event was deleted, the cursor moves to the event nearest it in time. Expanded events,
-the search and its matches, and the way back from `l` stay as they were.
+its event was deleted, the cursor moves to the event nearest it in time. The search and
+its matches, and the way back from `l`, stay as they were.
 
 `r` rereads at once. The footer leaves `r` out; `?` lists it.
 
@@ -702,8 +756,8 @@ the search and its matches, and the way back from `l` stay as they were.
 
 | Key            | What it does                                                         |
 | -------------- | -------------------------------------------------------------------- |
-| `↑` / `k`      | Previous event, scrolling an expanded event first.                   |
-| `↓` / `j`      | Next event, scrolling an expanded event first.                       |
+| `↑` / `k`      | Previous event.                                                      |
+| `↓` / `j`      | Next event.                                                          |
 | `pgup`         | The nearest event wholly off screen above.                           |
 | `pgdn`         | The nearest event wholly off screen below.                           |
 | `ctrl+d`       | Half a page down, keeping the cursor's place on screen.              |
@@ -714,8 +768,8 @@ the search and its matches, and the way back from `l` stay as they were.
 | `{`            | The first event of the cursor's day, or of the day before.           |
 | `g` / `home`   | First event.                                                         |
 | `G` / `end`    | Last event.                                                          |
-| `enter`        | Expand or collapse the event; in a prompt, apply it.                 |
-| `E`            | Expand every event, or collapse them all.                            |
+| `J` / `K`      | Scroll the detail pane down or up a line.                            |
+| `enter`        | In a prompt, apply it.                                               |
 | `=`            | Fold or unfold copies across timelines.                              |
 | `s`            | Filter by source.                                                    |
 | `t`            | Filter by tag.                                                       |
@@ -744,26 +798,25 @@ the search and its matches, and the way back from `l` stay as they were.
 ```text
 Keys
 
-↑/k    up                   enter expand             s      filter by source
-↓/j    down                 E     expand all         t      filter by tag
-pgup   page up              =     fold copies        f      filter by text
-pgdn   page down            i     overview           x      clear filters
-ctrl+u half page up         @     jump to time       tab    accept
-ctrl+d half page down       /     search             ?      keys
-g/home first                n     next match         q      quit
-G/end  last                 N     previous match     ctrl+c interrupt
-[      previous loud gap    esc   clear
-]      next loud gap        l     follow link
-{      previous day         bksp  go back
-}      next day             o     open attachment
-                            b     strip
-                            r     refresh
+↑/k    up                   J/K  scroll detail      s      filter by source
+↓/j    down                 =    fold copies        t      filter by tag   
+pgup   page up              i    overview           f      filter by text  
+pgdn   page down            @    jump to time       x      clear filters   
+ctrl+u half page up         /    search             tab    accept          
+ctrl+d half page down       n    next match         ?      keys            
+g/home first                N    previous match     q      quit            
+G/end  last                 esc  clear              ctrl+c interrupt       
+[      previous loud gap    l    follow link                               
+]      next loud gap        bksp go back                                   
+{      previous day         o    open attachment                           
+}      next day             b    strip                                     
+                            r    refresh                                   
 ```
 
-The footer lists the most used:
+The footer lists the most used, with `J/K detail` only while the pane's lines do not fit:
 
 ```text
-enter expand • s/t/f filter • / search • @ jump • l link • ? keys • q quit
+J/K detail • s/t/f filter • / search • @ jump • l link • ? keys • q quit
 ```
 
 While something else has the keyboard, the bar shows its keys instead: the jump, link,
@@ -776,7 +829,7 @@ A window too narrow for every hint drops the hint just before `? keys`, one at a
 the bar always ends `? keys • q quit`. At 60 columns it reads:
 
 ```text
-enter expand • s/t/f filter • / search • ? keys • q quit
+J/K detail • s/t/f filter • / search • ? keys • q quit
 ```
 
 ## Pick or view timelines

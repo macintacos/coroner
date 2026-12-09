@@ -1782,9 +1782,10 @@ Show a timeline and its events in the order they happened. Without a name, id, -
 --overlay, show the timeline CORONER_TIMELINE or 'coroner timeline use' selects.
 
 On a terminal it opens an interactive viewer, where ? lists the keys and q quits.
-Expanding an event shows its attachments: images inline in kitty, Ghostty and iTerm2 3.7 or
-later, outside a multiplexer such as tmux and with color on, and elsewhere a placeholder
-naming each file, which 'coroner attachment export' copies out.
+The detail pane beside or under the list shows the cursor's event and its attachments:
+images inline in kitty, Ghostty and iTerm2 3.7 or later, outside a multiplexer such as tmux
+and with color on, and elsewhere a placeholder naming each file, which
+'coroner attachment export' copies out.
 Pressing o opens the cursor event's attachment in the system's default app when it is one of
 PNG, JPEG, GIF and WebP images, plain text, JSON, PDFs and logs, and the viewer runs on the
 machine's own screen; otherwise it shows the 'coroner attachment export' command that saves

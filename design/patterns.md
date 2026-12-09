@@ -85,7 +85,9 @@ the code behind each surface live in [`docs/rules/export.md`](../docs/rules/expo
   suggestions. Where coroner can't tell that the terminal draws Nerd Font glyphs, they
   fall back to the emoji, which every terminal draws two cells wide.
 - Full-width box-drawing rules divide the viewer's days and its loud gaps.
-- Each key hint names its key beside a one-word action, as `enter expand`.
+- The viewer's detail pane takes the forms' frame shape: rounded, with its head set into
+  the top edge and its counts into the bottom edge.
+- Each key hint names its key beside a one-word action, as `J/K detail`.
 
 ### Command output
 
@@ -144,15 +146,15 @@ view were picked.
   attachment or search prompt's `enter <action> • esc close`; the key list's
   `esc close • q quit`; the overview's `↑/↓ scroll • esc close • q quit`. The list's
   source, tag and text filter keys share one `s/t/f filter` hint. With several timelines
-  open, `1–5 solo` follows `enter expand`, the range reaching the last numbered timeline,
-  with `0 all` after it while a timeline is hidden. `=` comes next, named for what it will
-  do, `= unfold` or `= fold`, and shows only when folding changes the rows. From a
-  submitted search until esc or a blank search clears it, `n/N match` stands in for
-  `/ search`. After `@ jump` the bar shows `l link`, or `bksp back` in its place while
-  there is a way back. At 80 columns `@ jump`, `l link`, `bksp back` and `i overview`
-  yield as needed, while `/ search` or `n/N match` keeps its place. At 60 columns with
-  several timelines open, `s/t/f filter` and `/ search` yield to `1–5 solo` and `0 all`,
-  and `= unfold` where copies fold, while `?` lists every key.
+  open, `1–5 solo` comes first, after `J/K detail` when it shows, the range reaching the
+  last numbered timeline, with `0 all` after it while a timeline is hidden. `=` comes
+  next, named for what it will do, `= unfold` or `= fold`, and shows only when folding
+  changes the rows. From a submitted search until esc or a blank search clears it,
+  `n/N match` stands in for `/ search`. After `@ jump` the bar shows `l link`, or
+  `bksp back` in its place while there is a way back. At 80 columns `@ jump`, `l link`,
+  `bksp back` and `i overview` yield as needed, while `/ search` or `n/N match` keeps its
+  place. At 60 columns with several timelines open, `s/t/f filter` and `/ search` yield to
+  `1–5 solo` and `0 all`, and `= unfold` where copies fold, while `?` lists every key.
 - A bar too wide for the window drops the hint before its last two until it fits, so
   `i overview` goes first and the list's `? keys • q quit` last.
 - The time zone shows once, in the header.
@@ -222,11 +224,11 @@ view were picked.
 
 ### Detail
 
-- Enter opens the event under its row: the full text wrapped, a meta line, the tags with
-  `cause:` and `phase:` first, as pills, the links, then each annotation under its own
-  head, `🧾 evidence  [📡 source]  👤 author`, then each attachment as `📎 name · size`,
-  numbered when the event has several, and ending in the hint `o open`, or `o export`
-  where `o` shows the export command instead.
+- The detail pane shows the event under the cursor and follows the cursor: the full text
+  wrapped, a meta line, the tags with `cause:` and `phase:` first, as pills, the links,
+  then each annotation under its own head, `🧾 evidence  [📡 source]  👤 author`, then
+  each attachment as `📎 name · size`, numbered when the event has several, and ending in
+  the hint `o open`, or `o export` where `o` shows the export command instead.
 - A folded row's detail then shows each folded copy under its own head, the timeline's
   `▍`, its short name and `#seq` at the detail indent, with its own annotations, tags and
   attachments; a copy's attachments carry no `o` hint.
@@ -286,14 +288,13 @@ view were picked.
 - A match is a row whose event, or a copy folded into it, holds the query in its text or
   the body of one of its annotations, ASCII letters folded. Search reads the events listed
   and never hides or reorders one.
-- A matched row carries `◆` in the gutter's second cell. In a matched event's detail,
-  every line the query shows on carries `◆` in the same cell, so matches line up in one
-  lane.
+- A matched row carries `◆` in the gutter's second cell. In the pane, every line the query
+  shows on carries `◆` in the same cell, so matches line up in one lane.
 - Each place the query shows, on an unselected row or a detail line, is underlined. The
   cursor row keeps its `◆` but no underline, since it is in reverse video. With `NO_COLOR`
   the underline goes, and the `◆` lane alone says where the query shows.
 - When enter, `n` or `N` lands on a row whose annotation or folded copy holds the query,
-  the row's detail opens, and the list scrolls so the first marked detail line shows.
+  the pane scrolls so the first marked detail line shows.
 - The status line says `match 2 of 5`, adding `, wrapped to the first` or
   `, wrapped to the last` on a wrap. A query nothing matches says `no match for "…"`, and
   `n` or `N` with no search says `press / to search`.
@@ -357,7 +358,7 @@ picker's bubbles list keys that `Pick()` sets in `internal/viewer/picker.go`; th
 `/` searches and the picker's `/` filters. `x` clears every filter, and tab takes a
 prompt's current match or the status line's did-you-mean. On the list, ctrl+d and ctrl+u
 move half a page, `]` and `[` go to the next and previous loud gap, `}` and `{` to the
-next and previous day, and `E` expands or collapses every event. With several timelines
+next and previous day, and `J` and `K` scroll the detail pane. With several timelines
 open, `1`–`9` show that timeline alone, `0` shows every timeline again, and `=` folds or
 unfolds copies. `?` describes every key in whole words and lists esc once, described as
 `clear`. `o` opens the cursor event's attachment; it stays out of the short key bar and
