@@ -184,8 +184,8 @@ view were picked.
 - Lanes show only while the list and the pane together keep at least 15 rows and there are
   at most 8 timelines shown; otherwise the strip is EXC-2546's single row
   ([EXC-2566](https://linear.app/macintacos/issue/EXC-2566/give-each-timeline-a-lane-in-the-time-strip)).
-- Lanes: the day row's labels and the marker row shift right by the rows' timeline column,
-  and the day row's rule runs across that column too; a lane per timeline takes the count
+- Lanes: the top edge's labels and the marker row shift right by the rows' timeline
+  column, and its rule runs across that column too; a lane per timeline takes the count
   row's place, headed by its `▍` and short name cut to that column. `•` marks a column
   holding its events and `━` runs across an interval, in the timeline's colour; `│` marks
   the cursor's column in a lane with no mark there. With no count row there are no silence

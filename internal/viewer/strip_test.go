@@ -687,6 +687,18 @@ var _ = Describe("The time strip", func() {
 			Expect(countLine(m)).To(MatchRegexp(`[▁▂▃▄▅▆▇█]`))
 		})
 
+		It("keeps one space between the lanes' rule and a day's label wherever the label falls", func() {
+			for width := 21; width <= 45; width++ {
+				m := openAll(width, 30)
+				Expect(laneLines(m)).NotTo(BeEmpty(), "width %d", width)
+				edge := lines(m)[marker(m)-len(laneLines(m))-1]
+				Expect(lipgloss.Width(edge)).To(Equal(width), edge)
+				Expect(edge).NotTo(ContainSubstring("─  "), edge)
+			}
+			m := openAll(26, 30)
+			Expect(lines(m)[marker(m)-len(laneLines(m))-1]).To(MatchRegexp(`^─+ Nov 23$`))
+		})
+
 		It("fits lanes in 60 columns", func() {
 			m := openAll(60, 30)
 			Expect(laneLines(m)).NotTo(BeEmpty())

@@ -8,6 +8,7 @@ import (
 	"sort"
 	"strings"
 	"time"
+	"unicode"
 
 	"charm.land/lipgloss/v2"
 	"github.com/charmbracelet/x/ansi"
@@ -317,10 +318,11 @@ func (m Model) stripView() string {
 		return strings.Join([]string{m.strip.days, m.strip.counts, m.markerRow()}, "\n")
 	}
 
-	gutter := strings.Repeat(" ", m.columns.timelineCells())
-	edge := strings.Repeat("─", m.columns.timelineCells())
-	if !strings.HasPrefix(m.strip.days, "─") {
-		edge = strings.TrimSuffix(edge, "─") + " "
+	cells := m.columns.timelineCells()
+	edge := strings.Repeat("─", cells)
+	// A label at the axis's first column takes its leading space from the gutter.
+	if strings.IndexFunc(m.strip.days, unicode.IsLetter) == 0 {
+		edge = strings.Repeat("─", cells-1) + " "
 	}
 	rows := []string{m.fit(edge + m.strip.days)}
 	for i := range m.strip.lanes {
@@ -328,6 +330,8 @@ func (m Model) stripView() string {
 			rows = append(rows, m.laneRow(i))
 		}
 	}
+
+	gutter := strings.Repeat(" ", cells)
 
 	return strings.Join(append(rows, gutter+m.markerRow()), "\n")
 }

@@ -65,9 +65,9 @@ The conventions are in `patterns.md` § [Strip](patterns.md#strip).
   bare lines back to back; over a rounded frame around the strip, as the pane has, which
   takes two rows and two columns and whose bottom edge meets the marker row's `╰─╯`
   bracket; over a blank row, which parts the strip from a stacked pane but not from the
-  list's rows beside a pane; and over colour or bold, which the
-  [contrast floors](#2026-12-08-contrast-floors-in-the-viewer) allow only on gap rules and
-  lane marks.
+  list's rows beside a pane; and over colour or bold: the viewer spends bold on the loud
+  gaps alone, and the only coloured `─` rules are theirs, so a coloured or bold edge would
+  read as a silence.
 - **Pane:** under a stacked pane the strip's edge sits right under the pane's `╰─ … ─╯`.
   The pane's corners close its frame and the strip's rule runs the window's width with the
   days in it, so the pane's bottom edge and the strip's edge read as separate lines.
