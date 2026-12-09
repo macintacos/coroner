@@ -18,7 +18,8 @@ not an app they work in, and every other surface is terminal output. Set on 2026
 
 **Default:** Nerd Font glyphs sit beside the words in terminal output.
 
-**coroner:** the forms show Nerd Font glyphs only where coroner can tell the terminal
-draws them, and fall back to emoji everywhere else. coroner ships to terminals and fonts
-it doesn't control, where a missing Nerd Font draws every glyph as an empty box, while
-emoji draw everywhere. Chosen over glyphs everywhere and over no icons on 2026-10-24.
+**coroner:** the forms and the viewer show Nerd Font glyphs only where coroner can tell
+the terminal draws them, and fall back to emoji everywhere else. coroner ships to
+terminals and fonts it doesn't control, where a missing Nerd Font draws every glyph as an
+empty box, while emoji draw everywhere. Chosen over glyphs everywhere and over no icons on
+2026-10-24, and extended to the viewer on 2026-12-07.
