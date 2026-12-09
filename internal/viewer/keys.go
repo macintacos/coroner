@@ -1,6 +1,10 @@
 package viewer
 
-import "charm.land/bubbles/v2/key"
+import (
+	"strconv"
+
+	"charm.land/bubbles/v2/key"
+)
 
 type keyMap struct {
 	up, down, pageUp, pageDown, top, bottom key.Binding
@@ -9,7 +13,7 @@ type keyMap struct {
 	previousDay, expandAll, fold            key.Binding
 	expand, source, tag, contains, jump     key.Binding
 	search, nextMatch, previousMatch, clear key.Binding
-	clearFilters                            key.Binding
+	clearFilters, solo, all                 key.Binding
 	link, back, open, accept                key.Binding
 	strip                                   key.Binding
 	overview                                key.Binding
@@ -43,6 +47,8 @@ func newKeyMap() keyMap {
 		previousMatch: key.NewBinding(key.WithKeys("N"), key.WithHelp("N", "previous match")),
 		clear:         key.NewBinding(key.WithKeys("esc"), key.WithHelp("esc", "clear")),
 		clearFilters:  key.NewBinding(key.WithKeys("x"), key.WithHelp("x", "clear filters")),
+		solo:          key.NewBinding(key.WithHelp("", "solo")),
+		all:           key.NewBinding(key.WithKeys("0"), key.WithHelp("0", "all")),
 		link:          key.NewBinding(key.WithKeys("l"), key.WithHelp("l", "link")),
 		back:          key.NewBinding(key.WithKeys("backspace"), key.WithHelp("bksp", "back")),
 		open:          key.NewBinding(key.WithKeys("o"), key.WithHelp("o", "open")),
@@ -82,11 +88,27 @@ func (k keyMap) OverviewHelp() []key.Binding {
 	return []key.Binding{scroll, k.cancel, k.quit}
 }
 
-// bar is the key bar, with searchHint as its search hint; modeKeys enables one of l and backspace,
-// and = only when copies are loaded, and keyBar drops i first where the bar does not fit.
+// bar is the key bar, with searchHint as its search hint. numbered, called from show, enables 1–n
+// and 0 only with several timelines open; modeKeys enables one of l and backspace, 0 only while a
+// timeline is hidden, and = only when folding changes the rows; keyBar drops i first where the bar
+// does not fit.
 func (k keyMap) bar(searchHint key.Binding) []key.Binding {
 	filters := key.NewBinding(key.WithKeys("s", "t", "f"), key.WithHelp("s/t/f", "filter"))
-	return []key.Binding{k.expand, k.fold, filters, searchHint, k.jump, k.link, k.back, k.overview, k.help, k.quit}
+	return []key.Binding{k.expand, k.solo, k.all, k.fold, filters, searchHint, k.jump, k.link, k.back, k.overview, k.help, k.quit}
+}
+
+// numbered is k with the timeline keys taking 1 to n, and on only when n > 1.
+func (k keyMap) numbered(n int) keyMap {
+	digits := make([]string, n)
+	for i := range n {
+		digits[i] = strconv.Itoa(i + 1)
+	}
+	k.solo.SetKeys(digits...)
+	k.solo.SetHelp("1–"+strconv.Itoa(n), k.solo.Help().Desc)
+	k.solo.SetEnabled(n > 1)
+	k.all.SetEnabled(n > 1)
+
+	return k
 }
 
 // FullHelp spells out the descriptions ShortHelp keeps to one word so the line fits 80 columns.
@@ -104,10 +126,13 @@ func (k keyMap) FullHelp() [][]key.Binding {
 	open.SetHelp(open.Help().Key, "open attachment")
 	fold := k.fold
 	fold.SetHelp(fold.Help().Key, "fold copies")
+	solo, all := k.solo, k.all
+	solo.SetHelp(solo.Help().Key, "show one timeline")
+	all.SetHelp(all.Help().Key, "show every timeline")
 
 	return [][]key.Binding{
 		{k.up, k.down, k.pageUp, k.pageDown, k.halfPageUp, k.halfPageDown, k.top, k.bottom, k.previousGap, k.nextGap, k.previousDay, k.nextDay},
 		{k.expand, k.expandAll, fold, k.overview, jump, k.search, k.nextMatch, k.previousMatch, k.clear, link, back, open, k.strip, k.refresh},
-		{source, tag, contains, k.clearFilters, k.accept, k.help, k.quit, k.interrupt},
+		{source, tag, contains, solo, all, k.clearFilters, k.accept, k.help, k.quit, k.interrupt},
 	}
 }

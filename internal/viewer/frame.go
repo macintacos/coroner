@@ -34,22 +34,33 @@ const (
 	numberedTimelines = 9
 )
 
-// eventCounts is how many of events each of n timelines holds, by its index in timelineIndex; a
-// timeline with none counts 0.
-func eventCounts(events []timeline.Event, timelineIndex map[string]int, n int) []int {
-	counts := make([]int, n)
-	for _, e := range events {
-		counts[timelineIndex[e.TimelineID]]++
-	}
-
-	return counts
+// shown reports whether timeline i of the snapshot's Timelines is shown.
+func (m Model) shown(i int) bool {
+	return len(m.match.Timelines) == 0 || slices.Contains(m.match.Timelines, m.snapshot.Timelines[i].ID)
 }
 
-// timelineMark is timeline i's number, for the first numberedTimelines, then its ▍ in its colour.
+// aloneIndex is where the one timeline shown of several is in the snapshot's Timelines, and
+// false unless exactly one of several is shown.
+func (m Model) aloneIndex() (int, bool) {
+	if len(m.match.Timelines) != 1 || len(m.snapshot.Timelines) < 2 {
+		return 0, false
+	}
+	return m.timelineIndex[m.match.Timelines[0]], true
+}
+
+// eventCount is how many events timeline i has under the filter's sources, tags and text, shown
+// or not.
+func (m Model) eventCount(i int) int { return m.snapshot.EventCounts[m.snapshot.Timelines[i].ID] }
+
+// timelineMark is timeline i's number, for the first numberedTimelines, then in its colour its ▍,
+// or ▯ while it is hidden.
 func (m Model) timelineMark(i int) string {
 	number := ""
 	if i < numberedTimelines {
 		number = strconv.Itoa(i + 1)
+	}
+	if !m.shown(i) {
+		return number + m.timelineGlyph(i, hiddenBar)
 	}
 
 	return number + m.bar(i)
@@ -78,7 +89,7 @@ func (m Model) legend() string {
 	counts := make([]string, n)
 	widest := 0
 	for i := range n {
-		counts[i] = strconv.Itoa(m.eventCounts[i])
+		counts[i] = strconv.Itoa(m.eventCount(i))
 		widest = max(widest, lipgloss.Width(m.shortNames[i]))
 	}
 
@@ -182,7 +193,7 @@ func count(n int, noun string) string {
 }
 
 // summary counts the rows and the copies folded into them, then names each filter applied, as in
-// 3 events · 1 copy folded · source: mongod or slack · tag: election · text: "primary".
+// 3 events · 1 copy folded · timeline: checkout · source: mongod or slack · tag: election · text: "primary".
 func (m Model) summary() string {
 	parts := []string{count(len(m.list.rows), "event")}
 	if folded := len(m.snapshot.Events) - len(m.list.rows); folded > 0 {
@@ -191,6 +202,15 @@ func (m Model) summary() string {
 			noun = "copy"
 		}
 		parts = append(parts, strconv.Itoa(folded)+" "+noun+" folded")
+	}
+	if len(m.match.Timelines) > 0 {
+		var shownNames []string
+		for i, name := range m.shortNames {
+			if m.shown(i) {
+				shownNames = append(shownNames, name)
+			}
+		}
+		parts = append(parts, "timeline: "+strings.Join(shownNames, " or "))
 	}
 	if len(m.match.Sources) > 0 {
 		parts = append(parts, "source: "+strings.Join(m.match.Sources, " or "))
@@ -237,13 +257,15 @@ func (m Model) modeKeys() []key.Binding {
 		return m.keys.OverviewHelp()
 	}
 
-	// The bar has room at 80 columns for only one of l and backspace.
+	// The bar has room at 80 columns for at most one of l and backspace, and with several
+	// timelines open, for neither.
 	keys := m.keys
 	keys.link.SetEnabled(len(m.back) == 0)
 	keys.back.SetEnabled(len(m.back) > 0)
+	keys.all.SetEnabled(keys.all.Enabled() && len(m.pending.Timelines) > 0)
 
-	// = shows only with copies loaded, named for what it will do.
-	keys.fold.SetEnabled(len(m.copies.members) > 0)
+	// = shows only when it changes the list, named for what it will do.
+	keys.fold.SetEnabled(m.foldable)
 	if m.unfolded {
 		keys.fold.SetHelp("=", "fold")
 	}

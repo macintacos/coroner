@@ -43,3 +43,7 @@ func OpenWithBlobSync(ctx context.Context, path string, sync func(*os.File) erro
 func BuildEventQuery(f EventFilter) (string, []any) {
 	return buildEventQuery(f)
 }
+
+func BuildEventCountsByTimeline(f EventFilter) (string, []any) {
+	return buildEventCountsByTimeline(f)
+}

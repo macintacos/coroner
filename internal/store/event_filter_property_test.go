@@ -1,6 +1,7 @@
 package store_test
 
 import (
+	"maps"
 	"slices"
 	"strings"
 	"testing"
@@ -56,6 +57,24 @@ func TestListEventsMatchesReferenceFilter(t *testing.T) {
 		if !slices.Equal(ids(page.Events), ids(want)) || page.Total != total || page.Truncated != (len(want) < total) {
 			t.Fatalf("got %v, total %d, truncated %t; want %v, total %d, truncated %t",
 				ids(page.Events), page.Total, page.Truncated, ids(want), total, len(want) < total)
+		}
+
+		var counts map[string]int
+		err = s.Read(ctx, func(tx *store.Tx) error {
+			counts, err = tx.CountEventsByTimeline(ctx, f)
+			return err
+		})
+		if err != nil {
+			t.Fatal(err)
+		}
+		wantCounts := map[string]int{}
+		for _, e := range added {
+			if keeps(f, e) {
+				wantCounts[e.TimelineID]++
+			}
+		}
+		if !maps.Equal(counts, wantCounts) {
+			t.Fatalf("CountEventsByTimeline() = %v; want %v", counts, wantCounts)
 		}
 	})
 }

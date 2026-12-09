@@ -329,6 +329,9 @@ func (m Model) badges(e timeline.Event) string {
 // timelineBar starts each row of a view of several timelines, in its timeline's colour.
 const timelineBar = "▍"
 
+// hiddenBar stands in for a hidden timeline's timelineBar in the legend and the overview's heads.
+const hiddenBar = "▯"
+
 // timelineCell is e's timeline's ▍, then its short name cut and padded to the timeline column and
 // two spaces in p's words, as timelineCells counts them; "" with no timeline column.
 func (m Model) timelineCell(e timeline.Event, p paint) string {

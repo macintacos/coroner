@@ -108,8 +108,11 @@ func (m Model) chip(head, text string, room int, p paint) string {
 }
 
 // bar is the ▍ of the timeline at index i of the snapshot's Timelines, in its colour.
-func (m Model) bar(i int) string {
-	return m.styles.timelineStyles[i%len(m.styles.timelineStyles)].Render(timelineBar)
+func (m Model) bar(i int) string { return m.timelineGlyph(i, timelineBar) }
+
+// timelineGlyph is glyph in the colour of the timeline at index i of the snapshot's Timelines.
+func (m Model) timelineGlyph(i int, glyph string) string {
+	return m.styles.timelineStyles[i%len(m.styles.timelineStyles)].Render(glyph)
 }
 
 // block is where an event's lines sit in the event list: the lines above it, its row and its
@@ -162,9 +165,14 @@ func (m Model) emptyLines() []string {
 		return []string{indent + "No events match. x clears the filter; s, t or f change it."}
 	}
 
+	name := m.snapshot.Timelines[0].Name
+	if i, ok := m.aloneIndex(); ok {
+		name = m.snapshot.Timelines[i].Name
+	}
+
 	return []string{
 		indent + "No events yet. Add one with:",
-		m.fit(expandedIndent + "coroner event add -t " + shellQuote(m.snapshot.Timelines[0].Name) + " '<text>'"),
+		m.fit(expandedIndent + "coroner event add -t " + shellQuote(name) + " '<text>'"),
 	}
 }
 

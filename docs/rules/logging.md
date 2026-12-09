@@ -61,7 +61,8 @@ rules say what a line holds; a new or changed line also updates that page.
      `sources` or `tags`.
    - `filter`: what narrowed a read of events, as a group: `sources` and `tags`, the names
      given; `contains`, true when `--contains` was given, never its text; `order`, `desc`
-     when `--order desc` reversed the events; and `limit`. A read nothing narrowed has no
+     when `--order desc` reversed the events; `limit`; and, from the viewer,
+     `timeline_ids`, the timelines the viewer shows alone. A read nothing narrowed has no
      `filter`.
    - `format`: an export's format, such as `jsonl`.
    - `dry_run`: true when `--dry-run` kept the command from changing anything.

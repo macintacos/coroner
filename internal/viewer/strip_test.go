@@ -90,7 +90,7 @@ func demoOverlay(names ...string) viewer.Snapshot {
 
 	snapshot.Sources, snapshot.Tags = demoNames(snapshot.Events)
 
-	return snapshot
+	return counted(snapshot)
 }
 
 // demoNames are the sources and tags events carry, latest event first across the timelines and

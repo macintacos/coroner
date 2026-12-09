@@ -21,7 +21,7 @@ func linked(kind timeline.LinkKind) viewer.Snapshot {
 	a, b := "0199a1b2-0000-7000-8000-0000000000a1", "0199a1b2-0000-7000-8000-0000000000b1"
 	at := time.Date(2026, 11, 20, 1, 0, 0, 0, time.UTC)
 
-	return viewer.Snapshot{
+	return counted(viewer.Snapshot{
 		Timelines: []timeline.Timeline{{ID: api, Name: "inc-api"}, {ID: db, Name: "inc-db"}},
 		Events: []timeline.Event{
 			{ID: a, TimelineID: api, Seq: 1, OccurredAt: at, Precision: timeline.PrecisionSecond, Text: "api times out"},
@@ -32,7 +32,7 @@ func linked(kind timeline.LinkKind) viewer.Snapshot {
 			From: timeline.LinkEnd{EventID: a, TimelineID: api, TimelineName: "inc-api", Seq: 1, Text: "api times out"},
 			To:   timeline.LinkEnd{EventID: b, TimelineID: db, TimelineName: "inc-db", Seq: 1, Text: "db fails over"},
 		}},
-	}
+	})
 }
 
 // chained is linked(same_as) plus event C (inc-api#2) a minute after B, and a later link B led_to C.
@@ -46,7 +46,7 @@ func chained() viewer.Snapshot {
 		From: s.Links[0].To,
 		To:   timeline.LinkEnd{EventID: c, TimelineID: s.Timelines[0].ID, TimelineName: "inc-api", Seq: 2, Text: "api recovers"},
 	})
-	return s
+	return counted(s)
 }
 
 // at40 is m after jumping with @ to checkout #40, at Nov 19 19:03, which has two links.
@@ -249,13 +249,13 @@ var _ = Describe("links between events", func() {
 
 	It("offers l in the key bar, and backspace in its place while there is a way back", func() {
 		m, _ := press(resize(expand22(open(demoOverlay("inc-7314-checkout", "inc-7314-ledger-db"), viewer.Match{}, l)), 120, 20), "=")
-		Expect(keyBar(m)).To(Equal("enter expand • = fold • s/t/f filter • / search • @ jump • l link • i overview • ? keys • q quit"))
+		Expect(keyBar(m)).To(Equal("enter expand • 1–2 solo • = fold • s/t/f filter • / search • @ jump • l link • i overview • ? keys • q quit"))
 
 		m, _ = press(m, "l")
-		Expect(keyBar(m)).To(Equal("enter expand • = fold • s/t/f filter • / search • @ jump • bksp back • i overview • ? keys • q quit"))
+		Expect(keyBar(m)).To(Equal("enter expand • 1–2 solo • = fold • s/t/f filter • / search • @ jump • bksp back • i overview • ? keys • q quit"))
 
 		m, _ = press(m, "backspace")
-		Expect(keyBar(m)).To(Equal("enter expand • = fold • s/t/f filter • / search • @ jump • l link • i overview • ? keys • q quit"))
+		Expect(keyBar(m)).To(Equal("enter expand • 1–2 solo • = fold • s/t/f filter • / search • @ jump • l link • i overview • ? keys • q quit"))
 	})
 
 	It("says when the event l left is no longer shown", func() {

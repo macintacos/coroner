@@ -162,9 +162,6 @@ type Model struct {
 	timelineIndex map[string]int
 	// shortNames holds each of the snapshot's timelines' short name, in its Timelines' order.
 	shortNames []string
-	// eventCounts holds how many of the events the filter kept each of its timelines has, in its
-	// Timelines' order.
-	eventCounts []int
 	// legendText is header line 3 with several timelines open, fitted to width in render.
 	legendText string
 	// annotations holds the snapshot's annotations by event id.
@@ -185,7 +182,7 @@ type Model struct {
 	// back holds the ids of the events l left, newest last.
 	back []string
 	// gaps holds the silence the event list shows before each event, by the id of the event that
-	// ends it; empty under a filter.
+	// ends it; empty under a source, tag or text filter.
 	gaps   map[string]time.Duration
 	images inlineImages
 	// copies are the sets of copies among the loaded events, and list the rows the event list shows,
@@ -193,6 +190,8 @@ type Model struct {
 	copies   copies
 	list     listing
 	unfolded bool
+	// foldable reports whether = changes the list: some set has two or more listed members.
+	foldable bool
 	// lines are the event list's lines and blocks[i] where row i's sit in them, rebuilt only
 	// when the snapshot, width or expanded events change, or = folds or unfolds.
 	lines   []string
@@ -380,8 +379,14 @@ func (m Model) listKey(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
 		return m.previousMatch()
 	case key.Matches(msg, m.keys.clear) && m.search.open():
 		return m.endSearch(), nil
-	case key.Matches(msg, m.keys.clearFilters, m.keys.clear) && m.pending.narrows():
+	case key.Matches(msg, m.keys.clearFilters, m.keys.clear) && m.pending.filtered():
 		return m.load(Match{})
+	case key.Matches(msg, m.keys.solo):
+		return m.load(m.pending.alone(m.snapshot.Timelines[slices.Index(m.keys.solo.Keys(), msg.String())].ID))
+	case key.Matches(msg, m.keys.all) && len(m.pending.Timelines) > 0:
+		match := m.pending
+		match.Timelines = nil
+		return m.load(match)
 	case key.Matches(msg, m.keys.jump):
 		return m.openPrompt(jumpPrompt, "")
 	case key.Matches(msg, m.keys.link):
@@ -408,7 +413,7 @@ func (m Model) listKey(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
 		return m.render().readImages()
 	case key.Matches(msg, m.keys.expandAll):
 		return m.toggleAll().readImages()
-	case key.Matches(msg, m.keys.fold) && len(m.copies.members) > 0:
+	case key.Matches(msg, m.keys.fold) && m.foldable:
 		return m.toggleFold().readImages()
 	case key.Matches(msg, m.keys.nextGap, m.keys.previousGap) && m.match.narrows():
 		return m.say(statusMessage{text: "no gaps under a filter"}), nil
@@ -565,10 +570,10 @@ func (m Model) toggleFold() Model {
 // the list's rows: the attachments' numbers, the gaps, the search's matches and the strip. It
 // reads the match, copies, annotations and attachments show builds.
 func (m Model) relist() Model {
+	m.list = m.copies.fold(m.snapshot.Events)
+	m.foldable = len(m.list.folded) > 0
 	if m.unfolded {
 		m.list = unfolded(m.snapshot.Events)
-	} else {
-		m.list = m.copies.fold(m.snapshot.Events)
 	}
 	m.attachmentNumbers = m.eventAttachmentNumbers()
 	m.gaps = listGaps(m.list.rows, m.match)
@@ -881,7 +886,7 @@ func (m Model) show(snapshot Snapshot, match Match) Model {
 	}
 	m.copies = findCopies(snapshot.allEvents(), snapshot.Links, m.timelineIndex)
 	m.shortNames = shortNames(names)
-	m.eventCounts = eventCounts(snapshot.Events, m.timelineIndex, len(snapshot.Timelines))
+	m.keys = m.keys.numbered(min(len(snapshot.Timelines), numberedTimelines))
 	m.annotations = map[string][]timeline.Annotation{}
 	m.timelineAnnotations = map[string][]timeline.Annotation{}
 	for _, a := range snapshot.Annotations {

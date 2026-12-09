@@ -12,6 +12,7 @@ import (
 	"path/filepath"
 	"regexp"
 	"strconv"
+	"strings"
 	"time"
 
 	tea "charm.land/bubbletea/v2"
@@ -163,6 +164,43 @@ var _ = Describe("timelineLoader", func() {
 		all, err := load(viewer.Match{})
 		Expect(err).NotTo(HaveOccurred())
 		Expect(all.Unfiltered).To(BeEmpty())
+	})
+
+	Context("with a second timeline open", func() {
+		var otherID string
+
+		BeforeEach(func(ctx SpecContext) {
+			Expect(run(ctx, "timeline", "create", "edge-tls", "-q")).To(Equal(0), errOut.String())
+			otherID = strings.TrimSpace(out.String())
+			Expect(run(ctx, "event", "add", "Cert expired", "-t", "edge-tls", "--at", "2026-09-11T03:30:00Z", "--tag", "election")).
+				To(Equal(0), errOut.String())
+		})
+
+		It("lists only the events of the timelines a match shows, and reads and counts every opened one", func(ctx SpecContext) {
+			load := timelinecmd.Loader(ctx, app.OpenStoreReadOnly, db, []string{timelineID, otherID})
+
+			snapshot, err := load(viewer.Match{Timelines: []string{otherID}})
+			Expect(err).NotTo(HaveOccurred())
+			Expect(snapshot.Events).To(HaveExactElements(HaveField("Text", "Cert expired")))
+			Expect(snapshot.Unfiltered).To(HaveLen(5))
+			Expect(snapshot.EventCounts).To(Equal(map[string]int{timelineID: 4, otherID: 1}))
+		})
+
+		It("lists every opened timeline when a match shows none of them", func(ctx SpecContext) {
+			load := timelinecmd.Loader(ctx, app.OpenStoreReadOnly, db, []string{timelineID, otherID})
+
+			snapshot, err := load(viewer.Match{Timelines: []string{"0199a1b2-0000-7000-8000-0000000000ff"}})
+			Expect(err).NotTo(HaveOccurred())
+			Expect(snapshot.Events).To(HaveLen(5))
+		})
+
+		It("counts only the events a tag keeps, in every opened timeline", func(ctx SpecContext) {
+			load := timelinecmd.Loader(ctx, app.OpenStoreReadOnly, db, []string{timelineID, otherID})
+
+			snapshot, err := load(viewer.Match{Tags: []string{"election"}, Timelines: []string{timelineID}})
+			Expect(err).NotTo(HaveOccurred())
+			Expect(snapshot.EventCounts).To(Equal(map[string]int{timelineID: 2, otherID: 1}))
+		})
 	})
 
 	It("reads the timelines' sources and tags whatever the match keeps, the latest event's first", func(ctx SpecContext) {

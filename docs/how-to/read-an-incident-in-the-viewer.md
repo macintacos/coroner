@@ -50,12 +50,13 @@ would match stay whole. The column is as wide as the widest short name, up to a 
 the window but at least 16 cells. The viewer cuts a longer name with `…`.
 
 The header's third line is the legend: each timeline's number, its `▍` and short name, and
-how many of its events the filter keeps, 0 when none match. It numbers the timelines in
-the order `-t` or the overlay gives them, the first nine only. Where the legend does not
-fit, the names shrink to one shared width, then drop, then the counts drop. Colors go
-blue, magenta, cyan, green and yellow in legend order, then start again, so the same
-timelines get the same colors each time. The cursor row's highlight leaves the `▍` in its
-color.
+how many of its events the source, tag and text filters keep, 0 when none match. It
+numbers the timelines in the order `-t` or the overlay gives them, the first nine only.
+Where the legend does not fit, the names shrink to one shared width, then drop, then the
+counts drop. Colors go blue, magenta, cyan, green and yellow in legend order, then start
+again, so the same timelines get the same colors each time. The cursor row's highlight
+leaves the `▍` in its color. A timeline hidden while another shows alone keeps its place,
+color and count, with `▯` in place of its `▍`.
 
 Here is `inc-7314-all` after `@ Nov 19 19:33`; at 80 columns this overlay has no room for
 its source column:
@@ -80,10 +81,42 @@ inc-7314-all                                           times in America/New_York
   ▍checkout               19:31:05 Edge cert rollback complete…  🔀1         #12
 › ▍checkout               19:33    checkout-api pods healthy,…               #13
 
-enter expand • = unfold • s/t/f filter • / search • @ jump • ? keys • q quit
+enter expand • 1–5 solo • = unfold • s/t/f filter • / search • ? keys • q quit
 ```
 
 Copies on two timelines share one row ([Fold copies](#fold-copies)).
+
+A view of several timelines measures gaps across all of them, so one timeline's own
+silences vanish under the others' events. `1` to `9` show the timeline with that number in
+the legend alone, with its own gaps; the same number again, or `0`, shows every timeline.
+Showing one timeline is a filter: the header names it, `x` and `esc` clear it with the
+other filters, and a refresh keeps it. The cursor stays on its event, or moves to the
+nearest one in time, and the search and the expanded events carry over. With one timeline
+open the keys do nothing. Here is `inc-7314-all` after `1`, then `@ Nov 19 20:18`; rows
+still name their copies in the hidden timelines:
+
+```text
+inc-7314-all                                           times in America/New_York
+46 events · timeline: checkout · Tue Nov 10 → Tue Nov 24 · INC-7314 · PD-88412 …
+1▍checkout 46   2▯ledger-db 22   3▯ledger-v… 17   4▯edge-tls 9   5▯customer… 16
+  ▍checkout               19:18:20 Cloudflare: e…  ≡ edge-tls…   💬1 📎1 🔀1  #9
+  ▍checkout               19:22    Decision: roll the edge cer…              #10
+  ▍checkout              ~19:25    Someone on the bridge menti…  💬1         #11
+┆ ▍checkout               19:31:05 Edge cert rollback complete…  🔀1         #12
+  ▍checkout               19:33    checkout-api pods healthy,…               #13
+  ▍checkout               19:33:12 checkout-api: ledger.Client…  🧾1         #14
+  ▍checkout               19:36    checkout-api p99 at 4.8 s;…   💬1 📎2     #15
+┆ ▍checkout               19:41:09 5xx jumps to 31%: ledger wr…  🧾1 💬1 🔀1 #16
+  ▍checkout               19:42    Upgraded to SEV-1 and paged…              #17
+  ▍checkout               19:44    DeShawn takes incident comm…  💬1         #18
+  ▍checkout               19:47:30 Status page:…   ⇢ customer…   🔀1         #19
+  ▍checkout               19:49    ⚠️ Stripe webhooks backing…               #20
+  ▍checkout               19:50    Zendesk: 140 tickets tagged…              #21
+  ── 28m · nothing in checkout ─────────────────────────────────────────────────
+› ▍checkout               20:18:30 pg_stat_state…  ≡ ledge…  +1  🧾2 💬3 🔀1 #22
+
+enter expand • 1–5 solo • 0 all • s/t/f filter • / search • ? keys • q quit
+```
 
 The picker opens several too: mark them with space and press `v`
 ([Pick or view timelines](#pick-or-view-timelines)).
@@ -125,7 +158,7 @@ Nov 10 Nov 11  Nov 12  Nov 13       Nov 17 Nov 18 Nov 19           Nov 20       
 ▁·22h··▁··20h··▁··21h··▁·3d··▁··1d··▁·22h··▁·15h··▁▁▁█▁▁▁▁ ▁21m·▁▁ ▁·3h·▁·4h··▁48m·▁·30m·▁·30m·▁▁20m·▁·32m·▁·5h·▁··2d··▁
                                                      ▲ Thu 19:33 checkout#13
 
-enter expand • = unfold • s/t/f filter • / search • @ jump • l link • i overview • ? keys • q quit
+enter expand • 1–5 solo • = unfold • s/t/f filter • / search • @ jump • l link • i overview • ? keys • q quit
 ```
 
 `=` unfolds every set, so each copy takes its own row, and `=` again folds them. Unfolded,
@@ -187,7 +220,7 @@ The header's first line holds the timeline's name, its title and `times in <zone
 title is cut with `…` so the zone always shows. The second line holds, joined by ` · `:
 
 - the count of rows (`1 event`, `5 events`), then `N copies folded` while copies fold,
-  then each filter, as `source: slack`, `tag: db` and `text: "lag"`;
+  then each filter, as `timeline: checkout`, `source: slack`, `tag: db` and `text: "lag"`;
 - the days the timeline spans, as `Thu Sep 10 → Sat Sep 12`, counted over every event
   whatever the filter keeps;
 - the first two refs of the timelines on screen, then how many more, as `+2 refs`;
@@ -278,8 +311,9 @@ inc-7314-checkout  Checkout errors                     times in America/New_York
 enter expand • s/t/f filter • / search • @ jump • l link • ? keys • q quit
 ```
 
-Under a filter the list shows no gaps: a silence between the events a filter keeps says
-nothing about the timeline.
+Under a source, tag or text filter the list shows no gaps: a silence between the events a
+filter keeps says nothing about the timeline. A timeline shown alone of several is not
+such a filter: it gets its own gaps, and its loud ones read `28m · nothing in checkout`.
 
 A day row, such as `── Thu 2026-09-10 ───`, starts each day in the viewer's zone.
 
@@ -287,8 +321,8 @@ A loud gap is a silence of 20 minutes or more, drawn as a rule. `]` moves the cu
 the event after the next loud gap, and `[` to the event after the loud gap above it. `}`
 moves to the first event of the next day, and `{` to the first event of the cursor's day,
 or, from there, of the day before. None wraps: at either end the status line says so, as
-`no later loud gap` or `no earlier day`. Under a filter, `]` and `[` say
-`no gaps under a filter`.
+`no later loud gap` or `no earlier day`. Under a source, tag or text filter, `]` and `[`
+say `no gaps under a filter`.
 
 ## Find your place in the incident
 
@@ -495,7 +529,7 @@ ledger-db #16, whose detail links back:
     ▌     2 |       3.4 |   159.2 | INSERT INTO tax_adjustments ...
     ▌     3 |       0.9 |    23.0 | SELECT * FROM ledger_entries WHERE account…→
 
-enter expand • = fold • s/t/f filter • / search • @ jump • ? keys • q quit
+enter expand • 1–2 solo • = fold • s/t/f filter • / search • ? keys • q quit
 ```
 
 Unfolded, ledger-db #16 names its twin, `≡ checkout#22`, with its `root` cause behind
@@ -504,9 +538,9 @@ Unfolded, ledger-db #16 names its twin, `≡ checkout#22`, with its `root` cause
 When the event has several links, the detail numbers them and `l` asks `Follow link:` for
 a number. While the prompt is open, the key bar reads `enter follow • esc close`.
 Backspace goes back, as many steps as you followed, and the key bar shows `bksp back` in
-place of `l link` while it can. With several timelines open and copies to fold, `= fold`
-or `= unfold` takes their room at 80 columns, so neither shows there; `?` still lists
-both.
+place of `l link` while it can. With several timelines open, `1–n solo`, `0 all` while a
+timeline is hidden, and `=` with copies to fold take their room at 80 columns, so neither
+shows there; both return at 120 columns, and `?` lists every key.
 
 A link into a timeline that is not open moves nothing: the status line names the other
 event and the command that opens both timelines, such as:
@@ -601,6 +635,9 @@ the offer:
 no event is tagged "root" · tab → cause:root
 ```
 
+With several timelines open, a timeline shown alone with `1` to `9` is a filter too, and
+the header names it first, as `timeline: checkout`.
+
 `x` clears every filter and keeps the cursor on its event. `esc` on the list does the same
 once no search is open.
 
@@ -660,6 +697,8 @@ the search and its matches, and the way back from `l` stay as they were.
 | `s`            | Filter by source.                                                    |
 | `t`            | Filter by tag.                                                       |
 | `f`            | Filter by text.                                                      |
+| `1`–`9`        | Show that timeline alone; its number again shows them all. |
+| `0`            | Show every timeline again.                                           |
 | `x`            | Clear every filter.                                                  |
 | `tab`          | Take a prompt's match, or the list's did-you-mean.                   |
 | `/`            | Search the events and their annotations.                             |
