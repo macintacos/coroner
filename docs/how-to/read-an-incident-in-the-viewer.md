@@ -154,7 +154,7 @@ inc-7314-all                                                                    
   ▍ledger-db         ~19:26:00 Replication lag on db-…   #9 │                                                          │
   ▍checkout           19:31:05 Edge cert rollback com…  #12 │                                                          │
 › ▍checkout           19:33    checkout-api pods heal…  #13 ╰──────────────────────────────────────────────────────────╯
-Nov 10 Nov 11  Nov 12  Nov 13       Nov 17 Nov 18 Nov 19           Nov 20                                         Nov 23
+Nov 10 Nov 11  Nov 12  Nov 13 ───── Nov 17 Nov 18 Nov 19 ───────── Nov 20 ─────────────────────────────────────── Nov 23
 ▁·22h··▁··20h··▁··21h··▁·3d··▁··1d··▁·22h··▁·15h··▁▁▁█▁▁▁▁ ▁21m·▁▁ ▁·3h·▁·4h··▁48m·▁·30m·▁·30m·▁▁20m·▁·32m·▁·5h·▁··2d··▁
                                                      ▲ Thu 19:33 checkout#13
 
@@ -343,17 +343,17 @@ silence more room than a short one, without scaling to it, so a week-long incide
 busiest hour both fit:
 
 ```text
-Sep 10                                     Sep 11
+Sep 10 ─────────────────────────────────── Sep 11 ──────────────────────────────
 ▄···················46m····················▄                      ▄            █
 ▲ Thu 23:14:07 mongo-outage#2──────────────────────────────────────────────────╯
 
 J/K detail • s/t/f filter • / search • @ jump • l link • ? keys • q quit
 ```
 
-- The first row labels each day where its first event with a time of day falls. A label
-  that would run past the right edge ends at the edge. The last day's always shows, and an
-  earlier one is left out where it would run into the label before it or into the last
-  day's.
+- The first row is the strip's top edge: a rule across the window, with each day's label
+  set into it where the day's first event with a time of day falls. A label that would run
+  past the right edge ends at the edge. The last day's always shows, and an earlier one is
+  left out where it would run into the label before it or into the last day's.
 - The second row counts the events in each column, with a taller block for more. A silence
   of 20 minutes or more draws as a dotted run carrying its length in one unit, `28m`, `8h`
   or `3d`, where it fits.
@@ -365,14 +365,15 @@ J/K detail • s/t/f filter • / search • @ jump • l link • ? keys • q 
 
 With several timelines open, while the list and the pane together keep at least 15 rows
 and at most 8 timelines are shown, the count row gives way to a lane per timeline shown,
-starting with its `▍` and short name. `•` marks a column holding its events and `━` runs
-across an interval; `│` marks the cursor's column in each lane with nothing there. Lanes
-draw no silence lengths: a blank stretch in a lane is that timeline's quiet. Otherwise the
-timelines share the single row. A timeline shown alone (`1`–`9`) always gets its own lane,
-since one lane takes no more lines than the single row.
+starting with its `▍` and short name, and the top edge runs above the lanes' names too.
+`•` marks a column holding its events and `━` runs across an interval; `│` marks the
+cursor's column in each lane with nothing there. Lanes draw no silence lengths: a blank
+stretch in a lane is that timeline's quiet. Otherwise the timelines share the single row.
+A timeline shown alone (`1`–`9`) always gets its own lane, since one lane takes no more
+lines than the single row.
 
 ```text
-                       Nov 10 Nov 13 Nov 18                       Nov 20  Nov 23
+────────────────────── Nov 10 Nov 13 Nov 18 ───────────────────── Nov 20  Nov 23
 ▍checkout                       •       •  •••••••••• ••••••━•••••••           •
 ▍ledger-db                      •       •━━ •••••━••━━━━••   •       • •
 ▍ledger-v4.12-rollout  • • •• •    • •  •             │                  •••   •
@@ -441,7 +442,7 @@ inc-7314-checkout  Checkout failures                                            
                                                             │    │ Seq-scan cost tracks the table's growth, about 1.1M │
                                                             │    │ rows an hour since the 10:05 promotion, which       │
                                                             ╰─ 2 annotations · 1 file · ↓ more ────────────────────────╯
-Nov 19                                                                                                            Nov 20
+Nov 19 ────────────────────────────────────────────────────────────────────────────────────────────────────────── Nov 20
 █·························································10h··························································█
 ▲ Thu 20:18:30.112 inc-7314-checkout#22────────────────────────────────────────────────────────────────────────────────╯
 
@@ -511,7 +512,7 @@ first, and `o` asks for the number its line in the detail pane shows:
 │                                                                              │
 │                                                                              │
 ╰─ 2 annotations · 3 files ────────────────────────────────────────────────────╯
-Sep 10                                     Sep 11
+Sep 10 ─────────────────────────────────── Sep 11 ──────────────────────────────
 ▄···················46m····················▄                      ▄            █
 ▲ Thu 23:14:07 mongo-outage#2──────────────────────────────────────────────────╯
 Open attachment: its number in the detail                                       

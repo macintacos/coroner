@@ -17,7 +17,7 @@ mongo-outage  Primary election storm                   times in America/New_York
 │    ▌ replSetStepDown called                                                  │
 │    ▌ term 12 -> 13                                                           │
 ╰─ 2 annotations · ↓ more ─────────────────────────────────────────────────────╯
-Sep 10                                     Sep 11
+Sep 10 ─────────────────────────────────── Sep 11 ──────────────────────────────
 ▄···················46m····················▄                      ▄            █
 ▲ Thu 23:14:07 mongo-outage#2──────────────────────────────────────────────────╯
 

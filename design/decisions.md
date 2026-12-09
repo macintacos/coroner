@@ -49,6 +49,29 @@ Open items first, then the log, newest first.
   pages that show this output under a `console` prompt change with it.
 - **Docs site.** `zensical.toml` takes its palette from the export's tokens.
 
+## 2026-12-08: the strip's top edge
+
+Settled while setting the time strip apart from the event list
+([EXC-2580](https://linear.app/macintacos/issue/EXC-2580/separate-the-time-strip-from-the-event-list)).
+The conventions are in `patterns.md` § [Strip](patterns.md#strip).
+
+- **Edge:** the strip's day row is its top edge: a `─` rule across the window in the
+  default foreground, each day's label set into it a space either side, where the label
+  already sat. With lanes the rule runs across the lanes' gutter too. The strip keeps its
+  rows, so the list and the pane lose none, and two timelines keep their lanes at 80×24.
+  Chosen over a rule of its own above the day row, plain or titled `── time ──`, which
+  takes a row at every size, drops two timelines' lanes at 80×24 under the 15 rows of
+  [strip lanes](#2026-12-08-strip-lanes), and under a stacked pane's bottom edge draws two
+  bare lines back to back; over a rounded frame around the strip, as the pane has, which
+  takes two rows and two columns and whose bottom edge meets the marker row's `╰─╯`
+  bracket; over a blank row, which parts the strip from a stacked pane but not from the
+  list's rows beside a pane; and over colour or bold: the viewer spends bold on the loud
+  gaps alone, and the only coloured `─` rules are theirs, so a coloured or bold edge would
+  read as a silence.
+- **Pane:** under a stacked pane the strip's edge sits right under the pane's `╰─ … ─╯`.
+  The pane's corners close its frame and the strip's rule runs the window's width with the
+  days in it, so the pane's bottom edge and the strip's edge read as separate lines.
+
 ## 2026-12-08: the detail pane
 
 Settled while giving the viewer a detail pane for the event under the cursor

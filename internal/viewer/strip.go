@@ -8,6 +8,7 @@ import (
 	"sort"
 	"strings"
 	"time"
+	"unicode"
 
 	"charm.land/lipgloss/v2"
 	"github.com/charmbracelet/x/ansi"
@@ -28,9 +29,9 @@ const (
 	minLaneRegionRows = 15
 )
 
-// strip is the time strip for one snapshot on an axis width columns wide: its day row, then its
-// count row or, in a combined view with room, a lane per timeline, drawn once; and the column each
-// event falls in. With no columns it draws nothing.
+// strip is the time strip for one snapshot on an axis width columns wide: its top edge with the
+// days set in, then its count row or, in a combined view with room, a lane per timeline, drawn
+// once; and the column each event falls in. With no columns it draws nothing.
 type strip struct {
 	width        int
 	days, counts string
@@ -143,8 +144,9 @@ func eventColumns(n int, gaps []timeline.Gap, width int, reserves []int) []int {
 	return cols
 }
 
-// dayRow labels each day at the column of its first event with a time of day, where the label fits.
-// The last day always shows, and an earlier label shows only where it leaves a space before it.
+// dayRow is the strip's top edge: a rule across the axis with each day's label set into it, a space
+// either side, at the column of its first event with a time of day, where the label fits. The last
+// day always shows, and an earlier label shows only where it leaves a space before it.
 func (s *strip) dayRow(events []timeline.Event, zone *time.Location) string {
 	type dayLabel struct {
 		at    int
@@ -164,21 +166,30 @@ func (s *strip) dayRow(events []timeline.Event, zone *time.Location) string {
 		labels = append(labels, dayLabel{at: min(s.cols[i], s.width-len(label)), label: label})
 	}
 
-	cells := []rune(strings.Repeat(" ", s.width))
+	cells := []rune(strings.Repeat("─", s.width))
+	set := func(l dayLabel) {
+		if l.at > 0 {
+			cells[l.at-1] = ' '
+		}
+		copy(cells[l.at:], l.label)
+		if end := l.at + len(l.label); end < s.width {
+			cells[end] = ' '
+		}
+	}
 	// A label wider than the window starts left of it and never shows.
 	fits := func(l dayLabel) bool { return l.at >= 0 }
 	last, free := labels[len(labels)-1], 0
 	for _, l := range labels[:len(labels)-1] {
 		if fits(l) && l.at >= free && l.at+len(l.label) < last.at {
-			copy(cells[l.at:], l.label)
+			set(l)
 			free = l.at + len(l.label) + 1
 		}
 	}
 	if fits(last) && last.at >= free {
-		copy(cells[last.at:], last.label)
+		set(last)
 	}
 
-	return strings.TrimRight(string(cells), " ")
+	return string(cells)
 }
 
 // countRow draws a block in each column holding events, as tall as its share of the fullest
@@ -299,21 +310,28 @@ func (m Model) stripHeight() int {
 	return stripRows
 }
 
-// stripView is the strip's rows: the days; the counts, or a lane per shown timeline after a gutter
-// as wide as the lanes' heads; and the bracket under the events on screen with ▲ under the cursor
-// and its label.
+// stripView is the strip's rows: the top edge with the days in it; the counts, or a lane per shown
+// timeline after a gutter as wide as the lanes' heads; and the bracket under the events on screen
+// with ▲ under the cursor and its label.
 func (m Model) stripView() string {
 	if m.strip.lanes == nil {
 		return strings.Join([]string{m.strip.days, m.strip.counts, m.markerRow()}, "\n")
 	}
 
-	gutter := strings.Repeat(" ", m.columns.timelineCells())
-	rows := []string{m.fit(strings.TrimRight(gutter+m.strip.days, " "))}
+	gutterWidth := m.columns.timelineCells()
+	edge := strings.Repeat("─", gutterWidth)
+	// A label at the axis's first column takes its leading space from the gutter.
+	if strings.IndexFunc(m.strip.days, unicode.IsLetter) == 0 {
+		edge = strings.Repeat("─", gutterWidth-1) + " "
+	}
+	rows := []string{m.fit(edge + m.strip.days)}
 	for i := range m.strip.lanes {
 		if m.shown(i) {
 			rows = append(rows, m.laneRow(i))
 		}
 	}
+
+	gutter := strings.Repeat(" ", gutterWidth)
 
 	return strings.Join(append(rows, gutter+m.markerRow()), "\n")
 }
