@@ -2,6 +2,7 @@ package viewer
 
 import (
 	"maps"
+	"slices"
 	"strings"
 
 	"github.com/macintacos/coroner/internal/graphics"
@@ -58,6 +59,21 @@ func (im inlineImages) toRead(attachments []timeline.Attachment) (inlineImages, 
 	}
 
 	return im.next()
+}
+
+// keep drops from the queue each attachment not among attachments, forgetting it so a revisit
+// queues it again. The read in flight goes on.
+func (im inlineImages) keep(attachments []timeline.Attachment) inlineImages {
+	im.shown = maps.Clone(im.shown)
+	im.queue = slices.DeleteFunc(slices.Clone(im.queue), func(queued timeline.Attachment) bool {
+		gone := !slices.ContainsFunc(attachments, func(a timeline.Attachment) bool { return a.ID == queued.ID })
+		if gone {
+			delete(im.shown, queued.ID)
+		}
+		return gone
+	})
+
+	return im
 }
 
 // next takes the first queued attachment to read, and false when there is none or a read is in

@@ -47,7 +47,7 @@ func (m Model) timelineBlock(i int) []string {
 	first, _, _ := strings.Cut(ansi.Wrap(title, max(m.width-lipgloss.Width(head), 1), ""), "\n")
 	lines := []string{head + first}
 	if rest := strings.TrimSpace(strings.TrimPrefix(title, first)); rest != "" {
-		lines = append(lines, m.wrapped(expandedIndent, rest, lipgloss.NewStyle())...)
+		lines = append(lines, m.wrapped(detailIndent, rest, lipgloss.NewStyle())...)
 	}
 
 	refs := make([]string, len(t.Refs))
@@ -63,7 +63,7 @@ func (m Model) timelineBlock(i int) []string {
 // when there are no names.
 func (m Model) countsBlock(heading, empty string, names []string, counts map[string]int) []string {
 	if len(names) == 0 {
-		return []string{indent + heading, expandedIndent + empty}
+		return []string{indent + heading, detailIndent + empty}
 	}
 	items := make([]string, len(names))
 	for i, name := range names {

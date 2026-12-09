@@ -49,6 +49,37 @@ Open items first, then the log, newest first.
   pages that show this output under a `console` prompt change with it.
 - **Docs site.** `zensical.toml` takes its palette from the export's tokens.
 
+## 2026-12-08: the detail pane
+
+Settled while giving the viewer a detail pane for the event under the cursor
+([EXC-2579](https://linear.app/macintacos/issue/EXC-2579/show-the-selected-event-in-a-detail-pane)).
+The conventions are in `patterns.md` § [Detail](patterns.md#detail).
+
+- **Layout:**
+  [layout C](https://claude.ai/artifact/CJRAK3r5eW3AyyXCh48AC8#artboard-layout-c) replaces
+  A's inline detail: a pane, always shown, that follows the cursor. From 110 columns it
+  sits beside the list, the two halves of the window with one blank column between them;
+  below 110 it sits under the list, taking half the region. Chosen over the canvas's own
+  fallback, which kept the inline detail below 110 columns, since the pane shows at every
+  width; and over a stacked pane sized to its content, which would make the list jump on
+  every cursor move. Supersedes the 2026-12-07 viewer redesign's layout A pick and its
+  110-column fallback to inline detail.
+- **Frame:** the forms' rounded frame in the default foreground, with `#seq · time` in the
+  top edge, the non-zero annotation, link and file counts and `↓ more` in the bottom edge,
+  no blank row under the top edge, since rows matter in a stacked split, and the detail's
+  4-cell indent kept inside it. Chosen over the forms' `BrightBlack` frame with a bold
+  title, since the viewer's contrast floors allow colour only on gap rules, `▌`, `▍`, `▯`
+  and lane marks and bold only on loud gaps, so a plain frame needs no change to them; and
+  over the canvas's flush `│` body, since the indent holds the search mark `◆` and the
+  folded-copy heads, and the overview shares the detail's builders.
+- **Keys:** `J`/`K` scroll the pane a line, and the key bar shows `J/K detail` only while
+  the pane's lines do not fit; `enter` and `E` are retired on the list. Chosen over a
+  focus mode, where `enter` moves focus into the pane and `↑`/`↓` scroll it, which adds a
+  mode to every key handler for what `J`/`K` do.
+- **Lanes:** the strip's lane rule measures the region the list and pane share, not the
+  list alone. Chosen over measuring the list, which a pane under it would always shrink
+  below the lanes' floor.
+
 ## 2026-12-08: the finished viewer, reviewed end to end
 
 Settled while reviewing the finished viewer and picker as a whole

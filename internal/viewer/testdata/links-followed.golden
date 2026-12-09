@@ -1,20 +1,20 @@
 2 timelines                                            times in America/New_York
 68 events · Mon Nov 16 → Tue Nov 24 · 5 timeline annotations (i)
 1▍checkout 46   2▍ledger-db 22
-    💬 comment  👤 priya                                                        
-    │ Confirmed on db-ledger-1 too (replica now): same plan.                    
+  ▍ledger-db   19:43:30 db-ledger-2 CPU at 94% within 2 minute…              #14
+  ▍checkout    19:44    DeShawn takes incident command; Priya…   💬1         #18
+  ▍ledger-db   19:46:40 db-ledger-1 rejoins as a replica after…              #15
+  ▍checkout    19:47:30 Status page: checkout failing for most…  🔀1         #19
+  ▍checkout    19:49    ⚠️ Stripe webhooks backing up — 2,100…               #20
+  ▍checkout    19:50    Zendesk: 140 tickets tagged checkout-f…              #21
+  ▍checkout    20:18:30 pg_stat_statements:…  ≡ ledger-db#…  +1  🧾2 💬3 🔀1 #22
 › ▍ledger-db   20:18:30 pg_stat_statements…   ≡ checkout#22  +1  🧾1 🔀1     #16
-    pg_stat_statements on db-ledger-2: the tax_adjustments lookup is 71% of     
-    total time                                                                  
-    inc-7314-ledger-db  ledger Postgres saturation and Patroni failover         
-     📡 db-ledger-2/postgres   👤 deshawn  #16  2026-11-19 20:18:30 EST         
-     🔖 cause:root   🔖 query                                                   
-     🔀 ≡ same as checkout#22   pg_stat_statements: the top query is the tax_ad…
-    🧾 evidence   📡 db-ledger-2/postgres   👤 priya                            
-    ▌  rank | pct_total | mean_ms | query                                       
-    ▌ ------+-----------+---------+-------------------------------------------…→
-    ▌     1 |      71.3 |  3564.4 | SELECT ... FROM tax_adjustments WHERE orde…→
-    ▌     2 |       3.4 |   159.2 | INSERT INTO tax_adjustments ...             
-    ▌     3 |       0.9 |    23.0 | SELECT * FROM ledger_entries WHERE account…→
+╭─ #16 · 2026-11-19 20:18:30 EST ──────────────────────────────────────────────╮
+│    pg_stat_statements on db-ledger-2: the tax_adjustments lookup is 71% of   │
+│    total time                                                                │
+│    inc-7314-ledger-db  ledger Postgres saturation and Patroni failover       │
+│     📡 db-ledger-2/postgres   👤 deshawn  #16  2026-11-19 20:18:30 EST       │
+│     🔖 cause:root   🔖 query                                                 │
+╰─ 1 annotation · 1 link · ↓ more ─────────────────────────────────────────────╯
 
-enter expand • 1–2 solo • = fold • s/t/f filter • / search • ? keys • q quit
+J/K detail • 1–2 solo • = fold • s/t/f filter • / search • ? keys • q quit

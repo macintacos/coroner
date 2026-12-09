@@ -8,13 +8,13 @@ mongo-outage  Primary election storm                   times in America/New_York
    00:42:30 Deploy rolled back                                                #3
   ── Sat 2026-09-12 ────────────────────────────────────────────────────────────
 ›  all day  Postmortem drafted                                                #5
-                                                                                
-                                                                                
-                                                                                
-                                                                                
-                                                                                
-                                                                                
-                                                                                
-                                                                                
+╭─ #5 · 2026-09-12 ────────────────────────────────────────────────────────────╮
+│    Postmortem drafted                                                        │
+│    #5  2026-09-12                                                            │
+│     🔖 phase:review                                                          │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+╰──────────────────────────────────────────────────────────────────────────────╯
 Sep 20 is 8d23h past the end                                                    
-enter expand • s/t/f filter • / search • @ jump • l link • ? keys • q quit
+s/t/f filter • / search • @ jump • l link • i overview • ? keys • q quit

@@ -54,8 +54,8 @@ var _ = Describe("The gap rows", func() {
 	})
 
 	It("tiers each gap by its length", func() {
-		shown := screen(open(gapTiers(), viewer.Match{}, l))
-		matchGolden("gaps", shown)
+		matchGolden("gaps", screen(open(gapTiers(), viewer.Match{}, l)))
+		shown := strings.Join(listLines(resize(open(gapTiers(), viewer.Match{}, l), 80, 40)), "\n")
 		Expect(shown).To(ContainSubstring("── 28m · nothing recorded ─"))
 		Expect(shown).To(ContainSubstring("── 3h17m · nothing recorded ─"))
 		Expect(shown).To(MatchRegexp(`(?m)^┆  17m *$`))

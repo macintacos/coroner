@@ -7,6 +7,7 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 	"charm.land/lipgloss/v2"
+	"github.com/charmbracelet/x/ansi"
 
 	"github.com/macintacos/coroner/internal/icons"
 	"github.com/macintacos/coroner/internal/timeline"
@@ -131,18 +132,18 @@ func (m Model) linkLines(e timeline.Event) []string {
 
 	lines := make([]string, 0, len(views))
 	for i, v := range views {
-		line := expandedIndent
+		line := detailIndent
 		if len(views) > 1 {
 			line += pad(strconv.Itoa(i+1), numberWidth) + " "
 		}
 		line += pad(pills[i], widestPill) + "  " + oneLine(v.far.Text)
-		lines = append(lines, m.fit(line))
+		lines = append(lines, m.fitDetail(line))
 	}
 
 	return lines
 }
 
-// followCursor follows the cursor event's link, or, when it has several, expands it and asks which.
+// followCursor follows the cursor event's link, or, when it has several, asks which.
 func (m Model) followCursor() (tea.Model, tea.Cmd) {
 	if len(m.list.rows) == 0 {
 		return m, nil
@@ -157,11 +158,9 @@ func (m Model) followCursor() (tea.Model, tea.Cmd) {
 		return m.follow(views[0])
 	}
 
-	m.expanded[id] = true
-	m, read := m.render().readImages()
-	next, focus := m.openPrompt(linkPrompt, "")
-
-	return next, tea.Batch(read, focus)
+	icon := ansi.Strip(m.icon(icons.Link))
+	m = m.scrollPaneTo(func(l string) bool { return numberedLine(l, icon) })
+	return m.openPrompt(linkPrompt, "")
 }
 
 // followNumber follows the cursor event's link numbered value in its detail.
@@ -179,7 +178,7 @@ func (m Model) followNumber(value string) (Model, tea.Cmd) {
 	return m.follow(views[n-1])
 }
 
-// follow moves the cursor to v's far event and expands it, remembering the event it left, or says
+// follow moves the cursor to v's far event, remembering the event it left, or says
 // why it cannot.
 func (m Model) follow(v linkView) (Model, tea.Cmd) {
 	if _, ok := m.timelineIndex[v.far.TimelineID]; !ok {
@@ -196,8 +195,7 @@ func (m Model) follow(v linkView) (Model, tea.Cmd) {
 	if i != m.cursor {
 		m.back = append(slices.Clip(m.back), m.list.rows[m.cursor].ID)
 	}
-	m.expanded[m.list.rows[i].ID] = true
-	return m.render().landOn(i).readImages()
+	return m.landOn(i).readImages()
 }
 
 // goBack returns the cursor to the event l last left.
@@ -216,8 +214,8 @@ func (m Model) goBack() Model {
 	return m.landOn(i)
 }
 
-// landOn moves the cursor to row i: from below, scroll would keep a row taller than the list at
-// its bottom, hiding its first line.
+// landOn moves the cursor to row i with the lines above it at the list's top when it lands from
+// below.
 func (m Model) landOn(i int) Model {
 	m = m.moveTo(i)
 	if top := m.blocks[m.cursor].top; m.body.YOffset() > top {

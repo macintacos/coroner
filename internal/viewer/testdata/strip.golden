@@ -9,16 +9,16 @@ mongo-outage  Primary election storm                   times in America/New_York
   ── Sat 2026-09-12 ────────────────────────────────────────────────────────────
    all day  Postmortem drafted                                                #5
                                                                                 
-                                                                                
-                                                                                
-                                                                                
-                                                                                
-                                                                                
-                                                                                
-                                                                                
-                                                                                
+╭─ #2 · 2026-09-10 23:14:07 EDT ───────────────────────────────────────────────╮
+│    Primary stepped down                                                      │
+│     📡 mongod   #2  2026-09-10 23:14:07 EDT                                  │
+│     🔖 phase:detect   🔖 election                                            │
+│    🧾 evidence   📡 mongod   👤 julian                                       │
+│    ▌ replSetStepDown called                                                  │
+│    ▌ term 12 -> 13                                                           │
+╰─ 2 annotations · ↓ more ─────────────────────────────────────────────────────╯
 Sep 10                                     Sep 11
 ▄···················46m····················▄                      ▄            █
 ▲ Thu 23:14:07 mongo-outage#2──────────────────────────────────────────────────╯
 
-enter expand • s/t/f filter • / search • @ jump • l link • ? keys • q quit
+J/K detail • s/t/f filter • / search • @ jump • l link • ? keys • q quit

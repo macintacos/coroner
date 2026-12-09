@@ -44,10 +44,10 @@
 5. **The screen is pinned by goldens:** `testdata/*.golden` hold `View()` in
    America/New_York, with a fixed clock and escape sequences stripped, at 80×20, or at
    80×24 for the strip's `strip*.golden`, but at 80×30 for `strip-lanes.golden`, or at
-   120×24 for `pills.golden`, `overlay-folded.golden` and `overlay-unfolded.golden`, or at
-   60×20 and 80×24 for `icons-*.golden`, the INC-7314 checkout screen in each set. Rewrite
-   them only with `go test ./internal/viewer -update`, and read the diff before committing
-   it.
+   120×24 for `pills.golden`, `overlay-folded.golden`, `overlay-unfolded.golden` and
+   `detail-120.golden`, or at 60×20 and 80×24 for `icons-*.golden`, the INC-7314 checkout
+   screen in each set. Rewrite them only with `go test ./internal/viewer -update`, and
+   read the diff before committing it.
 6. **Images leave only through `tea.Raw`, and only once the terminal has answered:** the
    renderer drops escape sequences in `View()`. `graphics.Transmit` and `graphics.Place`
    go out through `tea.Raw`, and the image then shows through `graphics.Cells`,
@@ -55,11 +55,13 @@
    the attributes query `Init` sends: until the terminal reads the first frame it is on
    its main screen, and an image sent there never shows on the alternate one. An image
    attachment's bytes are read through `Options.Read` in a command, one at a time across
-   every expanded event, never while rendering, and the viewer decodes them for its own
-   protocol in that command. An attachment that cannot be read or shown is its line, the
-   attachment icon and `name · size`, never an error. Only `internal/graphics` decides
-   which terminals and which attachments show images; `Terminal` turns them off without
-   color, so a caller never repeats that rule.
+   the pane's event, the cursor row's event with its annotations and its folded copies,
+   never while rendering, and the viewer decodes them for its own protocol in that
+   command. A queued read for an event the cursor has left is dropped, and a revisit
+   queues it again. An attachment that cannot be read or shown is its line, the attachment
+   icon and `name · size`, never an error. Only `internal/graphics` decides which
+   terminals and which attachments show images; `Terminal` turns them off without color,
+   so a caller never repeats that rule.
 7. **Stored text is shown, never sent:** every stored free-text string — event and
    annotation text, URLs, authors, timeline titles, refs, attachment filenames — reaches
    the screen through `printable`, `oneLine` or `graphics.Caption.String()`, which show
@@ -72,12 +74,14 @@
    its text through `oneLine`, so sources, tags and link targets reach the screen escaped;
    `Model.show` builds the short names from `oneLine` names, which the rows, strip, legend
    and overview show; and the meta line escapes the full name.
-8. **The detail wraps once per width:** `detailCache` holds expanded events' and
-   annotations' wrapped lines, rebuilt when the snapshot or the width changes. Never wrap
-   in `View()` or on a cursor move. The overview's lines are rebuilt in `render()` only,
-   and its annotations on the whole timeline wrap through the same `detailCache`. Search
-   marks are laid over the cached lines when the list is built, never written into the
-   cache.
+8. **The detail wraps once per width:** `detailCache` holds the pane's events' and
+   annotations' wrapped lines at the pane's inner width, or the overview's at the
+   window's, rebuilt when the snapshot or that width changes. Each event wraps at most
+   once per detail width, the first time the pane or the overview shows it, and later
+   cursor moves read the cache. Never wrap in `View()`, and never pre-wrap every event.
+   The overview's lines are rebuilt in `render()` only, and its annotations on the whole
+   timeline wrap through the same `detailCache`. Search marks are laid over the cached
+   lines when the pane's or the overview's lines are built, never written into the cache.
 9. **A link reads through `linkLabel`:** `Snapshot.Links` holds each link once with both
    its ends, read in `Load`'s transaction, and `linkLabel` in `internal/viewer/links.go`
    is the only place a link's relation and its target's short name become text. The detail

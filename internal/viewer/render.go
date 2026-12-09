@@ -21,7 +21,9 @@ const (
 	// loudGap is the shortest silence the viewer calls loud: a rule in the list, labelled with its
 	// length in the strip.
 	loudGap = 20 * time.Minute
-	indent  = "  "
+	// paneBesideWidth is the narrowest window that puts the detail pane beside the list, not under it.
+	paneBesideWidth = 110
+	indent          = "  "
 )
 
 type styles struct {
@@ -115,16 +117,14 @@ func (m Model) timelineGlyph(i int, glyph string) string {
 	return m.styles.timelineStyles[i%len(m.styles.timelineStyles)].Render(glyph)
 }
 
-// block is where an event's lines sit in the event list: the lines above it, its row and its
-// detail.
+// block is where an event's lines sit in the event list: the lines above it and its row.
 type block struct {
-	top, row, bottom int
+	top, row int
 	// newDay marks an event the list files first under its day, under the day's rule.
 	newDay bool
 }
 
-// bodyLines returns the event list's lines, and each row's block in them; an open row shows the
-// detail of its event, then of each copy folded into it.
+// bodyLines returns the event list's lines, the breaks and rows, and each row's block in them.
 func (m Model) bodyLines() ([]string, []block) {
 	rows := m.list.rows
 	if len(rows) == 0 {
@@ -143,15 +143,7 @@ func (m Model) bodyLines() ([]string, []block) {
 		lines = append(lines, m.breaks(m.gaps[e.ID], newDay)...)
 		row := len(lines)
 		lines = append(lines, m.row(e, i == m.cursor))
-		if m.expanded[e.ID] {
-			lines = append(lines, m.detailLines(e)...)
-			for _, c := range m.list.folded[e.ID] {
-				t := m.timelineIndex[c.TimelineID]
-				lines = append(lines, m.fit(expandedIndent+m.bar(t)+m.shortNames[t]+" "+seqText(c)))
-				lines = append(lines, m.detailLines(c)...)
-			}
-		}
-		blocks[i] = block{top: top, row: row, bottom: len(lines) - 1, newDay: newDay != ""}
+		blocks[i] = block{top: top, row: row, newDay: newDay != ""}
 	}
 
 	return lines, blocks
@@ -172,7 +164,7 @@ func (m Model) emptyLines() []string {
 
 	return []string{
 		indent + "No events yet. Add one with:",
-		m.fit(expandedIndent + "coroner event add -t " + shellQuote(name) + " '<text>'"),
+		m.fitList(detailIndent + "coroner event add -t " + shellQuote(name) + " '<text>'"),
 	}
 }
 
@@ -196,6 +188,16 @@ func oneLine(s string) string {
 // fit cuts line to the window's width.
 func (m Model) fit(line string) string {
 	return ansi.Truncate(line, m.width, "…")
+}
+
+// fitList cuts line to the event list's width.
+func (m Model) fitList(line string) string {
+	return ansi.Truncate(line, m.split.listWidth, "…")
+}
+
+// fitDetail cuts line to the detail's width.
+func (m Model) fitDetail(line string) string {
+	return ansi.Truncate(line, m.details.width, "…")
 }
 
 // date is a 2006-01-02 date timetext wrote, so it always parses.

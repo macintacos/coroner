@@ -209,7 +209,7 @@ var _ = Describe("folding copies", func() {
 		})
 
 		It("keeps the detail cache across =", func() {
-			m, _ := press(openOverlay(twins(), l), "enter")
+			m := openOverlay(twins(), l)
 			before := viewer.DetailsOf(m)
 
 			m, _ = press(m, "=")
@@ -225,17 +225,6 @@ var _ = Describe("folding copies", func() {
 			m = viewer.Watched(m, twins(), nil)
 
 			Expect(rowCount(m)).To(Equal(2))
-		})
-
-		It("expands every event, folded copies included, and collapses them all again across =", func() {
-			collapsed, _ := press(openOverlay(twins(), l), "=")
-			m, _ := press(openOverlay(twins(), l), "E", "=")
-			Expect(screen(m)).To(ContainSubstring("fails over"))
-			Expect(screen(m)).NotTo(Equal(screen(collapsed)))
-
-			m, _ = press(m, "E")
-
-			Expect(screen(m)).To(Equal(screen(collapsed)))
 		})
 
 		It("counts a set of copies once in the strip's lanes", func() {
@@ -270,7 +259,7 @@ var _ = Describe("folding copies", func() {
 		It("names the timelines a folded row's copies sit on, and offers = unfold", func() {
 			m := demo()
 
-			Expect(rowOf(m, "checkout")).To(ContainSubstring("≡ customer-impact"))
+			Expect(rowOf(resize(m, listWide(120), 24), "checkout")).To(ContainSubstring("≡ customer-impact"))
 			Expect(keyBar(m)).To(ContainSubstring("= unfold"))
 			matchGolden("overlay-folded", screen(m))
 		})
@@ -278,13 +267,13 @@ var _ = Describe("folding copies", func() {
 		It("marks each copy with its twin once unfolded, and offers = fold", func() {
 			m, _ := press(demo(), "=")
 
-			Expect(rowOf(m, "customer-impact")).To(ContainSubstring("⇠ checkout#7"))
-			Expect(rowOf(m, "checkout")).To(ContainSubstring("⇢ customer-impact#4"))
+			Expect(rowOf(resize(m, listWide(120), 24), "customer-impact")).To(ContainSubstring("⇠ checkout#7"))
+			Expect(rowOf(resize(m, listWide(120), 24), "checkout")).To(ContainSubstring("⇢ customer-impact#4"))
 			Expect(keyBar(m)).To(ContainSubstring("= fold"))
 			matchGolden("overlay-unfolded", screen(m))
 		})
 
-		It("expands a folded row whose link leads to its own copy, leaving nothing to go back to", func() {
+		It("shows a folded row whose link leads to its own copy in the pane, leaving nothing to go back to", func() {
 			m, _ := press(resize(demo(), 200, 24), "@")
 			m, _ = press(typeText(m, "Nov 19 19:14:40"), "enter")
 			row := cursorLine(m)
@@ -303,21 +292,9 @@ var _ = Describe("folding copies", func() {
 			s.Events = slices.DeleteFunc(slices.Clone(s.Events), func(e timeline.Event) bool {
 				return e.TimelineID == ledger && e.Seq == 16
 			})
-			m := resize(openOverlay(s, l), 120, 400)
+			m := resize(openOverlay(s, l), listWide(120), 400)
 
 			Expect(lines(m)).To(ContainElement(ContainSubstring("≡ ledger-db#16")))
-		})
-
-		It("shows each folded copy's own detail under its timeline when the row is expanded", func() {
-			m, _ := press(resize(openOverlay(demoOverlay(incAll()...), l), 120, 60), "@")
-			m, _ = press(typeText(m, "Nov 19 19:14:40"), "enter")
-			Expect(cursorLine(m)).To(ContainSubstring("Investigating,"))
-			m, _ = press(m, "enter")
-
-			shown := strings.Join(lines(m)[cursorIndex(m):], "\n")
-			head := strings.Index(shown, "▍customer-impact #4")
-			Expect(head).To(BeNumerically(">", strings.Index(shown, "status.example.com")), "the row event's detail comes first")
-			Expect(shown[head:]).To(ContainSubstring("Status page: Investigating"))
 		})
 
 		It("keeps the contrast floors folded and unfolded, and its marks without colour", func() {
@@ -355,12 +332,12 @@ var _ = Describe("folding copies", func() {
 				m := openOptions(viewer.Options{Snapshot: s, Read: b.image, Open: o.open}, l)
 				return resize(m, 80, 40)
 			}
-			// lineOf is the line of m's screen naming filename.
+			// lineOf is the pane's line naming filename, inside its frame.
 			lineOf := func(m tea.Model, filename string) string {
 				GinkgoHelper()
-				for _, line := range lines(m) {
+				for _, line := range pane(m) {
 					if strings.Contains(line, filename) {
-						return strings.TrimRight(line, " ")
+						return strings.TrimRight(strings.TrimSuffix(line, "│"), " ")
 					}
 				}
 				Fail("no line names " + filename)
@@ -375,14 +352,14 @@ var _ = Describe("folding copies", func() {
 			})
 
 			It("draws a folded copy's attachment without o's hint, and the row event's with it", func() {
-				m, _ := press(open(), "enter")
+				m := open()
 
 				Expect(lineOf(m, "timeout.log")).To(HaveSuffix("o open"))
 				Expect(lineOf(m, "failover.log")).NotTo(ContainSubstring("o open"))
 			})
 
 			It("opens a copy's attachment from its own row once unfolded", func() {
-				m, _ := press(open(), "=", "j", "enter")
+				m, _ := press(open(), "=", "j")
 				Expect(lineOf(m, "failover.log")).To(HaveSuffix("o open"))
 
 				m, cmd := press(m, "o")

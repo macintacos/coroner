@@ -50,7 +50,7 @@ func (m Model) breaks(gap time.Duration, newDay string) []string {
 		lines = append(lines, m.rule(newDay, lipgloss.NewStyle()))
 	}
 	if gap >= quietGap {
-		lines = append(lines, m.fit(m.gapMark()+"  "+strings.Repeat(" ", m.columns.timelineCells())+formatGap(gap)))
+		lines = append(lines, m.fitList(m.gapMark()+"  "+strings.Repeat(" ", m.columns.timelineCells())+formatGap(gap)))
 	}
 
 	return lines
@@ -66,7 +66,7 @@ func (m Model) gapMark() string {
 // label shows as its caller styled it.
 func (m Model) rule(label string, line lipgloss.Style) string {
 	head := indent + line.Render("──") + " " + label + " "
-	return m.fit(head + line.Render(strings.Repeat("─", max(m.width-lipgloss.Width(head), 2))))
+	return m.fitList(head + line.Render(strings.Repeat("─", max(m.split.listWidth-lipgloss.Width(head), 2))))
 }
 
 // formatGap renders d to the minute, as in 47m, 1h05m or 2d03h.

@@ -14,12 +14,11 @@ import (
 	"github.com/macintacos/coroner/internal/timetext"
 )
 
-// expandedIndent is where an expanded event's detail starts.
-const expandedIndent = indent + "  "
+// detailIndent is where an event's detail starts.
+const detailIndent = indent + "  "
 
-// detailCache holds the wrapped lines of expanded events and of their annotations, and of the
-// annotations on the whole timeline the overview shows, at one window width, by event or annotation
-// id.
+// detailCache holds the wrapped lines of events and of their annotations, and of the annotations
+// on the whole timeline the overview shows, at one detail width, by event or annotation id.
 type detailCache struct {
 	width int
 	lines map[string][]string
@@ -41,12 +40,12 @@ func (c *detailCache) of(id string, build func() []string) []string {
 	return slices.Clip(lines)
 }
 
-// detailLines are expanded e under its row: its text wrapped, its meta line, its tags, its links,
+// detailLines are e's detail: its text wrapped, its meta line, its tags, its links,
 // each annotation with its attachments, then e's own attachments.
 func (m Model) detailLines(e timeline.Event) []string {
 	lines := m.details.of(e.ID, func() []string { return m.eventBlock(e) })
 	lines = append(lines, m.annotationLines(m.annotations[e.ID])...)
-	lines = append(lines, m.attachmentLines(m.attachments[e.ID], expandedIndent)...)
+	lines = append(lines, m.attachmentLines(m.attachments[e.ID], detailIndent)...)
 	if m.search.matched[e.ID] {
 		return m.marked(lines)
 	}
@@ -68,7 +67,7 @@ func (m Model) annotationLines(annotations []timeline.Annotation) []string {
 // eventBlock is e's text wrapped, its meta line, its tags and its links, each after the detail's
 // indent.
 func (m Model) eventBlock(e timeline.Event) []string {
-	lines := m.wrapped(expandedIndent, printable(e.Text), lipgloss.NewStyle())
+	lines := m.wrapped(detailIndent, printable(e.Text), lipgloss.NewStyle())
 	lines = append(lines, m.packed(m.metaItems(e), "  ")...)
 	lines = append(lines, m.packed(m.tagPills(e.Tags), " ")...)
 
@@ -77,7 +76,7 @@ func (m Model) eventBlock(e timeline.Event) []string {
 
 // detailWidth is the cells a detail line has after the detail's indent.
 func (m Model) detailWidth() int {
-	return m.width - lipgloss.Width(expandedIndent)
+	return m.details.width - lipgloss.Width(detailIndent)
 }
 
 // metaItems are e's timeline and its title with several timelines open, then its source pill,
@@ -103,12 +102,16 @@ func (m Model) metaItems(e timeline.Event) []string {
 		items = append(items, "until "+end+" ("+intervalLength(e.EndedAt.Sub(e.OccurredAt))+")")
 	}
 
-	start := partText(r.Start, "")
+	return append(items, seqText(e), startText(r))
+}
+
+// startText is r's start, marked ~ when it is approximate.
+func startText(r timetext.Reading) string {
 	if r.Approximate {
-		start = "~" + start
+		return "~" + partText(r.Start, "")
 	}
 
-	return append(items, seqText(e), start)
+	return partText(r.Start, "")
 }
 
 // partText is p's date where it differs from after or p is a day, then its clock and zone label,
@@ -160,7 +163,7 @@ func (m Model) tagPills(tags []string) []string {
 // after │ and wrapped.
 func (m Model) annotationBlock(a timeline.Annotation) []string {
 	prefix := m.annotationPrefix(a)
-	lines := []string{m.fit(expandedIndent + m.annotationHead(a))}
+	lines := []string{m.fitDetail(detailIndent + m.annotationHead(a))}
 	switch a.Kind {
 	case timeline.AnnotationEvidence:
 		for line := range strings.SplitSeq(printable(a.Body), "\n") {
@@ -187,7 +190,7 @@ func (m Model) annotationPrefix(a timeline.Annotation) string {
 }
 
 // annotationIndent is the detail's indent, then mark and a space.
-func annotationIndent(mark string) string { return expandedIndent + mark + " " }
+func annotationIndent(mark string) string { return detailIndent + mark + " " }
 
 // annotationHead is a's kind after its icon, then its source pill and author where it has them, two
 // spaces between them; a comment's words are italic and its pill roman.
@@ -211,9 +214,9 @@ func (m Model) annotationHead(a timeline.Annotation) string {
 	return head + author
 }
 
-// wrapped is text broken between words to fit the window after prefix, each line after prefix in style.
+// wrapped is text broken between words to fit the detail's width after prefix, each line after prefix in style.
 func (m Model) wrapped(prefix, text string, style lipgloss.Style) []string {
-	limit := max(m.width-lipgloss.Width(prefix), 1)
+	limit := max(m.details.width-lipgloss.Width(prefix), 1)
 	var lines []string
 	for line := range strings.SplitSeq(ansi.Wrap(text, limit, ""), "\n") {
 		lines = append(lines, prefix+style.Render(line))
@@ -245,15 +248,15 @@ func (m Model) packed(items []string, sep string) []string {
 	}
 
 	for i, line := range lines {
-		lines[i] = expandedIndent + strings.ReplaceAll(line, nbsp, " ")
+		lines[i] = detailIndent + strings.ReplaceAll(line, nbsp, " ")
 	}
 
 	return lines
 }
 
-// cut is prefix and line cut to the window's width, ending in …→ where it was cut.
+// cut is prefix and line cut to the detail's width, ending in …→ where it was cut.
 func (m Model) cut(prefix, line string) string {
-	return ansi.Truncate(prefix+line, m.width, "…→")
+	return ansi.Truncate(prefix+line, m.details.width, "…→")
 }
 
 // attachmentLines are attachments, each after prefix as the attachment icon and its caption, an
@@ -268,13 +271,13 @@ func (m Model) attachmentLines(attachments []timeline.Attachment, prefix string)
 		}
 		if shown.state == imageSent {
 			for _, cells := range graphics.Cells(shown.id, shown.grid) {
-				lines = append(lines, m.fit(prefix+cells))
+				lines = append(lines, m.fitDetail(prefix+cells))
 			}
 		}
 		line := m.icon(icons.Attachment) + " " + caption.String()
 		number, listed := m.attachmentNumbers[a.ID]
 		if !listed {
-			lines = append(lines, m.fit(prefix+line))
+			lines = append(lines, m.fitDetail(prefix+line))
 			continue
 		}
 		if number != "" {
@@ -284,7 +287,7 @@ func (m Model) attachmentLines(attachments []timeline.Attachment, prefix string)
 		if m.unopened(a) == "" {
 			hint = "  o open"
 		}
-		lines = append(lines, ansi.Truncate(prefix+line, m.width-lipgloss.Width(hint), "…")+hint)
+		lines = append(lines, ansi.Truncate(prefix+line, m.details.width-lipgloss.Width(hint), "…")+hint)
 	}
 
 	return lines
@@ -297,5 +300,5 @@ func attachmentIndentWidth(a timeline.Attachment) int {
 		return lipgloss.Width(annotationIndent("▌"))
 	}
 
-	return lipgloss.Width(expandedIndent)
+	return lipgloss.Width(detailIndent)
 }

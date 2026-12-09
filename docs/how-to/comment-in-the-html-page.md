@@ -88,8 +88,8 @@ coroner import inc-4821-annotations-Priya-Shah.jsonl
 coroner annotation list -t inc-4821
 ```
 
-On a terminal, `coroner timeline view -t inc-4821` shows them too, with their author,
-under an event you expand; its text output does not print annotations. Importing the same
-file again changes nothing. A database without the timeline or one of the events refuses
-the file and writes nothing; for that, conflicts and every other case, see
+On a terminal, `coroner timeline view -t inc-4821` shows them too, with their author, in
+the detail pane of their event; its text output does not print annotations. Importing the
+same file again changes nothing. A database without the timeline or one of the events
+refuses the file and writes nothing; for that, conflicts and every other case, see
 [Import a colleague's export](import.md).

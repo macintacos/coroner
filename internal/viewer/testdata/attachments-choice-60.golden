@@ -2,19 +2,39 @@ mongo-outage  Primary election s…  times in America/New_York
 5 events · 1 timeline annotation (i)
   ── Thu 2026-09-10 ────────────────────────────────────────
 ›  23:14:07 Primary stepped down              🧾1 💬1 📎2 #2
-    Primary stepped down                                    
-     📡 mongod   #2  2026-09-10 23:14:07 EDT                
-     🔖 phase:detect   🔖 election                          
-    🧾 evidence   📡 mongod   👤 julian                     
-    ▌ replSetStepDown called                                
-    ▌ term 12 -> 13                                         
-    ▌ 1 📎 grafana.png · 16×16 · 9 KB  o open               
-    💬 comment  👤 julian                                   
-    │ The heartbeat timeout looks too tight                 
-    2 📎 p99.png · 40×30 · 184 KB  o open                   
-    3 📎 mongod.log · 2 MB  o open                          
   ── Fri 2026-09-11 · 46m · nothing recorded ───────────────
   ~00:01    Pager fires for db-2                          #1
 ┆  00:10    ↦30m Replica lag above 30s                    #4
+   00:42:30 Deploy rolled back                            #3
+  ── Sat 2026-09-12 ────────────────────────────────────────
+   all day  Postmortem drafted                            #5
+                                                            
+                                                            
+                                                            
+                                                            
+                                                            
+                                                            
+                                                            
+                                                            
+                                                            
+╭─ #2 · 2026-09-10 23:14:07 EDT ───────────────────────────╮
+│    Primary stepped down                                  │
+│     📡 mongod   #2  2026-09-10 23:14:07 EDT              │
+│     🔖 phase:detect   🔖 election                        │
+│    🧾 evidence   📡 mongod   👤 julian                   │
+│    ▌ replSetStepDown called                              │
+│    ▌ term 12 -> 13                                       │
+│    ▌ 1 📎 grafana.png · 9 KB  o open                     │
+│    💬 comment  👤 julian                                 │
+│    │ The heartbeat timeout looks too tight               │
+│    2 📎 p99.png · 184 KB  o open                         │
+│    3 📎 mongod.log · 2 MB  o open                        │
+│                                                          │
+│                                                          │
+│                                                          │
+╰─ 2 annotations · 3 files ────────────────────────────────╯
+Sep 10                           Sep 11
+▄··············46m···············▄                ▄        █
+▲ Thu 23:14:07 mongo-outage#2──────────────────────────────╯
 Open attachment: its number in the detail                   
 enter open • esc close

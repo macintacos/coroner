@@ -58,7 +58,8 @@ var _ = Describe("timelineLoader", func() {
 		load := timelinecmd.Loader(ctx, app.OpenStoreReadOnly, db, []string{timelineID})
 		snapshot, err := load(viewer.Match{})
 		Expect(err).NotTo(HaveOccurred())
-		return viewer.New(viewer.Options{Snapshot: snapshot, Load: load, Location: time.UTC, ZoneLabel: "UTC", Now: app.Now})
+		m, _ := viewer.New(viewer.Options{Snapshot: snapshot, Load: load, Location: time.UTC, ZoneLabel: "UTC", Now: app.Now}).Update(tea.WindowSizeMsg{Width: 80, Height: 40})
+		return m
 	}
 
 	// submit opens the prompt key names, types text into it and applies what it loads.
@@ -82,8 +83,8 @@ var _ = Describe("timelineLoader", func() {
 	shownSeqs := func(m tea.Model) []int64 {
 		GinkgoHelper()
 		var seqs []int64
-		// A row's #seq follows a space; the strip's cursor label glues it to the timeline's name, so it is skipped.
-		for _, match := range regexp.MustCompile(`(?:^|\s)#(\d+)\b`).FindAllStringSubmatch(m.View().Content, -1) {
+		// A list row ends in its #seq; the pane and the strip name the event elsewhere on their lines.
+		for _, match := range regexp.MustCompile(`(?m)\s#(\d+) *$`).FindAllStringSubmatch(regexp.MustCompile(`\x1b\[[0-9;]*m`).ReplaceAllString(m.View().Content, ""), -1) {
 			seq, err := strconv.ParseInt(match[1], 10, 64)
 			Expect(err).NotTo(HaveOccurred())
 			seqs = append(seqs, seq)
@@ -246,7 +247,7 @@ var _ = Describe("timelineLoader", func() {
 		load := timelinecmd.Loader(ctx, app.OpenStoreReadOnly, db, []string{timelineID, created.ID})
 		snapshot, err := load(viewer.Match{})
 		Expect(err).NotTo(HaveOccurred())
-		m := tea.Model(viewer.New(viewer.Options{Snapshot: snapshot, Load: load, Location: time.UTC, ZoneLabel: "UTC", Now: app.Now}))
+		m, _ := viewer.New(viewer.Options{Snapshot: snapshot, Load: load, Location: time.UTC, ZoneLabel: "UTC", Now: app.Now}).Update(tea.WindowSizeMsg{Width: 80, Height: 40})
 		overlayFlags := []string{"-t", "mongo-outage", "-t", "checkout-latency"}
 
 		Expect(snapshot.Timelines).To(HaveExactElements(HaveField("Name", "mongo-outage"), HaveField("Name", "checkout-latency")))
@@ -335,13 +336,12 @@ var _ = Describe("timelineLoader", func() {
 					Snapshot: snapshot, Read: timelinecmd.BlobReader(readFile, db), Log: logger, Location: time.UTC, ZoneLabel: "UTC", Now: app.Now,
 				}))
 
-				var read tea.Cmd
+				m, read := m.Update(tea.WindowSizeMsg{Width: 80, Height: 40})
 				for range snapshot.Events {
-					m, read = m.Update(tea.KeyPressMsg{Code: tea.KeyEnter})
 					if read != nil {
 						break
 					}
-					m, _ = m.Update(tea.KeyPressMsg{Code: tea.KeyDown})
+					m, read = m.Update(tea.KeyPressMsg{Code: tea.KeyDown})
 				}
 				Expect(read).NotTo(BeNil())
 				read()

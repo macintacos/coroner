@@ -75,7 +75,7 @@ func (m Model) marked(lines []string) []string {
 	out := make([]string, len(lines))
 	for i, line := range lines {
 		out[i] = line
-		// Every detail line starts with expandedIndent's plain spaces: the mark replaces the
+		// Every detail line starts with detailIndent's plain spaces: the mark replaces the
 		// second, and goes in before highlight, which could open an SGR there that this byte
 		// slicing would cut.
 		if containsASCIIFold(ansi.Strip(line), m.search.query) {
@@ -86,24 +86,9 @@ func (m Model) marked(lines []string) []string {
 	return out
 }
 
-// showMatch scrolls the list, when the cursor event's first marked detail line is outside it,
-// so that line sits mid-list.
+// showMatch scrolls the pane to its marked lines, centred when they fit, else from the first.
 func (m Model) showMatch() Model {
-	b := m.blocks[m.cursor]
-	at := slices.IndexFunc(m.lines[b.row+1:b.bottom+1], func(l string) bool {
-		return strings.HasPrefix(ansi.Strip(l), " "+matchMark)
-	})
-	if at < 0 {
-		return m
-	}
-
-	line, top := b.row+1+at, m.body.YOffset()
-	if line >= top && line < top+m.body.Height() {
-		return m
-	}
-	m.body.SetYOffset(line - m.body.Height()/2)
-
-	return m.scroll()
+	return m.scrollPaneTo(func(l string) bool { return strings.HasPrefix(l, " "+matchMark) })
 }
 
 // annotated reports whether one of annotations' bodies holds query.
@@ -218,20 +203,10 @@ func wrapNote(wrapped bool, end string) string {
 	return ", wrapped to the " + end
 }
 
-// landOnMatch lands on the match at pos, a position in search.matches, opening its row when an
-// annotation of its event holds the query or a copy folded into it matches, since neither shows
-// on the row itself; says which match it is, scrolls its first marked detail line into view, and
-// starts reading its images.
+// landOnMatch lands on the match at pos, a position in search.matches; says which match it is,
+// scrolls its first marked line into the pane's view, and starts reading its images.
 func (m Model) landOnMatch(pos int, note string) (Model, tea.Cmd) {
-	i := m.search.matches[pos]
-	id := m.list.rows[i].ID
-	hidden := annotated(m.annotations[id], m.search.query) ||
-		slices.ContainsFunc(m.list.folded[id], func(c timeline.Event) bool { return m.search.matched[c.ID] })
-	if !m.expanded[id] && hidden {
-		m.expanded[id] = true
-		m = m.render()
-	}
-	m = m.landOn(i)
+	m = m.landOn(m.search.matches[pos])
 	m = m.say(statusMessage{text: fmt.Sprintf("match %d of %d%s", pos+1, len(m.search.matches), note)})
 
 	return m.showMatch().readImages()

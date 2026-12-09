@@ -6,6 +6,7 @@ import (
 	"time"
 
 	tea "charm.land/bubbletea/v2"
+	"github.com/onsi/gomega"
 
 	"github.com/macintacos/coroner/internal/timeline"
 	"github.com/macintacos/coroner/internal/viewer"
@@ -67,13 +68,13 @@ func BenchmarkView(b *testing.B) {
 	}
 }
 
-// BenchmarkExpandAll expands every one of 46 events, inc-7314-checkout's count, from an empty
-// detail cache and draws the list, from a new viewer, so it bounds what E costs from above. Run
-// it alone with
-// `go test -run '^$' -bench ExpandAll ./internal/viewer`.
-func BenchmarkExpandAll(b *testing.B) {
-	snapshot := benchSnapshot()
-	snapshot.Events = snapshot.Events[:46]
+// BenchmarkPane moves the cursor through every row of the INC-7314 overlay at 120×40, from a new
+// viewer with an empty detail cache, drawing the list and the pane at each. Run it alone with
+// `go test -run '^$' -bench Pane ./internal/viewer`.
+func BenchmarkPane(b *testing.B) {
+	// demoOverlay asserts with Gomega, which needs a fail handler outside a spec.
+	gomega.RegisterTestingT(b)
+	snapshot := demoOverlay(incAll()...)
 
 	for b.Loop() {
 		var m tea.Model = viewer.New(viewer.Options{
@@ -82,9 +83,11 @@ func BenchmarkExpandAll(b *testing.B) {
 			Location: time.UTC,
 			Now:      func() time.Time { return utc(12, 21, 30, 0) },
 		})
-		m, _ = m.Update(tea.WindowSizeMsg{Width: 80, Height: 24})
-		m, _ = m.Update(tea.KeyPressMsg{Code: 'E', Text: "E"})
-		_ = m.View()
+		m, _ = m.Update(tea.WindowSizeMsg{Width: 120, Height: 40})
+		for range snapshot.Events {
+			m, _ = m.Update(tea.KeyPressMsg{Code: 'j', Text: "j"})
+			_ = m.View()
+		}
 	}
 }
 

@@ -478,31 +478,20 @@ var _ = Describe("the viewer", func() {
 		},
 		Entry("the list", func(l *loader) tea.Model { return open(fixture(), viewer.Match{}, l) }),
 		Entry("gaps of every tier", func(l *loader) tea.Model { return open(gapTiers(), viewer.Match{}, l) }),
-		Entry("an expanded event", func(l *loader) tea.Model {
-			m, _ := press(open(fixture(), viewer.Match{}, l), "enter")
-			return m
-		}),
-		Entry("the whole event expanded", func(l *loader) tea.Model {
-			m, _ := press(open(detailed(), viewer.Match{}, l), "enter")
-			return m
-		}),
+		Entry("the whole event in the pane", func(l *loader) tea.Model { return open(detailed(), viewer.Match{}, l) }),
 		Entry("an open filter prompt's matches", func(l *loader) tea.Model {
 			m, _ := press(open(demo(), viewer.Match{}, l), "t", "c", "a", "u")
 			return m
 		}),
-		Entry("an expanded event's links", func(l *loader) tea.Model {
-			return expand22(open(demoOverlay("inc-7314-checkout", "inc-7314-ledger-db"), viewer.Match{}, l))
+		Entry("an event's links", func(l *loader) tea.Model {
+			return select22(open(demoOverlay("inc-7314-checkout", "inc-7314-ledger-db"), viewer.Match{}, l))
 		}),
 		Entry("a followed link", func(l *loader) tea.Model {
-			m, _ := press(expand22(open(demoOverlay("inc-7314-checkout", "inc-7314-ledger-db"), viewer.Match{}, l)), "l")
+			m, _ := press(select22(open(demoOverlay("inc-7314-checkout", "inc-7314-ledger-db"), viewer.Match{}, l)), "l")
 			return m
 		}),
 		Entry("a link into a timeline not open", func(l *loader) tea.Model {
-			m, _ := press(expand22(open(demoOverlay("inc-7314-checkout"), viewer.Match{}, l)), "l")
-			return m
-		}),
-		Entry("every event expanded", func(l *loader) tea.Model {
-			m, _ := press(open(demo(), viewer.Match{}, l), "E")
+			m, _ := press(select22(open(demoOverlay("inc-7314-checkout"), viewer.Match{}, l)), "l")
 			return m
 		}),
 		Entry("the @ prompt", func(l *loader) tea.Model {
@@ -608,9 +597,9 @@ var _ = Describe("the viewer", func() {
 			hostile := fixture()
 			hostile.Events[2].Source = new("db\x1b[2J")
 			hostile.Events[2].Tags = []string{"cause:x\x07"}
-			m := resized(open(hostile, viewer.Match{}, l), 120)
+			m := resized(open(hostile, viewer.Match{}, l), listWide(120))
 
-			row := eventRows(m, "Replica lag")[0]
+			row := listRowsWith(m, "Replica lag")[0]
 			Expect(row).To(ContainSubstring(` db\x1b[2J `))
 			Expect(row).To(ContainSubstring(` x\x07 `))
 			withoutSGR := regexp.MustCompile(`\x1b\[[0-9;]*m`).ReplaceAllString(profiled(m, colorprofile.ANSI), "")
@@ -654,9 +643,9 @@ var _ = Describe("the viewer", func() {
 			iconScreens,
 		)
 
-		DescribeTable("draws the checkout incident with #22 expanded in either set",
+		DescribeTable("draws the checkout incident with #22 under the cursor in either set",
 			func(set icons.Set, w, h int) {
-				m := expand22(resize(openIcons(demoOverlay("inc-7314-checkout"), l, set), w, h))
+				m := select22(resize(openIcons(demoOverlay("inc-7314-checkout"), l, set), w, h))
 
 				matchGolden(fmt.Sprintf("icons-%s-%d", set, w), screen(m))
 				// The contrast-floors table above already holds the emoji checkout screen.
@@ -679,7 +668,6 @@ var _ = Describe("the viewer", func() {
 			hostile.Events[0].Tags = []string{"db\x1b]0;x\x07"}
 			hostile.Links[0].To.TimelineName = "inc-\x1b[2J"
 			m := resized(open(hostile, viewer.Match{}, l), 120)
-			m, _ = press(m, "enter")
 
 			Expect(screen(m)).To(ContainSubstring(`🔖 db\x1b]0;x\x07 `))
 			Expect(screen(m)).To(ContainSubstring(`🔀 ≡ same as \x1b[2J#4 `))
@@ -692,7 +680,6 @@ var _ = Describe("the viewer", func() {
 			kinds := []icons.Kind{icons.Source, icons.Tag, icons.Link, icons.Evidence, icons.Comment, icons.Attachment, icons.Author, icons.URL}
 			for set, other := range map[icons.Set]icons.Set{icons.Emoji: icons.Glyphs, icons.Glyphs: icons.Emoji} {
 				m := resize(openIcons(detailedLinked(), l, set), 120, 40)
-				m, _ = press(m, "enter")
 				shown := screen(m)
 				for _, k := range kinds {
 					Expect(shown).To(ContainSubstring(set.Icon(k)), "kind %d", k)
@@ -703,16 +690,16 @@ var _ = Describe("the viewer", func() {
 			}
 		})
 
-		It("matches the INC-7314 checkout screen with #22 expanded at 120 columns", func() {
-			m := expand22(resize(open(demoOverlay("inc-7314-checkout"), viewer.Match{}, l), 120, 24))
+		It("matches the INC-7314 checkout screen with #22 under the cursor at 120 columns", func() {
+			m := select22(resize(open(demoOverlay("inc-7314-checkout"), viewer.Match{}, l), 120, 24))
 
 			matchGolden("pills", screen(m))
 		})
 
-		It("gives the text at least 25, 40 and 60 cells at 60, 80 and 120 columns", func() {
+		It("gives the text at least 25, 40 and 60 cells in a list 60, 80 and 120 columns wide", func() {
 			for width, least := range map[int]int{60: 25, 80: 40, 120: 60} {
-				m := resized(open(wide(), viewer.Match{}, l), width)
-				for _, row := range eventRows(m, "xxx") {
+				m := resized(open(wide(), viewer.Match{}, l), listWide(width))
+				for _, row := range listRowsWith(m, "xxx") {
 					Expect(lipgloss.Width(regexp.MustCompile(`x+…`).FindString(row))).To(BeNumerically(">=", least), "at %d: %q", width, row)
 				}
 			}
@@ -720,7 +707,7 @@ var _ = Describe("the viewer", func() {
 
 		It("shows the badges and #seq in full whatever the text's length", func() {
 			for _, width := range []int{60, 80, 120} {
-				rows := eventRows(resized(open(wide(), viewer.Match{}, l), width), "xxx")
+				rows := listRowsWith(resized(open(wide(), viewer.Match{}, l), listWide(width)), "xxx")
 				Expect(rows).To(HaveExactElements(MatchRegexp(`🧾1 💬1 📎1 +#1$`), MatchRegexp(`🧾1 💬1 📎1 +#12$`)), "at %d", width)
 			}
 		})
@@ -782,7 +769,7 @@ var _ = Describe("the viewer", func() {
 			caused.Events[0].Text = "Primary stepped down " + strings.Repeat("x", 300)
 			caused.Events[0].Tags = []string{"cause:root", "cause:contributing"}
 			row := func(width int) string {
-				return eventRows(resized(open(caused, viewer.Match{}, l), width), "Primary stepped down")[0]
+				return listRowsWith(resized(open(caused, viewer.Match{}, l), listWide(width)), "Primary stepped down")[0]
 			}
 
 			Expect(row(160)).To(MatchRegexp(`x…  root   contributing    mongod `))
@@ -827,9 +814,9 @@ var _ = Describe("the viewer", func() {
 		})
 
 		It("drops the source below 60 columns, then the badges before the text gets fewer than 25 cells", func() {
-			Expect(eventRows(resized(open(wide(), viewer.Match{}, l), 59), "xxx")).NotTo(ContainElement(ContainSubstring("db-ledger")))
+			Expect(listRowsWith(resized(open(wide(), viewer.Match{}, l), 59), "xxx")).NotTo(ContainElement(ContainSubstring("db-ledger")))
 
-			rows := eventRows(resized(open(wide(), viewer.Match{}, l), 45), "xxx")
+			rows := listRowsWith(resized(open(wide(), viewer.Match{}, l), 45), "xxx")
 			Expect(rows).NotTo(ContainElement(ContainSubstring("db-ledger")))
 			Expect(rows).NotTo(ContainElement(MatchRegexp(`🧾|💬|📎`)))
 			Expect(rows).To(HaveExactElements(HaveSuffix(" #1"), HaveSuffix(" #12")))
@@ -846,8 +833,7 @@ var _ = Describe("the viewer", func() {
 		})
 
 		It("marks evidence with a green ▌ and reads a comment in italic", func() {
-			m, _ := press(open(fixture(), viewer.Match{}, l), "enter")
-			shown := profiled(m, colorprofile.ANSI)
+			shown := profiled(resize(open(fixture(), viewer.Match{}, l), 80, 40), colorprofile.ANSI)
 
 			Expect(sgrBefore(shown, "▌")).To(MatchRegexp(`(^|;)32(;|$)`), shown)
 			for _, roman := range []string{"🧾 evidence", "replSetStepDown called"} {
@@ -866,9 +852,8 @@ var _ = Describe("the viewer", func() {
 			matchGolden("list", screen(open(fixture(), viewer.Match{}, l)))
 		})
 
-		It("expands the cursor event's evidence and comments on enter", func() {
-			m, _ := press(open(fixture(), viewer.Match{}, l), "enter")
-			matchGolden("annotations", screen(m))
+		It("shows the cursor event's evidence and comments in the pane", func() {
+			matchGolden("annotations", screen(open(fixture(), viewer.Match{}, l)))
 		})
 
 		It("shows how far outside the events a jump landed", func() {
@@ -941,19 +926,19 @@ var _ = Describe("the viewer", func() {
 		It("keeps the evidence mark on each line of a body with carriage returns", func() {
 			crlf := fixture()
 			crlf.Annotations[0].Body = "replSetStepDown called\r\nterm 12 -> 13\r"
-			m, _ := press(open(crlf, viewer.Match{}, l), "enter")
+			m := resize(open(crlf, viewer.Match{}, l), 80, 40)
 
-			Expect(eventRows(m, "evidence")).To(HaveExactElements(HaveSuffix("🧾 evidence   📡 mongod   👤 julian")))
-			Expect(eventRows(m, "replSetStepDown")).To(HaveExactElements(HaveSuffix("▌ replSetStepDown called")))
-			Expect(eventRows(m, "term 12")).To(HaveExactElements(HaveSuffix(`▌ term 12 -> 13\r`)))
+			Expect(paneRows(m, "evidence")).To(HaveExactElements(HaveSuffix("🧾 evidence   📡 mongod   👤 julian")))
+			Expect(paneRows(m, "replSetStepDown")).To(HaveExactElements(HaveSuffix("▌ replSetStepDown called")))
+			Expect(paneRows(m, "term 12")).To(HaveExactElements(HaveSuffix(`▌ term 12 -> 13\r`)))
 		})
 
 		It("cuts a long annotation source pill to the room left on its line, keeping the author", func() {
 			long := fixture()
 			long.Annotations[0].Source = new(strings.Repeat("s", 80))
-			m, _ := press(resized(open(long, viewer.Match{}, l), 60), "enter")
+			m := resized(open(long, viewer.Match{}, l), 60)
 
-			Expect(eventRows(m, "evidence")).To(HaveExactElements(MatchRegexp(`s… +👤 julian$`)))
+			Expect(paneRows(m, "evidence")).To(HaveExactElements(MatchRegexp(`s… +👤 julian$`)))
 		})
 
 		DescribeTable("shows a control character stored in a row as visible text, never sending it to the terminal",
@@ -1113,7 +1098,7 @@ var _ = Describe("the viewer", func() {
 				snapshot.Events[i].EndedAt = nil
 			}
 			snapshot.Links = nil
-			shown := screen(resize(open(snapshot, viewer.Match{}, l), 80, 400))
+			shown := strings.Join(listLines(resize(open(snapshot, viewer.Match{}, l), 80, 400)), "\n")
 
 			for _, name := range []string{"checkout", "ledger-db", "ledger-v4.12-rollout", "edge-tls", "customer-impact"} {
 				Expect(shown).To(MatchRegexp(`(?m)^(  |› )▍`+regexp.QuoteMeta(name)+` +[ ~]`), name)
@@ -1170,58 +1155,33 @@ var _ = Describe("the viewer", func() {
 		})
 	})
 
-	Describe("an expanded event's detail", func() {
-		// opened is s's first event expanded in a window width columns wide and height lines tall.
+	Describe("an event's detail", func() {
+		// opened is s with its first event in the pane, in a window width columns wide and height lines tall.
 		opened := func(s viewer.Snapshot, width, height int) tea.Model {
 			m, _ := open(s, viewer.Match{}, l).Update(tea.WindowSizeMsg{Width: width, Height: height})
-			m, _ = press(m, "enter")
 			return m
 		}
 
-		It("shows the whole event under its row on enter: its text, meta line, tags, annotations and attachments", func() {
+		It("shows the whole event in the pane: its text, meta line, tags, annotations and attachments", func() {
 			matchGolden("detail", screen(opened(detailed(), 80, 20)))
 		})
 
 		It("starts the meta line with the event's timeline in full and its title when several timelines are open", func() {
-			m := expand22(resize(open(demoOverlay("inc-7314-checkout", "inc-7314-ledger-db"), viewer.Match{}, l), 120, 20))
+			m := select22(resize(open(demoOverlay("inc-7314-checkout", "inc-7314-ledger-db"), viewer.Match{}, l), 120, 20))
 
-			Expect(lines(m)).To(ContainElement(HavePrefix("    inc-7314-checkout  Checkout 5xx storm during the Early Access email blast   📡 slack   👤 deshawn")))
+			Expect(paneText(m)).To(ContainSubstring("11M rows inc-7314-checkout Checkout 5xx storm during the Early Access email blast 📡 slack 👤 deshawn"))
 		})
 
-		It("breaks a timeline and title wider than the window between words", func() {
+		It("breaks a timeline and title wider than the pane between words", func() {
 			m := resize(open(demoOverlay("ledger-v4.12-rollout", "inc-7314-checkout"), viewer.Match{}, l), 80, 60)
-			m, _ = press(m, "E")
 
-			Expect(lines(m)).To(ContainElements(
-				HavePrefix("    ledger-v4.12-rollout  ledger-service v4.12.0: tax reconciliation change "),
-				HavePrefix("    history "),
+			Expect(paneBody(m)).To(ContainElements(
+				Equal("    ledger-v4.12-rollout  ledger-service v4.12.0: tax reconciliation change"),
+				Equal("    history"),
 			))
 		})
 
-		It("wraps an expanded event once per width, not on every render", func() {
-			id := detailed().Events[0].ID
-			lines := func(m tea.Model) []string {
-				vm, ok := m.(viewer.Model)
-				Expect(ok).To(BeTrue())
-				return viewer.DetailLines(vm, id)
-			}
-			m := opened(detailed(), 80, 20)
-			before := lines(m)
-			Expect(before).NotTo(BeEmpty())
-
-			m, _ = m.Update(tea.WindowSizeMsg{Width: 80, Height: 20})
-			m, _ = press(m, "b", "b") // re-render at the same width
-			after := lines(m)
-			Expect(&after[0]).To(BeIdenticalTo(&before[0]))
-
-			narrow := lines(resized(m, 60))
-			Expect(narrow).NotTo(Equal(before))
-			for _, line := range narrow {
-				Expect(lipgloss.Width(line)).To(BeNumerically("<=", 60))
-			}
-		})
-
-		It("shows an expanded event's edited text and annotation once a reload lands", func() {
+		It("shows the pane's event's edited text and annotation once a reload lands", func() {
 			l.next = detailed()
 			l.next.Events[0].Text = "Edited while open"
 			l.next.Annotations[0].Body = "Rewritten evidence"
@@ -1252,9 +1212,10 @@ var _ = Describe("the viewer", func() {
 			copied := evidence
 			copied.ID += "2"
 			s.Annotations = []timeline.Annotation{evidence, copied, by(comment, "deshawn"), comment, by(comment, "priya")}
-			shown := screen(opened(s, 80, 60))
+			m := opened(s, 80, 60)
+			shown := strings.Join(paneBody(m), "\n")
 
-			Expect(strings.Join(strings.Fields(shown), " ")).To(ContainSubstring(detailedText))
+			Expect(paneText(m)).To(ContainSubstring(detailedText))
 			Expect(shown).To(ContainSubstring(" 📡 slack   👤 deshawn"))
 			Expect(strings.Count(shown, "🧾 evidence   📡 db-ledger-2/postgres   👤 priya")).To(Equal(2))
 			for _, head := range []string{"💬 comment  👤 deshawn", "💬 comment  👤 claude", "💬 comment  👤 priya"} {
@@ -1263,7 +1224,7 @@ var _ = Describe("the viewer", func() {
 		})
 
 		It("reads the meta line as source, author, URL, end and length, seq and the exact time", func() {
-			Expect(screen(opened(detailed(), 200, 20))).To(ContainSubstring(
+			Expect(screen(opened(detailed(), 400, 20))).To(ContainSubstring(
 				" 📡 slack   👤 deshawn  🔗 " + detailedURL + "  until 21:54:30.112 EST (1h36m)  #22  2026-11-19 20:18:30.112 EST"))
 		})
 
@@ -1272,7 +1233,7 @@ var _ = Describe("the viewer", func() {
 				s := detailed()
 				edit(&s.Events[0])
 
-				Expect(screen(opened(s, 200, 20))).To(ContainSubstring(meta))
+				Expect(screen(opened(s, 400, 20))).To(ContainSubstring(meta))
 			},
 			Entry("a day", func(e *timeline.Event) {
 				e.Precision, e.OccurredAt, e.EndedAt = timeline.PrecisionDay, time.Date(2026, 11, 19, 5, 0, 0, 0, time.UTC), nil
@@ -1285,13 +1246,13 @@ var _ = Describe("the viewer", func() {
 		)
 
 		It("starts the next meta item on a new line after an item split across lines", func() {
-			Expect(screen(opened(detailed(), 60, 20))).To(MatchRegexp(`(?m)^    5510112 *$`))
+			Expect(paneBody(opened(detailed(), 60, 40))).To(ContainElement(MatchRegexp(`^    \d+$`)))
 		})
 
 		It("shows a time recorded in another offset in that offset, and milliseconds where the event has them", func() {
 			Expect(screen(opened(detailed(), 80, 20))).To(ContainSubstring("20:18:30.112"))
 
-			m, _ := press(open(detailed(), viewer.Match{}, l), "j", "enter")
+			m, _ := press(open(detailed(), viewer.Match{}, l), "j")
 			Expect(screen(m)).To(ContainSubstring("2026-11-20 14:12:00 +01:00"))
 		})
 
@@ -1302,26 +1263,26 @@ var _ = Describe("the viewer", func() {
 		It("keeps evidence's lines and indentation and ends a line cut at the edge in …→", func() {
 			s := detailed()
 			s.Annotations[0].Body = "Seq Scan on tax_adjustments\n   Sort Key: created_at DESC\n" + strings.Repeat("filter ", 20)
-			m := opened(s, 80, 20)
+			m := opened(s, 80, 40)
 
 			Expect(screen(m)).To(ContainSubstring("▌    Sort Key: created_at DESC"))
-			cut := eventRows(m, "…→")
+			cut := slices.DeleteFunc(paneBody(m), func(line string) bool { return !strings.HasSuffix(line, "…→") })
 			Expect(cut).To(HaveLen(1))
-			Expect(cut[0]).To(HaveSuffix("…→"))
-			Expect(lipgloss.Width(cut[0])).To(Equal(80))
+			Expect(lipgloss.Width(cut[0])).To(Equal(80-3), "the pane's width inside its frame")
 		})
 
 		DescribeTable("wraps a comment on word boundaries",
 			func(width int) {
 				body := "The ledger primary spent most of the hour in recovery while checkout kept retrying writes " +
 					"that could never land before the deadline"
-				m := opened(commented(body), width, 20)
-				shown := screen(m)
+				s := commented(body)
+				lines := detailOf(opened(s, width, 40), s.Annotations[0].ID)
+				inner := viewer.SplitFor(width, 40).PaneWidth - 3
 
-				for _, line := range eventRows(m, "│") {
-					Expect(lipgloss.Width(line)).To(BeNumerically("<=", width), line)
+				for _, line := range lines {
+					Expect(lipgloss.Width(line)).To(BeNumerically("<=", inner), line)
 				}
-				words := strings.Fields(shown)
+				words := strings.Fields(ansi.Strip(strings.Join(lines, "\n")))
 				for word := range strings.FieldsSeq(body) {
 					Expect(words).To(ContainElement(word))
 				}
@@ -1357,7 +1318,7 @@ var _ = Describe("the viewer", func() {
 
 	Describe("moving", func() {
 		It("scrolls a short window so the cursor event and the rules above it show", func() {
-			m, _ := open(fixture(), viewer.Match{}, l).Update(tea.WindowSizeMsg{Width: 80, Height: 7})
+			m, _ := open(fixture(), viewer.Match{}, l).Update(tea.WindowSizeMsg{Width: 80, Height: 9})
 			m, _ = press(m, "G")
 
 			Expect(screen(m)).To(ContainSubstring("── Sat 2026-09-12"))
@@ -1368,7 +1329,7 @@ var _ = Describe("the viewer", func() {
 			Expect(screen(m)).To(ContainSubstring("── Thu 2026-09-10"))
 		})
 
-		Describe("through an expanded event taller than the window", func() {
+		Describe("through an event taller than the pane", func() {
 			var tall viewer.Snapshot
 			var lines []string
 
@@ -1381,7 +1342,7 @@ var _ = Describe("the viewer", func() {
 				tall.Annotations[0].Body = strings.Join(lines, "\n")
 			})
 
-			// seenPressing presses k times from m, and returns every screen shown along the way.
+			// seenPressing presses k 80 times from m, and returns every screen shown along the way.
 			seenPressing := func(m tea.Model, k string) (tea.Model, string) {
 				seen := []string{screen(m)}
 				for range 80 {
@@ -1391,55 +1352,36 @@ var _ = Describe("the viewer", func() {
 				return m, strings.Join(seen, "\n")
 			}
 
-			It("scrolls down a line at a time until its last line shows, then moves on", func() {
-				m, _ := press(open(tall, viewer.Match{}, l), "enter")
-				m, seen := seenPressing(m, "j")
+			It("scrolls the pane down a line at a time on J until its last line shows, the cursor staying put", func() {
+				m, seen := seenPressing(open(tall, viewer.Match{}, l), "J")
 
 				for _, line := range lines {
 					Expect(seen).To(ContainSubstring(line))
 				}
-				Expect(cursorLine(m)).To(ContainSubstring("#5"))
+				Expect(cursorLine(m)).To(HaveSuffix("#2"))
 			})
 
-			It("scrolls up a line at a time until its first line shows", func() {
-				m, _ := press(open(tall, viewer.Match{}, l), "enter", "G")
-				_, seen := seenPressing(m, "k")
+			It("scrolls the pane up a line at a time on K until its first line shows", func() {
+				m, _ := seenPressing(open(tall, viewer.Match{}, l), "J")
+				_, seen := seenPressing(m, "K")
 
 				for _, line := range lines {
 					Expect(seen).To(ContainSubstring(line))
 				}
 			})
 
-			Describe("whose comment wraps to more lines than the list holds at 60 columns", func() {
+			It("reaches every word of a comment wrapped to more lines than the pane holds at 60 columns", func() {
 				var words []string
+				for i := range 400 {
+					words = append(words, fmt.Sprintf("w%03d", i))
+				}
+				tall = fixture()
+				tall.Annotations[1].Body = strings.Join(words, " ")
+				_, seen := seenPressing(resized(open(tall, viewer.Match{}, l), 60), "J")
 
-				BeforeEach(func() {
-					words = nil
-					for i := range 400 {
-						words = append(words, fmt.Sprintf("w%03d", i))
-					}
-					tall = fixture()
-					tall.Annotations[1].Body = strings.Join(words, " ")
-				})
-
-				It("scrolls down a line at a time until the comment's last word shows, then moves on", func() {
-					m, _ := press(resized(open(tall, viewer.Match{}, l), 60), "enter")
-					m, seen := seenPressing(m, "j")
-
-					for _, word := range words {
-						Expect(seen).To(ContainSubstring(word))
-					}
-					Expect(cursorLine(m)).To(ContainSubstring("#5"))
-				})
-
-				It("scrolls up a line at a time until the comment's first word shows", func() {
-					m, _ := press(resized(open(tall, viewer.Match{}, l), 60), "enter", "G")
-					_, seen := seenPressing(m, "k")
-
-					for _, word := range words {
-						Expect(seen).To(ContainSubstring(word))
-					}
-				})
+				for _, word := range words {
+					Expect(seen).To(ContainSubstring(word))
+				}
 			})
 		})
 
@@ -1474,7 +1416,7 @@ var _ = Describe("the viewer", func() {
 				place := cursorIndex(m)
 
 				m, _ = press(m, "ctrl+d")
-				Expect(cursorText(m)).To(Equal("evt-08"))
+				Expect(cursorText(m)).To(Equal("evt-04"), "half the list's 8 rows over the pane")
 				Expect(cursorIndex(m)).To(Equal(place))
 
 				m, _ = press(m, "ctrl+u")
@@ -1499,15 +1441,6 @@ var _ = Describe("the viewer", func() {
 				Expect(cursorText(m)).To(Equal("evt-00"))
 			})
 
-			It("keeps the cursor's row in its place on screen on E", func() {
-				m, _ := press(open(long, viewer.Match{}, l), "j", "j", "j", "j", "j")
-				place := cursorIndex(m)
-				m, _ = press(m, "E")
-
-				Expect(cursorText(m)).To(Equal("evt-05"))
-				Expect(cursorIndex(m)).To(Equal(place))
-			})
-
 			It("moves down to the first event below the screen", func() {
 				m := open(long, viewer.Match{}, l)
 				before := screen(m)
@@ -1518,7 +1451,7 @@ var _ = Describe("the viewer", func() {
 			})
 
 			It("moves up to the last event above the screen, however many lines the events shown take", func() {
-				m, _ := press(open(long, viewer.Match{}, l), "G", "enter")
+				m, _ := press(open(long, viewer.Match{}, l), "G")
 				before := screen(m)
 				m, _ = press(m, "pgup")
 
@@ -1587,51 +1520,13 @@ var _ = Describe("the viewer", func() {
 		})
 	})
 
-	Describe("expanding every event", func() {
-		It("expands every event on E, and collapses them all on E again", func() {
-			m := open(demo(), viewer.Match{}, l)
-			before := screen(m)
-
-			m, _ = press(m, "E")
-			for _, e := range demo().Events {
-				Expect(detailOf(m, e.ID)).NotTo(BeEmpty(), e.ID)
-			}
-
-			m, _ = press(m, "E")
-			Expect(screen(m)).To(Equal(before))
-		})
-
-		It("keeps an event a filter hides open across E", func() {
-			hidden := fixture().Events[0].ID
-			m, _ := press(open(fixture(), viewer.Match{}, l), "enter", "s")
-			l.next = fixture()
-			l.next.Unfiltered, l.next.Events = l.next.Events, l.next.Events[1:2]
-			m, cmd := press(typeText(m, "slack"), "enter")
-			m = settle(m, cmd)
-
-			m, _ = press(m, "E", "E")
-			l.next = fixture()
-			m, cmd = press(m, "x")
-			m = settle(m, cmd)
-
-			Expect(detailOf(m, hidden)).NotTo(BeEmpty())
-		})
-
-		It("does nothing on an empty list", func() {
-			empty := fixture()
-			empty.Events = []timeline.Event{}
-			m := open(empty, viewer.Match{Contains: "zebra"}, l)
-			before := screen(m)
-			m, _ = press(m, "E", "]", "}", "ctrl+d", "ctrl+u")
-			Expect(screen(m)).To(Equal(before))
-		})
-
-		It("expands every event on E when only some are open", func() {
-			m, _ := press(open(demo(), viewer.Match{}, l), "enter", "E")
-			for _, e := range demo().Events {
-				Expect(detailOf(m, e.ID)).NotTo(BeEmpty(), e.ID)
-			}
-		})
+	It("does nothing on ], }, ctrl+d or ctrl+u on an empty list", func() {
+		empty := fixture()
+		empty.Events = []timeline.Event{}
+		m := open(empty, viewer.Match{Contains: "zebra"}, l)
+		before := screen(m)
+		m, _ = press(m, "]", "}", "ctrl+d", "ctrl+u")
+		Expect(screen(m)).To(Equal(before))
 	})
 
 	Describe("its filter keys", func() {
@@ -2429,10 +2324,10 @@ var _ = Describe("the viewer", func() {
 				s.Timelines[0].Name = "inc-7314-checkout" + control
 				s.Timelines[0].Title = "Checkout" + control
 				overview, _ := press(resize(open(s, viewer.Match{}, l), 120, 400), "i")
-				expanded := expand22(resize(open(s, viewer.Match{}, l), 120, 20))
+				selected := select22(resize(open(s, viewer.Match{}, l), 120, 20))
 
 				expectShownVisibly(overview, []string{"checkout", "Checkout"}, visible, raw)
-				expectShownVisibly(expanded, []string{"checkout", "Checkout"}, visible, raw)
+				expectShownVisibly(selected, []string{"checkout", "Checkout"}, visible, raw)
 			},
 			controlCharacters,
 		)
@@ -2467,7 +2362,7 @@ var _ = Describe("the viewer", func() {
 		})
 
 		It("measures the search bar, not the plain one, while a search is set", func() {
-			m := resize(checkout(), 87, 20)
+			m := resize(checkout(), 72, 40)
 			Expect(keyBar(m)).To(ContainSubstring("i overview"))
 
 			m, _ = press(m, "/")
@@ -2493,8 +2388,8 @@ var _ = Describe("the viewer", func() {
 		It("drops the actions nearest ? keys first", func() {
 			m := open(fixture(), viewer.Match{}, l)
 
-			Expect(keyBar(resize(m, 60, 20))).To(Equal("enter expand • s/t/f filter • / search • ? keys • q quit"))
-			Expect(keyBar(resize(m, 80, 20))).To(Equal("enter expand • s/t/f filter • / search • @ jump • l link • ? keys • q quit"))
+			Expect(keyBar(resize(m, 60, 20))).To(Equal("J/K detail • s/t/f filter • / search • ? keys • q quit"))
+			Expect(keyBar(resize(m, 80, 20))).To(Equal("J/K detail • s/t/f filter • / search • @ jump • l link • ? keys • q quit"))
 		})
 
 		It("lists only the jump prompt's keys while it is open", func() {
@@ -2640,7 +2535,7 @@ var _ = Describe("the viewer", func() {
 			Entry("at 30", 30, "1▍   2▍   3▍   4▍   5▍"),
 		)
 
-		It("fits the legend on one line at 60×20 with five timelines, the list keeping at least 12 rows", func() {
+		It("fits the legend on one line at 60×20 with five timelines, the list keeping at least 8 rows over the pane", func() {
 			m := resize(openOverlay(demoOverlay(incAll()...), l), 60, 20)
 			m, _ = press(m, "@")
 			m, _ = press(typeText(m, "Nov 19 19:33"), "enter")
@@ -2657,7 +2552,7 @@ var _ = Describe("the viewer", func() {
 					barred++
 				}
 			}
-			Expect(barred).To(BeNumerically(">=", 12))
+			Expect(barred).To(BeNumerically(">=", 8))
 		})
 
 		It("numbers the first nine of twelve timelines in the legend", func() {
@@ -3123,10 +3018,8 @@ var _ = Describe("showing one timeline", func() {
 		Expect(l.matches[len(l.matches)-1].Timelines).To(Equal([]string{id(0)}))
 	})
 
-	It("carries the search and the expanded events over", func() {
+	It("carries the search over", func() {
 		m := jump(openOverlay(all, l))
-		m, _ = press(m, "enter")
-		detail := lines(m)[cursorIndex(m)+1]
 		m, _ = press(m, "/")
 		m, _ = press(typeText(m, "checkout"), "enter")
 		m = jump(m)
@@ -3134,21 +3027,20 @@ var _ = Describe("showing one timeline", func() {
 		m = solo(m, "1", 0)
 
 		Expect(cursorLine(m)).To(HaveSuffix("#22"))
-		Expect(lines(m)[cursorIndex(m)+1]).To(Equal(detail))
 		m, _ = press(m, "n")
 		Expect(statusLine(m)).To(HavePrefix("match "))
 	})
 
 	It("keeps / search and n/N match in the 80-column key bar", func() {
 		m := openOverlay(all, l)
-		Expect(keyBar(m)).To(Equal("enter expand • 1–5 solo • = unfold • s/t/f filter • / search • ? keys • q quit"))
+		Expect(keyBar(m)).To(Equal("J/K detail • 1–5 solo • = unfold • s/t/f filter • / search • ? keys • q quit"))
 
 		m = solo(m, "1", 0)
-		Expect(keyBar(m)).To(Equal("enter expand • 1–5 solo • 0 all • s/t/f filter • / search • ? keys • q quit"))
+		Expect(keyBar(m)).To(Equal("J/K detail • 1–5 solo • 0 all • s/t/f filter • / search • ? keys • q quit"))
 
 		m, _ = press(m, "/")
 		m, _ = press(typeText(m, "checkout"), "enter")
-		Expect(keyBar(m)).To(Equal("enter expand • 1–5 solo • 0 all • s/t/f filter • n/N match • ? keys • q quit"))
+		Expect(keyBar(m)).To(Equal("J/K detail • 1–5 solo • 0 all • s/t/f filter • n/N match • ? keys • q quit"))
 	})
 
 	It("offers = in the combined view, and not with one timeline alone, where it leaves the fold as it was", func() {
@@ -3210,7 +3102,7 @@ var _ = Describe("showing one timeline", func() {
 
 	It("lists 1–5 solo and 0 all in the key bar, and both in the key list", func() {
 		m := solo(openOverlay(all, l), "1", 0)
-		Expect(keyBar(m)).To(HavePrefix("enter expand • 1–5 solo • 0 all • "))
+		Expect(keyBar(m)).To(HavePrefix("J/K detail • 1–5 solo • 0 all • "))
 
 		m = every(m, "0")
 		m, _ = press(m, "?")

@@ -68,11 +68,10 @@ func keyBar(m tea.Model) string {
 	return strings.TrimRight(shown[len(shown)-1], " ")
 }
 
-// expand22 is m after jumping with @ to checkout #22, at Nov 19 20:18, and expanding it.
-func expand22(m tea.Model) tea.Model {
+// select22 is m after jumping with @ to checkout #22, at Nov 19 20:18.
+func select22(m tea.Model) tea.Model {
 	m, _ = press(m, "@")
 	m, _ = press(typeText(m, "Nov 19 20:18"), "enter")
-	m, _ = press(m, "enter")
 	return m
 }
 
@@ -84,7 +83,7 @@ var _ = Describe("links between events", func() {
 	})
 
 	It("shows #22's link as ≡ same as ledger-db#16 with its text, under its tags, and counts it 🔀1 on its row", func() {
-		m := expand22(open(demoOverlay("inc-7314-checkout"), viewer.Match{}, l))
+		m := select22(open(demoOverlay("inc-7314-checkout"), viewer.Match{}, l))
 
 		matchGolden("links", screen(m))
 		Expect(cursorLine(m)).To(ContainSubstring("🔀1"))
@@ -95,7 +94,7 @@ var _ = Describe("links between events", func() {
 	})
 
 	It("reads #22's link the same with ledger-db open beside it", func() {
-		m := expand22(open(demoOverlay("inc-7314-checkout", "inc-7314-ledger-db"), viewer.Match{}, l))
+		m := select22(resize(open(demoOverlay("inc-7314-checkout", "inc-7314-ledger-db"), viewer.Match{}, l), 200, 40))
 
 		Expect(screen(m)).To(ContainSubstring(" 🔀 ≡ same as ledger-db#16   pg_stat_statements on db-ledger-2"))
 		Expect(cursorLine(m)).To(ContainSubstring("#22"))
@@ -108,7 +107,6 @@ var _ = Describe("links between events", func() {
 			if fromB {
 				m, _ = press(m, "j")
 			}
-			m, _ = press(m, "enter")
 
 			Expect(screen(m)).To(ContainSubstring(want))
 		},
@@ -121,11 +119,11 @@ var _ = Describe("links between events", func() {
 	)
 
 	It("numbers the links of an event with several", func() {
-		m, _ := press(at40(open(demoOverlay("inc-7314-checkout"), viewer.Match{}, l)), "enter")
+		m := at40(resize(open(demoOverlay("inc-7314-checkout"), viewer.Match{}, l), 80, 40))
 
 		var numbered []string
-		for line := range strings.SplitSeq(screen(m), "\n") {
-			if strings.HasPrefix(line, "    1 ") || strings.HasPrefix(line, "    2 ") {
+		for _, line := range pane(m) {
+			if strings.HasPrefix(line, "│    1 ") || strings.HasPrefix(line, "│    2 ") {
 				numbered = append(numbered, line)
 			}
 		}
@@ -136,28 +134,27 @@ var _ = Describe("links between events", func() {
 	It("shows a control character in a linked event's text as visible text", func() {
 		s := linked(timeline.LinkLedTo)
 		s.Links[0].To.Text = "db\x1b[2J fails over"
-		m, _ := press(open(s, viewer.Match{}, l), "enter")
+		m := open(s, viewer.Match{}, l)
 
 		Expect(screen(m)).To(ContainSubstring(`db\x1b[2J fails over`))
 		Expect(m.View().Content).NotTo(ContainSubstring("\x1b[2J"))
 	})
 
-	It("follows #22's link to its unfolded copy ledger-db #16 with l, expanding it, and comes back with backspace", func() {
+	It("follows #22's link to its unfolded copy ledger-db #16 with l, showing it in the pane, and comes back with backspace", func() {
 		m, _ := press(open(demoOverlay("inc-7314-checkout", "inc-7314-ledger-db"), viewer.Match{}, l), "=")
-		m, _ = press(expand22(m), "l")
+		m, _ = press(select22(m), "l")
 
 		matchGolden("links-followed", screen(m))
 		Expect(cursorLine(m)).To(And(ContainSubstring("ledger-db"), ContainSubstring("#16")))
-		shown := lines(m)
-		i := slices.IndexFunc(shown, func(line string) bool { return strings.HasPrefix(line, "›") })
-		Expect(shown[i+1]).To(ContainSubstring("pg_stat_statements"))
+		Expect(pane(m)[0]).To(ContainSubstring("#16"))
+		Expect(paneText(m)).To(ContainSubstring("pg_stat_statements"))
 
 		m, _ = press(m, "backspace")
 		Expect(cursorLine(m)).To(And(ContainSubstring("checkout"), ContainSubstring("#22")))
 	})
 
 	It("follows a link up to an event taller than the list, landing on its row", func() {
-		m, _ := press(expand22(open(demoOverlay("inc-7314-checkout", "inc-7314-ledger-db"), viewer.Match{}, l)), "l")
+		m, _ := press(select22(open(demoOverlay("inc-7314-checkout", "inc-7314-ledger-db"), viewer.Match{}, l)), "l")
 		m, _ = press(m, "l")
 
 		Expect(cursorLine(m)).To(And(ContainSubstring("checkout"), ContainSubstring("#22")))
@@ -183,11 +180,10 @@ var _ = Describe("links between events", func() {
 
 		matchGolden("links-choice", screen(m))
 		Expect(keyBar(m)).To(Equal("enter follow • esc close"))
-		Expect(screen(m)).To(ContainSubstring("ledger-db#4"))
 		Expect(statusLine(m)).To(ContainSubstring("Follow link: "))
 
 		var number string
-		for _, line := range lines(m) {
+		for _, line := range paneBody(resize(m, 80, 40)) {
 			if strings.Contains(line, "ledger-db#4") {
 				number = strings.Fields(line)[0]
 			}
@@ -205,16 +201,14 @@ var _ = Describe("links between events", func() {
 	})
 
 	It("names a target in a timeline not open and the command that opens both, changing nothing else", func() {
-		m := expand22(open(demoOverlay("inc-7314-checkout"), viewer.Match{}, l))
-		before, cursor := lines(m), cursorLine(m)
+		m := select22(open(demoOverlay("inc-7314-checkout"), viewer.Match{}, l))
+		head, cursor := pane(m)[0], cursorLine(m)
 		m, _ = press(m, "l")
 
 		matchGolden("links-unopened", screen(m))
 		Expect(strings.Join(strings.Fields(screen(m)), " ")).To(ContainSubstring(
 			"inc-7314-ledger-db#16 isn't open here. To see it too, run: coroner timeline view -t 'inc-7314-checkout' -t 'inc-7314-ledger-db'"))
-		after := lines(m)
-		status := slices.IndexFunc(after, func(line string) bool { return strings.Contains(line, "isn't open here") })
-		Expect(after[:status]).To(Equal(before[:status]))
+		Expect(pane(m)[0]).To(Equal(head))
 		Expect(cursorLine(m)).To(Equal(cursor))
 
 		m, _ = press(m, "backspace")
@@ -235,7 +229,7 @@ var _ = Describe("links between events", func() {
 		s.Events = slices.DeleteFunc(slices.Clone(s.Events), func(e timeline.Event) bool {
 			return e.Seq == 16 && e.TimelineID == s.Timelines[1].ID
 		})
-		m, _ := press(expand22(open(s, viewer.Match{Sources: []string{"pagerduty"}}, l)), "l")
+		m, _ := press(select22(open(s, viewer.Match{Sources: []string{"pagerduty"}}, l)), "l")
 
 		Expect(statusLine(m)).To(ContainSubstring("ledger-db#16 is hidden by the filter."))
 		Expect(cursorLine(m)).To(ContainSubstring("#22"))
@@ -248,18 +242,18 @@ var _ = Describe("links between events", func() {
 	})
 
 	It("offers l in the key bar, and backspace in its place while there is a way back", func() {
-		m, _ := press(resize(expand22(open(demoOverlay("inc-7314-checkout", "inc-7314-ledger-db"), viewer.Match{}, l)), 120, 20), "=")
-		Expect(keyBar(m)).To(Equal("enter expand • 1–2 solo • = fold • s/t/f filter • / search • @ jump • l link • i overview • ? keys • q quit"))
+		m, _ := press(resize(select22(open(demoOverlay("inc-7314-checkout", "inc-7314-ledger-db"), viewer.Match{}, l)), 120, 20), "=")
+		Expect(keyBar(m)).To(Equal("J/K detail • 1–2 solo • = fold • s/t/f filter • / search • @ jump • l link • i overview • ? keys • q quit"))
 
 		m, _ = press(m, "l")
-		Expect(keyBar(m)).To(Equal("enter expand • 1–2 solo • = fold • s/t/f filter • / search • @ jump • bksp back • i overview • ? keys • q quit"))
+		Expect(keyBar(m)).To(Equal("J/K detail • 1–2 solo • = fold • s/t/f filter • / search • @ jump • bksp back • i overview • ? keys • q quit"))
 
 		m, _ = press(m, "backspace")
-		Expect(keyBar(m)).To(Equal("enter expand • 1–2 solo • = fold • s/t/f filter • / search • @ jump • l link • i overview • ? keys • q quit"))
+		Expect(keyBar(m)).To(Equal("J/K detail • 1–2 solo • = fold • s/t/f filter • / search • @ jump • l link • i overview • ? keys • q quit"))
 	})
 
 	It("says when the event l left is no longer shown", func() {
-		m, _ := press(expand22(open(demoOverlay("inc-7314-checkout", "inc-7314-ledger-db"), viewer.Match{}, l)), "=", "l")
+		m, _ := press(select22(open(demoOverlay("inc-7314-checkout", "inc-7314-ledger-db"), viewer.Match{}, l)), "=", "l")
 		l.next = demoOverlay("inc-7314-checkout", "inc-7314-ledger-db")
 		l.next.Events = slices.DeleteFunc(l.next.Events, func(e timeline.Event) bool {
 			return e.Seq == 22 && e.TimelineID == l.next.Timelines[0].ID
@@ -271,16 +265,17 @@ var _ = Describe("links between events", func() {
 	})
 
 	It("cuts a link line to a 60-column screen with …", func() {
-		m := resized(expand22(open(demoOverlay("inc-7314-checkout"), viewer.Match{}, l)), 60)
+		m := resized(select22(open(demoOverlay("inc-7314-checkout"), viewer.Match{}, l)), 60)
 
-		shown := lines(m)
-		var linkLine string
-		for _, line := range shown {
+		for _, line := range lines(m) {
 			Expect(ansi.StringWidth(line)).To(BeNumerically("<=", 60), line)
+		}
+		var linkLine string
+		for _, line := range paneBody(m) {
 			if strings.Contains(line, "≡ same as") {
 				linkLine = line
 			}
 		}
-		Expect(strings.TrimRight(linkLine, " ")).To(HaveSuffix("…"))
+		Expect(linkLine).To(HaveSuffix("…"))
 	})
 })
