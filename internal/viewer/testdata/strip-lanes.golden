@@ -1,0 +1,30 @@
+inc-7314-all                                           times in America/New_York
+98 events · 12 copies folded · Tue Nov 10 → Tue Nov 24 · INC-7314 · PD-88412 · …
+1▍checkout 46   2▍ledger-db 22   3▍ledger-v… 17   4▍edge-tls 9   5▍customer… 16
+  ▍edge-tls               19:34    Edge 5xx unchanged after th…  💬1          #7
+  ▍checkout               19:36    checkout-api p99 at 4.8 s;…   💬1 📎2     #15
+  ▍ledger-db              19:40:51 Patroni: db-ledger-1 health…  🧾1 💬1     #10
+  ▍ledger-db              19:41:07 ↦45s Failover: Patroni prom…  💬2 📎1 🔀1 #11
+  ▍checkout               19:41:09 5xx jumps to 31%: ledger wr…  🧾1 💬1 🔀1 #16
+  ▍ledger-db              19:41:09 db-ledger-2 promoted; timel…              #12
+  ▍ledger-db              19:41:55 pgbouncer reconnects the le…              #13
+  ▍checkout               19:42    Upgraded to SEV-1 and paged…              #17
+  ▍ledger-db              19:43:30 db-ledger-2 CPU at 94% with…              #14
+  ▍checkout               19:44    DeShawn takes incident comm…  💬1         #18
+  ▍ledger-db              19:46:40 db-ledger-1 rejoins as a re…              #15
+  ▍checkout               19:47:30 Status page:…   ≡ customer…   🔀1         #19
+  ▍checkout               19:49    ⚠️ Stripe webhooks backing…               #20
+  ▍checkout               19:50    Zendesk: 140 tickets tagged…              #21
+  ▍customer-impact        19:55    300+ mentions of @examplehe…  🧾1          #7
+  ▍customer-impact        20:05    Support macro checkout-degr…               #8
+  ▍customer-impact        20:12    Customers report duplicate…   🧾1 💬1      #9
+› ▍checkout               20:18:30 pg_stat_state…  ≡ ledge…  +1  🧾2 💬3 🔀1 #22
+                       Nov 10 Nov 13 Nov 18                       Nov 20  Nov 23
+▍checkout                       •       •  •••••••••• ••••••━•••••••           •
+▍ledger-db                      •       •━━ •••••━••━━━━••   •       • •
+▍ledger-v4.12-rollout  • • •• •    • •  •             │                  •••   •
+▍edge-tls                                ••    •••    │                 •      •
+▍customer-impact                •            • •━━━━•••     •         •      •
+                                                 ╰────▲ Thu 20:18:30 checkout#22
+
+enter expand • 1–5 solo • = unfold • s/t/f filter • / search • ? keys • q quit

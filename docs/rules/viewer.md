@@ -33,18 +33,21 @@
    text over every opened timeline, so a hidden timeline keeps its count.
 3. **Order and gaps come from the domain:** events arrive in `timeline.CompareEvents`
    order, and the list's gaps and the strip's silences come from `timeline.Gaps`. Never
-   compute either in the view. Day headings come from `timetext`'s `Reading.Day`, the day
-   an event's instant falls on, so they follow domain order.
+   compute either in the view. The strip's lanes share one axis, which spaces events by
+   the time between their starts and reserves no label room; each strip lays out one axis.
+   Day headings come from `timetext`'s `Reading.Day`, the day an event's instant falls on,
+   so they follow domain order.
 4. **Color never carries meaning alone:** evidence and comments, gaps, day breaks, the
    current timeline, an overlay's timelines and the cursor each have a glyph or word as
    well, so `NO_COLOR` and `--no-color` lose nothing. Use the 16 ANSI colors, which the
    terminal's theme picks shades for.
 5. **The screen is pinned by goldens:** `testdata/*.golden` hold `View()` in
    America/New_York, with a fixed clock and escape sequences stripped, at 80×20, or at
-   80×24 for the strip's `strip*.golden`, or at 120×24 for `pills.golden`,
-   `overlay-folded.golden` and `overlay-unfolded.golden`, or at 60×20 and 80×24 for
-   `icons-*.golden`, the INC-7314 checkout screen in each set. Rewrite them only with
-   `go test ./internal/viewer -update`, and read the diff before committing it.
+   80×24 for the strip's `strip*.golden`, but at 80×30 for `strip-lanes.golden`, or at
+   120×24 for `pills.golden`, `overlay-folded.golden` and `overlay-unfolded.golden`, or at
+   60×20 and 80×24 for `icons-*.golden`, the INC-7314 checkout screen in each set. Rewrite
+   them only with `go test ./internal/viewer -update`, and read the diff before committing
+   it.
 6. **Images leave only through `tea.Raw`, and only once the terminal has answered:** the
    renderer drops escape sequences in `View()`. `graphics.Transmit` and `graphics.Place`
    go out through `tea.Raw`, and the image then shows through `graphics.Cells`,

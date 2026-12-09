@@ -339,7 +339,12 @@ func (m Model) timelineCell(e timeline.Event, p paint) string {
 		return ""
 	}
 
-	i := m.timelineIndex[e.TimelineID]
+	return m.timelineHead(m.timelineIndex[e.TimelineID], p)
+}
+
+// timelineHead is timeline i's ▍, then its short name cut and padded to the timeline column, then
+// two spaces: a row's timeline cell, and a strip lane's head.
+func (m Model) timelineHead(i int, p paint) string {
 	name := pad(ansi.Truncate(m.shortNames[i], m.columns.timeline, "…"), m.columns.timeline)
 
 	return m.bar(i) + p.words.Render(name+"  ")
