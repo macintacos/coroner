@@ -38,13 +38,6 @@ Open items first, then the log, newest first.
 - **Time strip ([EXC-2546](https://linear.app/macintacos/issue/EXC-2546)).** The viewer
   draws strip 1 in 3 lines between the list and the status line, and `b` shows or hides
   it.
-- **Rows ([EXC-2547](https://linear.app/macintacos/issue/EXC-2547)).** `row()` in
-  `internal/viewer/render.go` lays each event out as layout A: the gutter, a time of at
-  most 9 cells, the text, then the source and the badges. The zone drops out of each row's
-  time, `eventTime()`, since the header already names it, and milliseconds and own offsets
-  move to the detail. `docs/rules/timetext.md` rule 4 and
-  `internal/viewer/testdata/own-offset.golden` keep the offset on the row today, so they
-  change with it.
 - **Detail ([EXC-2548](https://linear.app/macintacos/issue/EXC-2548)).** The expanded
   event shows its full text wrapped, the meta line, the tags and the links, and
   `annotationLines()` wraps each comment and keeps evidence's lines, ending a cut line in
@@ -67,7 +60,7 @@ Open items first, then the log, newest first.
 - **Overlays ([EXC-2555](https://linear.app/macintacos/issue/EXC-2555)).** `timeline view`
   takes `--overlay`, and each row names its timeline by a short name.
 - **Overview ([EXC-2556](https://linear.app/macintacos/issue/EXC-2556)).** `header()` in
-  `internal/viewer/render.go` fits an overlay's timelines, and `i` opens the timeline's
+  `internal/viewer/frame.go` fits an overlay's timelines, and `i` opens the timeline's
   overview with its refs and timeline-wide annotations.
 - **Attachments ([EXC-2557](https://linear.app/macintacos/issue/EXC-2557)).** `o` opens
   the cursor event's attachment.
@@ -109,6 +102,21 @@ Open items first, then the log, newest first.
   through [the command checklist](../docs/contributing/command-checklist.md), and docs
   pages that show this output under a `console` prompt change with it.
 - **Docs site.** `zensical.toml` takes its palette from the export's tokens.
+
+## 2026-12-08: row columns
+
+Settled while laying out the viewer's rows as layout A
+([EXC-2547](https://linear.app/macintacos/issue/EXC-2547)). The conventions are in
+[`patterns.md`](patterns.md#rows).
+
+- **Source:** as wide as the widest source, capped at a quarter of the width less 8 cells.
+  Chosen over the mockup's dropping the source below 90 columns, which left 80 columns
+  with no source against the cap the issue and the patterns record.
+- **Badges:** packed left in a field as wide as the widest set, measured over every event,
+  so a filter never moves them.
+- **Left for the detail:** milliseconds, own offsets, a part's date, an interval's end and
+  tags other than `cause:` wait for the detail
+  ([EXC-2548](https://linear.app/macintacos/issue/EXC-2548)).
 
 ## 2026-12-08: contrast floors in the viewer
 

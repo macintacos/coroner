@@ -155,7 +155,7 @@ var _ = Describe("the viewer's attachments", func() {
 
 	It("counts an event's attachments beside its annotations", func() {
 		m, _ := openWith(withAttachments(), b, graphics.None).Update(tea.WindowSizeMsg{Width: 120, Height: 20})
-		Expect(cursorLine(m)).To(ContainSubstring("(2 annotations, 2 attachments)"))
+		Expect(cursorLine(m)).To(ContainSubstring("▌1 │1 ▣2"))
 	})
 
 	It("shows a placeholder for each attachment, with an image's size in pixels once read", func() {

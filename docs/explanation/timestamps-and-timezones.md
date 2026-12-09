@@ -99,14 +99,16 @@ A coarse time's window does not always line up in the zone it is shown in. An ho
 recorded at `+05:30` starts at half past the hour in UTC, so writing it as `04:--` there
 would claim a window it was never given. Such a time is shown in the offset it was
 recorded in instead, with its dashes kept: `10:-- +05:30`. The Markdown and SVG exports
-and the terminal viewer still file it under the day its instant falls on in the shown
-zone, so days stay in order, and they write its date beside it when that differs from the
-day's heading: `2026-09-12 02:-- +05:30` under 2026-09-11 in UTC. An interval's end is
-read where its start is, so a day recorded in UTC and shown in New York reads
+still file it under the day its instant falls on in the shown zone, so days stay in order,
+and they write its date beside it when that differs from the day's heading:
+`2026-09-12 02:-- +05:30` under 2026-09-11 in UTC. An interval's end is read where its
+start is, so a day recorded in UTC and shown in New York reads
 `2026-09-11, until 2026-09-12` under 2026-09-10. The HTML export still shows such a time
-in the shown zone, as `04:30`. Text output reads only a day-precision event in its own
-offset: `event list --tz America/New_York` prints a day recorded in UTC as
-`2026-09-11T00:00:00Z`.
+in the shown zone, as `04:30`. The terminal viewer's row shows such a time's own clock, as
+`10:--`, with no offset or date, until the event's detail shows them
+([EXC-2548](https://linear.app/macintacos/issue/EXC-2548)). Text output reads only a
+day-precision event in its own offset: `event list --tz America/New_York` prints a day
+recorded in UTC as `2026-09-11T00:00:00Z`.
 
 ## Clock skew is never corrected silently
 

@@ -231,7 +231,8 @@ func hinted(err error) error {
 	return hintedError{err: typed}
 }
 
-// readSnapshot reads the events of timelines that filter keeps, merged in one order, and every
+// readSnapshot reads the events of timelines that filter keeps, merged in one order; when filter
+// narrows them, every event of the timelines too, which the viewer sizes its columns by; and every
 // annotation and attachment in them.
 func readSnapshot(ctx context.Context, s *store.Store, timelines []timeline.Timeline, filter store.EventFilter) (viewer.Snapshot, error) {
 	filter.TimelineIDs = clikit.TimelineIDs(timelines)
@@ -242,6 +243,15 @@ func readSnapshot(ctx context.Context, s *store.Store, timelines []timeline.Time
 			return err
 		}
 		snapshot.Events = page.Events
+
+		if len(filter.Sources) > 0 || len(filter.Tags) > 0 || filter.Contains != "" {
+			page, err = tx.ListEvents(ctx, store.EventFilter{TimelineIDs: filter.TimelineIDs})
+			if err != nil {
+				return err
+			}
+			snapshot.Unfiltered = page.Events
+		}
+
 		snapshot.Annotations, err = clikit.ReadEach(timelines, func(id string) ([]timeline.Annotation, error) { return tx.Annotations(ctx, id) })
 		if err != nil {
 			return err

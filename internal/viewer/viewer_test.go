@@ -110,6 +110,54 @@ func overlay() viewer.Snapshot {
 	}
 }
 
+// badged is a timeline whose events each carry one evidence annotation, one comment and one
+// attachment, with the source and text each event of events has.
+func badged(events ...timeline.Event) viewer.Snapshot {
+	s := viewer.Snapshot{Timelines: []timeline.Timeline{{ID: "0199a1b2-0000-7000-8000-0000000000c0", Name: "badged", Title: "Badged"}}}
+	for i, e := range events {
+		id := fmt.Sprintf("0199a1b2-0000-7000-8000-0000000001%02d", i)
+		e.ID, e.TimelineID, e.Precision = id, s.Timelines[0].ID, timeline.PrecisionSecond
+		s.Events = append(s.Events, e)
+		s.Annotations = append(s.Annotations,
+			timeline.Annotation{ID: id + "e", EventID: &id, Kind: timeline.AnnotationEvidence, Body: "seen"},
+			timeline.Annotation{ID: id + "c", EventID: &id, Kind: timeline.AnnotationComment, Body: "noted"},
+		)
+		s.Attachments = append(s.Attachments, timeline.Attachment{
+			ID: id + "a", Owner: timeline.AttachmentOwner{EventID: &id}, Filename: "log.txt", MIME: "text/plain", Size: 1,
+		})
+	}
+	return s
+}
+
+// wide is a timeline of #1 and #12 a minute apart, each with 300 cells of text, a source wider than
+// any cap, and one of each badge, so the badges take 8 cells and the seq 3.
+func wide() viewer.Snapshot {
+	text, source := strings.Repeat("x", 300), "db-ledger-2/postgres-primary"
+	return badged(
+		timeline.Event{Seq: 1, OccurredAt: utc(11, 3, 0, 0), Source: &source, Text: text},
+		timeline.Event{Seq: 12, OccurredAt: utc(11, 3, 1, 0), Source: &source, Text: text},
+	)
+}
+
+// resized is m in a window width columns wide.
+func resized(m tea.Model, width int) tea.Model {
+	m, _ = m.Update(tea.WindowSizeMsg{Width: width, Height: 20})
+	return m
+}
+
+// eventRows are the lines of m's screen holding want, right-trimmed. It fails the spec when none does.
+func eventRows(m tea.Model, want string) []string {
+	GinkgoHelper()
+	var rows []string
+	for line := range strings.SplitSeq(screen(m), "\n") {
+		if strings.Contains(line, want) {
+			rows = append(rows, strings.TrimRight(line, " "))
+		}
+	}
+	Expect(rows).NotTo(BeEmpty())
+	return rows
+}
+
 // sgrBefore returns the parameters of the SGR sequence that styles the last occurrence of text in
 // shown, or "" when none does. It fails the spec when shown lacks text.
 func sgrBefore(shown, text string) string {
@@ -311,10 +359,81 @@ var _ = Describe("the viewer", func() {
 		})
 
 		It("draws a row's source and tags in the default foreground", func() {
-			shown := profiled(open(fixture(), viewer.Match{}, l), colorprofile.ANSI)
+			caused := fixture()
+			caused.Events[2].Tags = []string{"cause:replication"}
+			shown := profiled(open(caused, viewer.Match{}, l), colorprofile.ANSI)
 
-			Expect(sgrBefore(regexp.MustCompile(".*#4 .*").FindString(shown), "mongod")).NotTo(MatchRegexp(foreground), shown)
-			Expect(sgrBefore(shown, "phase:review")).NotTo(MatchRegexp(foreground), shown)
+			row := regexp.MustCompile(".*Replica lag.*").FindString(shown)
+			Expect(sgrBefore(row, "mongod")).NotTo(MatchRegexp(foreground), shown)
+			Expect(sgrBefore(row, "cause:replication")).NotTo(MatchRegexp(foreground), shown)
+		})
+
+		It("gives the text at least 25, 40 and 60 cells at 60, 80 and 120 columns", func() {
+			for width, least := range map[int]int{60: 25, 80: 40, 120: 60} {
+				m := resized(open(wide(), viewer.Match{}, l), width)
+				for _, row := range eventRows(m, "xxx") {
+					Expect(lipgloss.Width(regexp.MustCompile(`x+…`).FindString(row))).To(BeNumerically(">=", least), "at %d: %q", width, row)
+				}
+			}
+		})
+
+		It("shows the badges and #seq in full whatever the text's length", func() {
+			for _, width := range []int{60, 80, 120} {
+				rows := eventRows(resized(open(wide(), viewer.Match{}, l), width), "xxx")
+				Expect(rows).To(HaveExactElements(MatchRegexp(`▌1 │1 ▣1 +#1$`), MatchRegexp(`▌1 │1 ▣1 +#12$`)), "at %d", width)
+			}
+		})
+
+		It("keeps the badges aligned under wide characters and emoji", func() {
+			source := "データベース/postgres"
+			s := badged(
+				timeline.Event{Seq: 1, OccurredAt: utc(11, 3, 0, 0), Source: &source, Text: "⚠️ Stripe webhooks backing up"},
+				timeline.Event{Seq: 2, OccurredAt: utc(11, 3, 1, 0), Source: &source, Text: "決済サービスの応答が遅延しています。原因を調査中です。"},
+				timeline.Event{Seq: 3, OccurredAt: utc(11, 3, 2, 0), Source: new("api"), Text: "Plain ASCII row"},
+			)
+			for _, width := range []int{80, 120} {
+				m := resized(open(s, viewer.Match{}, l), width)
+				var starts []int
+				for line := range strings.SplitSeq(screen(m), "\n") {
+					before, _, ok := strings.Cut(line, "▌1")
+					if !ok {
+						continue
+					}
+					Expect(lipgloss.Width(line)).To(Equal(width), "%q", line)
+					starts = append(starts, lipgloss.Width(before))
+				}
+				Expect(starts).To(HaveLen(3))
+				Expect(starts).To(HaveEach(starts[0]), "at %d", width)
+			}
+		})
+
+		It("shows an interval's start in the time column and its length before its text", func() {
+			row := eventRows(open(fixture(), viewer.Match{}, l), "Replica lag")[0]
+			Expect(row).To(MatchRegexp(`00:10 +↦30m Replica lag above 30s`))
+			Expect(row).NotTo(ContainSubstring("00:40"))
+
+			brief := fixture()
+			ended := brief.Events[2].OccurredAt.Add(45 * time.Second)
+			brief.Events[2].EndedAt = &ended
+			Expect(eventRows(open(brief, viewer.Match{}, l), "Replica lag")[0]).To(ContainSubstring("↦45s Replica lag"))
+		})
+
+		It("shows an event's cause: tag on its row and leaves its other tags off", func() {
+			caused := fixture()
+			caused.Events[0].Tags = []string{"cause:root", "phase:detect"}
+			row := eventRows(open(caused, viewer.Match{}, l), "Primary stepped down")[0]
+
+			Expect(row).To(ContainSubstring("cause:root Primary stepped down"))
+			Expect(row).NotTo(ContainSubstring("phase:detect"))
+		})
+
+		It("drops the source below 60 columns, then the badges before the text gets fewer than 25 cells", func() {
+			Expect(eventRows(resized(open(wide(), viewer.Match{}, l), 59), "xxx")).NotTo(ContainElement(ContainSubstring("db-ledger")))
+
+			rows := eventRows(resized(open(wide(), viewer.Match{}, l), 45), "xxx")
+			Expect(rows).NotTo(ContainElement(ContainSubstring("db-ledger")))
+			Expect(rows).NotTo(ContainElement(MatchRegexp(`[▌│▣]`)))
+			Expect(rows).To(HaveExactElements(HaveSuffix(" #1"), HaveSuffix(" #12")))
 		})
 
 		It("draws a prompt's cursor in reverse video of the default colours", func() {
@@ -394,7 +513,7 @@ var _ = Describe("the viewer", func() {
 
 			Expect(m.View().Content).NotTo(ContainSubstring("\x1b]52"))
 			Expect(m.View().Content).NotTo(ContainSubstring("\x1b[2J"))
-			Expect(cursorLine(m)).To(ContainSubstring("Primary stepped down  ("))
+			Expect(cursorLine(m)).To(ContainSubstring("Primary stepped down "))
 		})
 
 		It("draws its key help in the 16 ANSI colors, which the terminal's theme picks shades for", func() {
@@ -423,8 +542,9 @@ var _ = Describe("the viewer", func() {
 			}
 			got := screen(open(coarse, viewer.Match{}, l))
 
-			Expect(got).To(MatchRegexp(`#1\s+Sep 12 --:-- \+09:00\s.*Recorded in Tokyo`))
-			Expect(got).To(MatchRegexp(`#2\s+10:-- \+05:30\s.*Recorded in India`))
+			Expect(got).To(MatchRegexp(`all day +Recorded in Tokyo.*#1`))
+			Expect(got).To(MatchRegexp(`10:-- +Recorded in India.*#2`))
+			Expect(got).NotTo(ContainSubstring("00:30"))
 		})
 
 		It("never repeats a day heading, even for coarse times recorded in another offset", func() {
@@ -436,11 +556,11 @@ var _ = Describe("the viewer", func() {
 				HaveExactElements(ContainSubstring("Thu 2026-09-10"), "Thu 2026-09-10"),
 				HaveExactElements(ContainSubstring("Fri 2026-09-11"), "Fri 2026-09-11"),
 			))
-			Expect(got).To(MatchRegexp(`#13\s+Sep 12 02:-- \+05:30\s.*E13`))
+			Expect(got).To(MatchRegexp(`02:-- +E13 .*#13`))
 			matchGolden("own-offset", got)
 		})
 
-		It("shows the day, clock, offset and end date timetext reads, as the picker does", func() {
+		It("files an event under timetext's day and shows its clock alone, where the picker adds the offset and the end's date", func() {
 			for _, e := range ownOffsetEvents()[:3] {
 				r := timetext.Read(e, newYork())
 				one := fixture()
@@ -451,14 +571,13 @@ var _ = Describe("the viewer", func() {
 				day, err := time.Parse(time.DateOnly, r.Day)
 				Expect(err).NotTo(HaveOccurred())
 				Expect(got).To(ContainSubstring("── " + day.Format("Mon 2006-01-02")))
+				Expect(got).To(MatchRegexp(regexp.QuoteMeta(cmp.Or(r.Start.Clock, "all day")) + ` +(↦\S+ )?` + e.Text + ` `))
 				Expect(last).To(HavePrefix("last " + r.Day + " "))
-				for _, text := range []string{got, last} {
-					Expect(text).To(ContainSubstring(cmp.Or(r.Start.Clock, "--:--") + " " + r.Start.Offset))
-					if r.End != nil {
-						end, err := time.Parse(time.DateOnly, r.End.Date)
-						Expect(err).NotTo(HaveOccurred())
-						Expect(text).To(ContainSubstring("–" + end.Format("Jan 02 ")))
-					}
+				Expect(last).To(ContainSubstring(cmp.Or(r.Start.Clock, "--:--") + " " + r.Start.Offset))
+				if r.End != nil {
+					end, err := time.Parse(time.DateOnly, r.End.Date)
+					Expect(err).NotTo(HaveOccurred())
+					Expect(last).To(ContainSubstring("–" + end.Format("Jan 02 ")))
 				}
 			}
 		})
@@ -497,8 +616,8 @@ var _ = Describe("the viewer", func() {
 			days.Timelines[0].Name, days.Timelines[1].Name = "mongo-outage-2026-09-11", "mongo-outage-2026-09-12"
 			shown := screen(open(days, viewer.Match{}, l))
 
-			Expect(shown).To(MatchRegexp(`mongo-outage-2026-09-11 +#1 .*Primary stepped down`))
-			Expect(shown).To(MatchRegexp(`mongo-outage-2026-09-12 +#1 .*Checkout p99`))
+			Expect(shown).To(MatchRegexp(`mongo-outage-2026-09-11 +23:14:07 +Primary stepped down`))
+			Expect(shown).To(MatchRegexp(`mongo-outage-2026-09-12 +23:13:30 +Checkout p99`))
 		})
 
 		It("keeps the timeline column when a filter reloads the timelines", func() {
@@ -507,7 +626,7 @@ var _ = Describe("the viewer", func() {
 			m, _ := press(open(overlay(), viewer.Match{}, l), "s")
 			m, cmd := press(typeText(m, "mongod"), "enter")
 
-			Expect(screen(settle(m, cmd))).To(MatchRegexp(`mongo-failover\s+#1\s.*Primary stepped down`))
+			Expect(screen(settle(m, cmd))).To(MatchRegexp(`mongo-failover\s+23:14:07\s+Primary stepped down`))
 		})
 
 		It("jumps to the first event at or after a time, whichever timeline holds it", func() {
@@ -695,6 +814,60 @@ var _ = Describe("the viewer", func() {
 			settle(m, cmd)
 
 			Expect(l.matches).To(HaveExactElements(HaveField("Sources", BeEmpty())))
+		})
+
+		Describe("keeps its columns when a filter is applied and cleared", func() {
+			// columns are the display columns where #1's seq, text and source start.
+			columns := func(m tea.Model) [3]int {
+				GinkgoHelper()
+				for line := range strings.SplitSeq(screen(m), "\n") {
+					beforeText, _, ok := strings.Cut(line, "Pager fires for db-2")
+					if !ok {
+						continue
+					}
+					beforeSeq, _, _ := strings.Cut(line, "#1")
+					beforeSource, _, _ := strings.Cut(line, "slack")
+					return [3]int{lipgloss.Width(beforeSeq), lipgloss.Width(beforeText), lipgloss.Width(beforeSource)}
+				}
+				Fail("no row for #1")
+				return [3]int{}
+			}
+			slackOnly := func() viewer.Snapshot {
+				s := fixture()
+				s.Unfiltered, s.Events = s.Events, s.Events[1:2]
+				return s
+			}
+			unfilter := func(m tea.Model) tea.Model {
+				GinkgoHelper()
+				m, _ = press(m, "s")
+				for range len("slack") {
+					m, _ = m.Update(tea.KeyPressMsg{Code: tea.KeyBackspace})
+				}
+				l.next = fixture()
+				_, cmd := press(m, "enter")
+				return settle(m, cmd)
+			}
+
+			It("opened unfiltered", func() {
+				m := open(fixture(), viewer.Match{}, l)
+				want := columns(m)
+
+				m, _ = press(m, "s")
+				l.next = slackOnly()
+				m, cmd := press(typeText(m, "slack"), "enter")
+				m = settle(m, cmd)
+				Expect(columns(m)).To(Equal(want))
+
+				Expect(columns(unfilter(m))).To(Equal(want))
+			})
+
+			It("opened under a match", func() {
+				want := columns(open(fixture(), viewer.Match{}, l))
+				m := open(slackOnly(), viewer.Match{Sources: []string{"slack"}}, l)
+				Expect(columns(m)).To(Equal(want))
+
+				Expect(columns(unfilter(m))).To(Equal(want))
+			})
 		})
 	})
 

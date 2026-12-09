@@ -11,7 +11,10 @@
    approximate, the zone label of a set of times (`DayZone`, `WallZone`) and the export
    stamp. Surfaces keep only layout: bold, code spans, `–` or `to`, `~` or
    `approximately`, `Jan 02` or `2006-01-02`, padding and widths. Never add a time rule to
-   a surface.
+   a surface. The one exception is the viewer's row, which fits a time into 9 cells: it
+   cuts the clock to the second, reads a day as `all day` and shows an interval's length
+   as `↦1h36m`, as its gap rows show a silence's. The rest waits for the event's detail
+   ([EXC-2548](https://linear.app/macintacos/issue/EXC-2548)).
 3. **Its table spec is the behaviour contract for people-facing time text:** a row in
    [`timetext_test.go`](../../internal/timetext/timetext_test.go) that changes is a change
    in what people read on every surface. Decide on it; never edit the row just to make the
@@ -19,7 +22,9 @@
 4. **A coarse window that does not line up in the zone reads in its own offset:** an hour
    at +05:30 shown in UTC is `10:-- +05:30`, never `04:30`, and an interval's end is read
    where its start is. Every event is still filed under the day its instant falls on in
-   the zone, so a part on another day shows its date.
+   the zone, so a part on another day shows its date. The viewer's row is the exception:
+   it shows the clock alone, in at most 9 cells, and the offset and a part's date wait for
+   the event's detail.
 5. **Two surfaces keep their own rules:** plain-text output's RFC 3339 times
    (`DisplayTime` in `internal/cli/clikit/timeinput.go`), which scripts read and which
    take only `Location` from here, and the HTML page's `internal/export/html/viewer.js`,

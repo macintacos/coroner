@@ -128,6 +128,19 @@ var _ = Describe("timelineLoader", func() {
 		ids = seededIDs
 	})
 
+	It("reads every event of the timelines beside the ones a match keeps, so the viewer's columns hold still", func(ctx SpecContext) {
+		load := timelinecmd.Loader(ctx, app.OpenStoreReadOnly, db, []string{timelineID})
+
+		filtered, err := load(viewer.Match{Sources: []string{"slack"}})
+		Expect(err).NotTo(HaveOccurred())
+		Expect(filtered.Events).To(HaveExactElements(HaveField("Text", "Deploy rolled back")))
+		Expect(filtered.Unfiltered).To(HaveLen(4))
+
+		all, err := load(viewer.Match{})
+		Expect(err).NotTo(HaveOccurred())
+		Expect(all.Unfiltered).To(BeEmpty())
+	})
+
 	DescribeTable("keeps the events event list keeps with the equivalent flags",
 		func(ctx SpecContext, flags []string, prompts [][2]string) {
 			m := open(ctx)
