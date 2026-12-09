@@ -162,17 +162,24 @@ annotations on the timeline itself, and not links.
 Each prompt opens holding the current value. `enter` applies it and `esc` closes it
 unchanged; an empty value clears that filter. Filters combine, so each prompt builds on
 the others. The viewer rereads the database, and the cursor stays on its event when the
-event still matches. A value coroner rejects shows an error under the events and keeps the
-filter before it. With no event left, the viewer says
+event still matches. A value coroner rejects shows an error under the events until the
+next key, and keeps the filter before it. With no event left, the viewer says
 `No events match. Press s, t or / to change the filter.`
 
 ## Jump to a time
 
-`@` opens `Jump to time:`. Type any time
-[`coroner help time`](../reference/cli/coroner_help_time.md) describes, absolute or
-relative, read in the viewer's zone. `enter` moves the cursor to the first event at or
-after it, or to the last event when every event is earlier. It moves only the cursor and
-filters nothing. A time coroner cannot read shows its error and hint under the events.
+`@` opens `Jump to time:`, which shows `such as 20:18, -2h or Nov 19 14:05` until you
+type. Type any time [`coroner help time`](../reference/cli/coroner_help_time.md)
+describes, read in the viewer's zone and against the event under the cursor: a time of day
+falls on the cursor's day, a date with no year in the cursor's year, and a relative time
+such as `-2h` or `+2h` counts from the cursor's time, so, unlike a command's time, it may
+name a later time. `enter` moves the cursor to the first event at or after it, or to the
+last event when every event is earlier. It moves only the cursor and filters nothing.
+
+When the time falls before the first event, or past the latest time the events cover, the
+status line also says how far outside it falls, as `Sep 20 is 8d00h past the end`,
+measured as a gap row is. A time coroner cannot read shows its error and hint under the
+events. Either message clears at the next key.
 
 ## Refresh
 

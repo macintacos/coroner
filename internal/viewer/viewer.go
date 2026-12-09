@@ -79,7 +79,7 @@ type Options struct {
 	// Location is the zone times show in, and typed times are read in.
 	Location  *time.Location
 	ZoneLabel string // shown verbatim in the header, e.g. "America/New_York" or "local"
-	// Now is the clock relative times typed at @ are read against, and loads are timed by.
+	// Now is the clock loads are timed by.
 	Now func() time.Time
 }
 
