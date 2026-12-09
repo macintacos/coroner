@@ -1,20 +1,20 @@
 inc-7314-checkout + inc-7314-ledger-db + ledger-v4.12-rollout + inc-7314-edge-t…
 110 events
-  ledger-db              19:12:15 autovacuum on tax_adjustments canc…         #7
-  checkout               19:14:40 Status page: Investigating, elevat…         #7
-  customer-impact        19:14:40 Status page: Investigating                  #4
-  checkout               19:16    Marcus suspects edge TLS: Cloudfla…  ▌1 │1  #8
-  edge-tls               19:16    Suspect the rotation: TLS handshak…         #3
-  checkout               19:18:20 Cloudflare: edge 5xx on checkout.e…  │1 ▣1  #9
-  edge-tls               19:18:20 Edge 5xx up 14x: 520 and 502, no 5…  ▌1 ▣1  #4
-  edge-tls               19:19    No handshake errors in the origin …         #5
-  ledger-db              19:19:42 Checkpoint took 48 s (wrote 1.9 GB)  ▌1 │1  #8
-  customer-impact        19:20    ↦30m 140 tickets tagged checkout-f…  │1 ▣1  #5
-  checkout               19:22    Decision: roll the edge cert back …        #10
-  edge-tls               19:24:50 ↦6m Cert rollback propagating to a…         #6
-  checkout              ~19:25    Someone on the bridge mentions the…  │1    #11
-  ledger-db             ~19:26:00 Replication lag on db-ledger-2 cli…  ▣1     #9
-  checkout               19:31:05 Edge cert rollback complete; edge …        #12
-› checkout               19:33    checkout-api pods healthy, but led…        #13
+  ledger-db              19:12:15 autovacuum on tax_adjustments c…            #7
+  checkout               19:14:40 Status page: Investigating, ele…  ⇄1        #7
+  customer-impact        19:14:40 Status page: Investigating        ⇄1        #4
+  checkout               19:16    Marcus suspects edge TLS: Cloud…  ▌1 │1 ⇄1  #8
+  edge-tls               19:16    Suspect the rotation: TLS hands…  ⇄1        #3
+  checkout               19:18:20 Cloudflare: edge 5xx on checkou…  │1 ▣1 ⇄1  #9
+  edge-tls               19:18:20 Edge 5xx up 14x: 520 and 502, n…  ▌1 ▣1 ⇄1  #4
+  edge-tls               19:19    No handshake errors in the orig…            #5
+  ledger-db              19:19:42 Checkpoint took 48 s (wrote 1.9…  ▌1 │1     #8
+  customer-impact        19:20    ↦30m 140 tickets tagged checkou…  │1 ▣1     #5
+  checkout               19:22    Decision: roll the edge cert ba…           #10
+  edge-tls               19:24:50 ↦6m Cert rollback propagating t…  ⇄1        #6
+  checkout              ~19:25    Someone on the bridge mentions …  │1       #11
+  ledger-db             ~19:26:00 Replication lag on db-ledger-2 …  ▣1        #9
+  checkout               19:31:05 Edge cert rollback complete; ed…  ⇄1       #12
+› checkout               19:33    checkout-api pods healthy, but …           #13
 
-enter expand • s source • t tag • / text • @ jump • ? keys • q quit
+enter expand • s source • t tag • / text • @ jump • l link • ? keys • q quit

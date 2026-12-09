@@ -58,9 +58,14 @@ func (m Model) footer() string {
 		line = lipgloss.NewStyle().Width(m.width).Render(m.status.text)
 	}
 
+	// The bar has room at 80 columns for only one of l and backspace.
+	keys := m.keys
+	keys.link.SetEnabled(len(m.back) == 0)
+	keys.back.SetEnabled(len(m.back) > 0)
+
 	h := m.help
 	h.SetWidth(m.width)
-	return line + "\n" + h.ShortHelpView(m.keys.ShortHelp())
+	return line + "\n" + h.ShortHelpView(keys.ShortHelp())
 }
 
 // keyHelp lists every key, filling the space the event list takes.

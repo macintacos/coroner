@@ -22,6 +22,7 @@ import (
 	"github.com/macintacos/coroner/internal/cli/clitest"
 	timelinecmd "github.com/macintacos/coroner/internal/cli/timeline"
 	"github.com/macintacos/coroner/internal/store"
+	"github.com/macintacos/coroner/internal/timeline"
 	"github.com/macintacos/coroner/internal/viewer"
 )
 
@@ -285,6 +286,49 @@ var _ = Describe("timelineLoader", func() {
 				func(string) ([]byte, error) { return nil, fs.ErrNotExist }, false,
 				func(string) types.GomegaMatcher { return BeEmpty() }),
 		)
+	})
+
+	Describe("links", func() {
+		var timelineIDs map[string]string
+
+		BeforeEach(func(ctx SpecContext) {
+			timelineIDs = map[string]string{}
+			for _, name := range []string{"a", "b", "c"} {
+				Expect(run(ctx, "timeline", "create", name, "--json")).To(Equal(0), errOut.String())
+				var created struct {
+					ID string `json:"id"`
+				}
+				Expect(json.Unmarshal(out.Bytes(), &created)).To(Succeed())
+				timelineIDs[name] = created.ID
+				Expect(run(ctx, "event", "add", "event in "+name, "--at", "2026-09-11T03:14:07Z", "-t", name)).To(Equal(0), errOut.String())
+			}
+			Expect(run(ctx, "event", "link", "a#1", "b#1", "--kind", "same_as")).To(Equal(0), errOut.String())
+			Expect(run(ctx, "event", "link", "c#1", "a#1", "--kind", "led_to")).To(Equal(0), errOut.String())
+		})
+
+		end := func(name string) types.GomegaMatcher {
+			return SatisfyAll(HaveField("TimelineName", name), HaveField("Seq", int64(1)), HaveField("Text", "event in "+name))
+		}
+
+		It("reads each link between two open timelines once, with both its ends", func(ctx SpecContext) {
+			snapshot, err := timelinecmd.Loader(ctx, app.OpenStoreReadOnly, db, []string{timelineIDs["a"], timelineIDs["b"]})(viewer.Match{})
+
+			Expect(err).NotTo(HaveOccurred())
+			Expect(snapshot.Links).To(HaveExactElements(
+				HaveField("Link.Kind", timeline.LinkSameAs), HaveField("Link.Kind", timeline.LinkLedTo),
+			))
+			Expect(snapshot.Links).To(ContainElement(SatisfyAll(
+				HaveField("Link.Kind", timeline.LinkSameAs), HaveField("From", end("a")), HaveField("To", end("b")),
+			)))
+		})
+
+		It("reads the links into an open timeline from one that is not open", func(ctx SpecContext) {
+			snapshot, err := timelinecmd.Loader(ctx, app.OpenStoreReadOnly, db, []string{timelineIDs["a"]})(viewer.Match{})
+
+			Expect(err).NotTo(HaveOccurred())
+			Expect(snapshot.Links).To(HaveLen(2))
+			Expect(snapshot.Links).To(ContainElement(SatisfyAll(HaveField("Link.Kind", timeline.LinkLedTo), HaveField("From", end("c")))))
+		})
 	})
 
 	// Only the race detector catches a missing lock here; without -race this catches a deadlock.

@@ -138,6 +138,72 @@ func (q *Queries) ListEventLinks(ctx context.Context, eventID string) ([]EventLi
 	return items, nil
 }
 
+const listTimelineLinkEnds = `-- name: ListTimelineLinkEnds :many
+SELECT event_link.id, event_link.from_event_id, event_link.to_event_id, event_link.kind, event_link.created_at, event_link.author,
+  from_event.timeline_id AS from_timeline_id, from_timeline.name AS from_timeline_name,
+  from_event.seq AS from_seq, from_event.text AS from_text,
+  to_event.timeline_id AS to_timeline_id, to_timeline.name AS to_timeline_name,
+  to_event.seq AS to_seq, to_event.text AS to_text
+FROM event_link
+JOIN event AS from_event ON from_event.id = event_link.from_event_id
+JOIN timeline AS from_timeline ON from_timeline.id = from_event.timeline_id
+JOIN event AS to_event ON to_event.id = event_link.to_event_id
+JOIN timeline AS to_timeline ON to_timeline.id = to_event.timeline_id
+WHERE event_link.from_event_id IN (SELECT event.id FROM event WHERE event.timeline_id = ?1)
+  OR event_link.to_event_id IN (SELECT event.id FROM event WHERE event.timeline_id = ?1)
+ORDER BY event_link.created_at, event_link.id
+`
+
+type ListTimelineLinkEndsRow struct {
+	EventLink        EventLink
+	FromTimelineID   string
+	FromTimelineName string
+	FromSeq          int64
+	FromText         string
+	ToTimelineID     string
+	ToTimelineName   string
+	ToSeq            int64
+	ToText           string
+}
+
+func (q *Queries) ListTimelineLinkEnds(ctx context.Context, timelineID string) ([]ListTimelineLinkEndsRow, error) {
+	rows, err := q.db.QueryContext(ctx, listTimelineLinkEnds, timelineID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListTimelineLinkEndsRow{}
+	for rows.Next() {
+		var i ListTimelineLinkEndsRow
+		if err := rows.Scan(
+			&i.EventLink.ID,
+			&i.EventLink.FromEventID,
+			&i.EventLink.ToEventID,
+			&i.EventLink.Kind,
+			&i.EventLink.CreatedAt,
+			&i.EventLink.Author,
+			&i.FromTimelineID,
+			&i.FromTimelineName,
+			&i.FromSeq,
+			&i.FromText,
+			&i.ToTimelineID,
+			&i.ToTimelineName,
+			&i.ToSeq,
+			&i.ToText,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listTimelineLinks = `-- name: ListTimelineLinks :many
 SELECT id, from_event_id, to_event_id, kind, created_at, author FROM event_link
 WHERE from_event_id IN (SELECT event.id FROM event WHERE event.timeline_id = ?)

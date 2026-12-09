@@ -37,9 +37,6 @@ Open items first, then the log, newest first.
   control's key on the control, hides the hints behind a setting and on touch screens.
 - **Strip under a filter.** The strip under a filter still labels the matches' silences,
   which the list no longer shows; whether it should follow the list is undecided.
-- **Links ([EXC-2549](https://linear.app/macintacos/issue/EXC-2549)).** The viewer loads
-  links, lists them in the detail and counts them in the `⇄n` badge; `l` follows one and
-  backspace comes back.
 - **Search ([EXC-2551](https://linear.app/macintacos/issue/EXC-2551)).** `/` searches
   events and annotations, `n` and `N` step through the matches, and the text filter moves
   to `f`.
@@ -87,6 +84,34 @@ Open items first, then the log, newest first.
   through [the command checklist](../docs/contributing/command-checklist.md), and docs
   pages that show this output under a `console` prompt change with it.
 - **Docs site.** `zensical.toml` takes its palette from the export's tokens.
+
+## 2026-12-08: links
+
+Picked while building and reviewing the viewer's links between events as layout A
+([EXC-2549](https://linear.app/macintacos/issue/EXC-2549/show-and-follow-links-between-events)).
+The conventions are in [`patterns.md`](patterns.md#detail).
+
+- **Relations:** an event reads each link from its own end, so the original of a copy
+  reads `⇢ copied to`, mirroring `⇢ led to` and `⇠ led from`. Chosen over showing a link
+  only from the end it leaves, which hid half of each link.
+- **Target colour:** the target takes the default foreground. Chosen over the mock's
+  source tint, which the contrast floors forbid for words.
+- **Target name:** the detail names the far timeline by its short name among the open
+  timelines, as `ledger-db#16`. The status line and the command name it in full, because
+  `-t` takes the full name.
+- **Several links:** the detail numbers them, and `l` opens a `Follow link:` prompt that
+  takes a number. Chosen over cycling with repeated `l`, which must follow the first link
+  to reach the second, and over a list overlay, a new widget for a rare case.
+- **Key bar:** one slot, `l link`, or `bksp back` while there is a step to go back to, so
+  the bar fits 80 columns. Chosen over showing both hints at once, which takes 88 cells
+  and cuts `q quit`.
+- **Backspace hint:** `bksp`. Chosen over `⌫`, which the glyph rule leaves out.
+- **A target the viewer can't land on:** when the filter hides the target, or its timeline
+  is not open, the status line names it. The viewer never loads it, and the cursor stays
+  where it was.
+- **Command:** the status line's `coroner timeline view` command single-quotes every
+  timeline name, escaping any `'` in one. Chosen over quoting only names that need it, so
+  a pasted line stays safe whatever a name holds.
 
 ## 2026-12-08: gap tiers
 

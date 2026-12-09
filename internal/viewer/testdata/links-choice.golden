@@ -1,0 +1,20 @@
+inc-7314-checkout + inc-7314-ledger-db                 times in America/New_York
+68 events
+  ── Mon 2026-11-16 ────────────────────────────────────────────────────────────
+  ledger-db   10:02:11 cause:contributing pgbouncer-…  pgbouncer-l… ▣1 ⇄2     #1
+  ── Tue 2026-11-17 ────────────────────────────────────────────────────────────
+  checkout    all day  cause:contributing Marketing …  slack        │1       #43
+  ── Thu 2026-11-19 · 3d00h · nothing recorded ─────────────────────────────────
+  checkout    10:05:12 cause:root ledger-service v4.…  argocd       ⇄1       #44
+  ledger-db  ~10:06:00 ↦8h54m tax_adjustments grows …  db-ledger-1…           #2
+  checkout    19:00:04 cause:contributing Braze: Ear…  braze        ▌1 ⇄1    #39
+› checkout    19:03    Checkout traffic ramps to 3.1…  grafana      ▣1 ⇄2    #40
+    Checkout traffic ramps to 3.1x baseline (1,840 req/s)                       
+    grafana · added by lena · #40 · 2026-11-19 19:03 EST                        
+    phase:precursor  symptom  traffic                                           
+    1 ⇠ led from    customer-impact#2  Email blast sent: 2.4M recipients        
+    2 ⇢ led to      ledger-db#4  db-ledger-1 CPU crosses 90%                    
+    ▣ traffic-rps.png · 41 KB                                                   
+  checkout    19:04:30 Monitor warning: checkout-api…  datadog      │1       #42
+Follow link: its number in the detail                                           
+enter expand • s source • t tag • / text • @ jump • l link • ? keys • q quit

@@ -239,7 +239,7 @@ func hinted(err error) error {
 
 // readSnapshot reads the events of timelines that filter keeps, merged in one order; when filter
 // narrows them, every event of the timelines too, which the viewer sizes its columns by; and every
-// annotation and attachment in them.
+// annotation, attachment and link in them, a link to another timeline included.
 func readSnapshot(ctx context.Context, s *store.Store, timelines []timeline.Timeline, filter store.EventFilter) (viewer.Snapshot, error) {
 	filter.TimelineIDs = clikit.TimelineIDs(timelines)
 	snapshot := viewer.Snapshot{Timelines: timelines}
@@ -263,10 +263,26 @@ func readSnapshot(ctx context.Context, s *store.Store, timelines []timeline.Time
 			return err
 		}
 		snapshot.Attachments, err = clikit.ReadEach(timelines, func(id string) ([]timeline.Attachment, error) { return tx.TimelineAttachments(ctx, id) })
+		if err != nil {
+			return err
+		}
+
+		links, err := clikit.ReadEach(timelines, func(id string) ([]timeline.LinkEnds, error) { return tx.TimelineLinkEnds(ctx, id) })
+		snapshot.Links = distinctLinks(links)
 		return err
 	})
 
 	return snapshot, err
+}
+
+// distinctLinks is links each once, oldest first: reading several timelines lists a link
+// between two of them under each.
+func distinctLinks(links []timeline.LinkEnds) []timeline.LinkEnds {
+	slices.SortFunc(links, func(a, b timeline.LinkEnds) int {
+		return cmp.Or(a.Link.CreatedAt.Compare(b.Link.CreatedAt), strings.Compare(a.Link.ID, b.Link.ID))
+	})
+
+	return slices.CompactFunc(links, func(a, b timeline.LinkEnds) bool { return a.Link.ID == b.Link.ID })
 }
 
 // keptAnnotations counts snapshot's annotations on its events or on the timeline itself.

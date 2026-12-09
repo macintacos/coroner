@@ -9,6 +9,7 @@ import (
 	"log/slog"
 	"reflect"
 	"slices"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
@@ -175,6 +176,24 @@ var _ = Describe("the viewer's attachments", func() {
 		m, cmd := press(openWith(withAttachments(), b, graphics.None), "enter")
 		m, _ = drainMsgs(m, cmd)
 		m, cmd = press(m, "enter", "enter")
+		drainMsgs(m, cmd)
+
+		Expect(b.reads()).To(ConsistOf(pngSHA, grafanaSHA))
+	})
+
+	It("reads the images of an event l expands to ask which of its links to follow", func() {
+		s := withAttachments()
+		from := s.Events[0]
+		for i, to := range s.Events[1:3] {
+			s.Links = append(s.Links, timeline.LinkEnds{
+				Link: timeline.Link{ID: "l" + strconv.Itoa(i), FromEventID: from.ID, ToEventID: to.ID, Kind: timeline.LinkLedTo},
+				From: timeline.LinkEnd{EventID: from.ID, TimelineID: from.TimelineID, TimelineName: s.Timelines[0].Name, Seq: from.Seq},
+				To:   timeline.LinkEnd{EventID: to.ID, TimelineID: to.TimelineID, TimelineName: s.Timelines[0].Name, Seq: to.Seq},
+			})
+		}
+		m, cmd := press(openWith(s, b, graphics.None), "l")
+		m, _ = drainMsgs(m, cmd)
+		m, cmd = press(m, "esc")
 		drainMsgs(m, cmd)
 
 		Expect(b.reads()).To(ConsistOf(pngSHA, grafanaSHA))

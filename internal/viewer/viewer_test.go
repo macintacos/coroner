@@ -289,6 +289,8 @@ func keyPress(name string) tea.KeyPressMsg {
 	switch name {
 	case "enter":
 		return tea.KeyPressMsg{Code: tea.KeyEnter}
+	case "backspace":
+		return tea.KeyPressMsg{Code: tea.KeyBackspace}
 	case "esc":
 		return tea.KeyPressMsg{Code: tea.KeyEscape}
 	case "down":
@@ -391,6 +393,17 @@ var _ = Describe("the viewer", func() {
 		}),
 		Entry("the whole event expanded", func(l *loader) tea.Model {
 			m, _ := press(open(detailed(), viewer.Match{}, l), "enter")
+			return m
+		}),
+		Entry("an expanded event's links", func(l *loader) tea.Model {
+			return expand22(open(demoOverlay("inc-7314-checkout", "inc-7314-ledger-db"), viewer.Match{}, l))
+		}, "checkout", "ledger-db"),
+		Entry("a followed link", func(l *loader) tea.Model {
+			m, _ := press(expand22(open(demoOverlay("inc-7314-checkout", "inc-7314-ledger-db"), viewer.Match{}, l)), "l")
+			return m
+		}, "checkout", "ledger-db"),
+		Entry("a link into a timeline not open", func(l *loader) tea.Model {
+			m, _ := press(expand22(open(demoOverlay("inc-7314-checkout"), viewer.Match{}, l)), "l")
 			return m
 		}),
 		Entry("the @ prompt", func(l *loader) tea.Model {

@@ -32,6 +32,9 @@ type Snapshot struct {
 	Annotations []timeline.Annotation
 	// Attachments are every attachment on the timelines' events and annotations.
 	Attachments []timeline.Attachment
+	// Links are every link from or to the timelines' events, each once, oldest first, with the
+	// events at both its ends, in these timelines or others.
+	Links []timeline.LinkEnds
 }
 
 // measured are the events the event list sizes its columns by.
@@ -47,7 +50,7 @@ func (s Snapshot) measured() []timeline.Event {
 func (s Snapshot) Counts() slog.Value {
 	return slog.GroupValue(
 		slog.Int("timelines", len(s.Timelines)), slog.Int("events", len(s.Events)),
-		slog.Int("annotations", len(s.Annotations)), slog.Int("attachments", len(s.Attachments)),
+		slog.Int("annotations", len(s.Annotations)), slog.Int("attachments", len(s.Attachments)), slog.Int("links", len(s.Links)),
 	)
 }
 

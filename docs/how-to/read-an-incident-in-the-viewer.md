@@ -45,24 +45,24 @@ this overlay has no room for its source column:
 ```text
 inc-7314-checkout + inc-7314-ledger-db + ledger-v4.12-rollout + inc-7314-edge-t…
 110 events
-  ledger-db              19:12:15 autovacuum on tax_adjustments canc…         #7
-  checkout               19:14:40 Status page: Investigating, elevat…         #7
-  customer-impact        19:14:40 Status page: Investigating                  #4
-  checkout               19:16    Marcus suspects edge TLS: Cloudfla…  ▌1 │1  #8
-  edge-tls               19:16    Suspect the rotation: TLS handshak…         #3
-  checkout               19:18:20 Cloudflare: edge 5xx on checkout.e…  │1 ▣1  #9
-  edge-tls               19:18:20 Edge 5xx up 14x: 520 and 502, no 5…  ▌1 ▣1  #4
-  edge-tls               19:19    No handshake errors in the origin …         #5
-  ledger-db              19:19:42 Checkpoint took 48 s (wrote 1.9 GB)  ▌1 │1  #8
-  customer-impact        19:20    ↦30m 140 tickets tagged checkout-f…  │1 ▣1  #5
-  checkout               19:22    Decision: roll the edge cert back …        #10
-  edge-tls               19:24:50 ↦6m Cert rollback propagating to a…         #6
-  checkout              ~19:25    Someone on the bridge mentions the…  │1    #11
-  ledger-db             ~19:26:00 Replication lag on db-ledger-2 cli…  ▣1     #9
-  checkout               19:31:05 Edge cert rollback complete; edge …        #12
-› checkout               19:33    checkout-api pods healthy, but led…        #13
+  ledger-db              19:12:15 autovacuum on tax_adjustments c…            #7
+  checkout               19:14:40 Status page: Investigating, ele…  ⇄1        #7
+  customer-impact        19:14:40 Status page: Investigating        ⇄1        #4
+  checkout               19:16    Marcus suspects edge TLS: Cloud…  ▌1 │1 ⇄1  #8
+  edge-tls               19:16    Suspect the rotation: TLS hands…  ⇄1        #3
+  checkout               19:18:20 Cloudflare: edge 5xx on checkou…  │1 ▣1 ⇄1  #9
+  edge-tls               19:18:20 Edge 5xx up 14x: 520 and 502, n…  ▌1 ▣1 ⇄1  #4
+  edge-tls               19:19    No handshake errors in the orig…            #5
+  ledger-db              19:19:42 Checkpoint took 48 s (wrote 1.9…  ▌1 │1     #8
+  customer-impact        19:20    ↦30m 140 tickets tagged checkou…  │1 ▣1     #5
+  checkout               19:22    Decision: roll the edge cert ba…           #10
+  edge-tls               19:24:50 ↦6m Cert rollback propagating t…  ⇄1        #6
+  checkout              ~19:25    Someone on the bridge mentions …  │1       #11
+  ledger-db             ~19:26:00 Replication lag on db-ledger-2 …  ▣1        #9
+  checkout               19:31:05 Edge cert rollback complete; ed…  ⇄1       #12
+› checkout               19:33    checkout-api pods healthy, but …           #13
 
-enter expand • s source • t tag • / text • @ jump • ? keys • q quit
+enter expand • s source • t tag • / text • @ jump • l link • ? keys • q quit
 ```
 
 ## Open it filtered
@@ -98,7 +98,7 @@ mongo-outage  Primary election storm                   times in America/New_York
   ── Sat 2026-09-12 ────────────────────────────────────────────────────────────
    all day  Postmortem drafted                                                #5
 
-enter expand • s source • t tag • / text • @ jump • ? keys • q quit
+enter expand • s source • t tag • / text • @ jump • l link • ? keys • q quit
 ```
 
 The header's first line holds the timeline's name, its title and `times in <zone>`; the
@@ -111,7 +111,8 @@ Each row reads, left to right:
 - the text on one line, led by an interval's length, as `↦30m`, and the event's `cause:`
   tag;
 - the source;
-- the badges: `▌n` evidence, `│n` comments and `▣n` attachments, where the event has any;
+- the badges: `▌n` evidence, `│n` comments, `▣n` attachments and `⇄n` links, where the
+  event has any;
 - `#seq`, the event's seq: a counter its timeline gives each event as it is added, so seqs
   can run out of order.
 
@@ -175,7 +176,7 @@ inc-7314-checkout  Checkout errors                     times in America/New_York
 ┆  16m
    00:15:00 Flag ramp to 100%                                                 #9
 
-enter expand • s source • t tag • / text • @ jump • ? keys • q quit
+enter expand • s source • t tag • / text • @ jump • l link • ? keys • q quit
 ```
 
 Under a filter the list shows no gaps: a silence between the events a filter keeps says
@@ -195,7 +196,7 @@ Sep 10                                     Sep 11
 ▄···················46m····················▄                      ▄            █
 ▲ Thu 23:14:07 mongo-outage#2──────────────────────────────────────────────────╯
 
-enter expand • s source • t tag • / text • @ jump • ? keys • q quit
+enter expand • s source • t tag • / text • @ jump • l link • ? keys • q quit
 ```
 
 - The first row labels each day where its first event with a time of day falls. A label
@@ -226,6 +227,8 @@ an expanded event shows, in order:
   length, its `#seq`, and its exact time with the date, milliseconds and the offset it was
   recorded in, where it has them;
 - its tags, `cause:` and `phase:` first;
+- its links, each with how it relates (`⇢ led to`, `⇠ led from`, `≡ same as`,
+  `⇠ copied from`, `⇢ copied to`), the other event's timeline and seq, and its text;
 - its annotations, oldest first, each under a `kind · source · author` head: a comment,
   marked `│`, wrapped and in italic, and evidence, marked `▌`, keeping its lines and
   indentation, a line too wide for the screen cut and ending in `…→`;
@@ -259,7 +262,76 @@ copies it out.
 
 When an expanded event is taller than the screen, `↑` and `↓` scroll it a line at a time
 before moving to the next event. The viewer shows only annotations on events, not
-annotations on the timeline itself, and not links.
+annotations on the timeline itself.
+
+## Follow a link
+
+`l` follows the cursor event's link: the cursor lands on the event at its other end and
+expands it. In the demo, checkout #22 is the same finding as ledger-db #16, so its row
+counts `⇄1` and its detail names the other event:
+
+```text
+inc-7314-checkout  Checkout 5xx storm during the Early Access email blast times…
+46 events
+  ── 28m · nothing recorded ────────────────────────────────────────────────────
+›  20:18:30 cause:root pg_stat_statements: the top q…  slack        ▌2 │3 ⇄1 #22
+    pg_stat_statements: the top query is the tax_adjustments lookup by order_id,
+    a seq scan over 11M rows
+    slack · added by deshawn · #22 · 2026-11-19 20:18:30 EST
+    cause:root  phase:triage  db  query
+    ≡ same as     ledger-db#16  pg_stat_statements on db-ledger-2: the tax_adju…
+    ▌ evidence · db-ledger-2/postgres · priya
+    ▌  calls  | total_exec_time | mean_exec_time | query
+    ▌ --------+-----------------+----------------+----------------------------…→
+    ▌  48211  | 171840331.2     | 3564.4         | SELECT id, line_item_id, am…→
+    ▌  51007  | 8120004.9       | 159.2          | INSERT INTO tax_adjustments…→
+    ▌  96002  | 2210440.1       | 23.0           | SELECT * FROM ledger_entrie…→
+    ▌ evidence · db-ledger-2/postgres · priya
+    ▌ ledger=> EXPLAIN (ANALYZE, BUFFERS) SELECT id, line_item_id, amount_mino…→
+    ▌ ledger->   FROM tax_adjustments WHERE order_id = 'ord_01JD4X9K2M7Q' ORDE…→
+
+enter expand • s source • t tag • / text • @ jump • l link • ? keys • q quit
+```
+
+With `inc-7314-ledger-db` open beside it, `l` lands on ledger-db #16, whose detail links
+back:
+
+```text
+inc-7314-checkout + inc-7314-ledger-db                 times in America/New_York
+68 events
+    │ 10:05 promotion, which matches the p99 slope in checkout-p99.png from
+    │ 19:03.
+    │ comment · priya
+    │ Confirmed on db-ledger-1 too (replica now): same plan.
+› ledger-db   20:18:30 cause:root pg_stat_statements…  db-ledger-2… ▌1 ⇄1    #16
+    pg_stat_statements on db-ledger-2: the tax_adjustments lookup is 71% of
+    total time
+    db-ledger-2/postgres · added by deshawn · #16 · 2026-11-19 20:18:30 EST
+    cause:root  query
+    ≡ same as     checkout#22  pg_stat_statements: the top query is the tax_adj…
+    ▌ evidence · db-ledger-2/postgres · priya
+    ▌  rank | pct_total | mean_ms | query
+    ▌ ------+-----------+---------+-------------------------------------------…→
+    ▌     1 |      71.3 |  3564.4 | SELECT ... FROM tax_adjustments WHERE orde…→
+    ▌     2 |       3.4 |   159.2 | INSERT INTO tax_adjustments ...
+    ▌     3 |       0.9 |    23.0 | SELECT * FROM ledger_entries WHERE account…→
+
+enter expand • s source • t tag • / text • @ jump • bksp back • ? keys • q quit
+```
+
+When the event has several links, the detail numbers them and `l` asks `Follow link:` for
+a number. Backspace goes back, as many steps as you followed, and the key bar shows
+`bksp back` in place of `l link` while it can.
+
+A link into a timeline that is not open moves nothing: the status line names the other
+event and the command that opens both timelines, such as:
+
+```sh
+coroner timeline view -t 'inc-7314-checkout' -t 'inc-7314-ledger-db'
+```
+
+A link to an event the filter hides says so on the status line, as
+`ledger-db#16 is hidden by the filter.`
 
 ## Filter the events
 
@@ -313,6 +385,8 @@ lists it.
 | `t`            | Filter by tag.                                                       |
 | `/`            | Filter by text.                                                      |
 | `@`            | Jump to a time.                                                      |
+| `l`            | Follow the cursor event's link; asks which when there are several.   |
+| `backspace`    | Go back to where `l` left.                                           |
 | `b`            | Show or hide the time strip.                                         |
 | `r`            | Refresh.                                                             |
 | `?`            | Show every key; `?` or `esc` closes the list, and `q` quits from it. |
@@ -327,16 +401,16 @@ Keys
 
 ↑/k    up/scroll    enter expand          s filter by source    ?      keys
 ↓/j    dn/scroll    @     jump to time    t filter by tag       esc    close
-pgup   page up      b     strip           / filter by text      q      quit
-pgdn   page down    r     refresh                               ctrl+c interrupt
-g/home first
-G/end  last
+pgup   page up      l     follow link     / filter by text      q      quit
+pgdn   page down    bksp  go back                               ctrl+c interrupt
+g/home first        b     strip
+G/end  last         r     refresh
 ```
 
 The footer lists the most used:
 
 ```text
-enter expand • s source • t tag • / text • @ jump • ? keys • q quit
+enter expand • s source • t tag • / text • @ jump • l link • ? keys • q quit
 ```
 
 ## Pick the current timeline
