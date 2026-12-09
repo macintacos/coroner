@@ -250,7 +250,7 @@ func hinted(err error) error {
 
 // readSnapshot reads the events of timelines that filter keeps, merged in one order; when filter
 // narrows them, every event of the timelines too, which the viewer sizes its columns by; and every
-// annotation, attachment and link in them, a link to another timeline included.
+// annotation, attachment, source, tag and link in them, a link to another timeline included.
 func readSnapshot(ctx context.Context, s *store.Store, timelines []timeline.Timeline, filter store.EventFilter) (viewer.Snapshot, error) {
 	filter.TimelineIDs = clikit.TimelineIDs(timelines)
 	snapshot := viewer.Snapshot{Timelines: timelines}
@@ -282,8 +282,33 @@ func readSnapshot(ctx context.Context, s *store.Store, timelines []timeline.Time
 		snapshot.Links = distinctLinks(links)
 		return err
 	})
+	if err != nil {
+		return snapshot, err
+	}
 
-	return snapshot, err
+	allEvents := snapshot.Unfiltered
+	if allEvents == nil {
+		allEvents = snapshot.Events
+	}
+	snapshot.Sources, snapshot.Tags = sourcesAndTags(allEvents)
+
+	return snapshot, nil
+}
+
+// sourcesAndTags are the sources and tags events carry, each once, the latest event's first;
+// events are in timeline.CompareEvents order.
+func sourcesAndTags(events []timeline.Event) ([]string, []string) {
+	var sources, tags []string
+	for _, e := range slices.Backward(events) {
+		if e.Source != nil {
+			sources = clikit.AppendUnique(sources, *e.Source)
+		}
+		for _, tag := range e.Tags {
+			tags = clikit.AppendUnique(tags, tag)
+		}
+	}
+
+	return sources, tags
 }
 
 // distinctLinks is links each once, oldest first: reading several timelines lists a link

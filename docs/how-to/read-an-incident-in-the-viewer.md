@@ -89,11 +89,11 @@ coroner timeline view --contains stepped
 - `--contains` keeps events whose text contains the text, ignoring case.
 
 They keep the events `coroner event list` keeps with the same flags. The header's second
-line names the filter, and the `s`, `t` and `f` prompts open holding these values:
+line names each filter, and the `s`, `t` and `f` prompts open holding these values:
 
 ```text
 mongo-outage  Primary election storm                   times in America/New_York
-3 events from mongod or slack, tagged election · Thu Sep 10 → Fri Sep 11 · 1 ti…
+3 events · source: mongod or slack · tag: election · Thu Sep 10 → Fri Sep 11 · …
 ```
 
 ## Read the rows
@@ -116,7 +116,8 @@ enter expand • s/t/f filter • / search • @ jump • l link • ? keys • 
 The header's first line holds the timeline's name, its title and `times in <zone>`; a long
 title is cut with `…` so the zone always shows. The second line holds, joined by ` · `:
 
-- the event count (`1 event`, `5 events`) and any filter;
+- the event count (`1 event`, `5 events`), then each filter, as `source: slack`, `tag: db`
+  and `text: "lag"`;
 - the days the timeline spans, as `Thu Sep 10 → Sat Sep 12`, counted over every event
   whatever the filter keeps;
 - the first two refs of the timelines on screen, then how many more, as `+2 refs`;
@@ -441,9 +442,30 @@ enter expand • s/t/f filter • n/N match • @ jump • l link • ? keys •
 Each prompt opens holding the current value. `enter` applies it and `esc` closes it
 unchanged; an empty value clears that filter. Filters combine, so each prompt builds on
 the others. The viewer rereads the database, and the cursor stays on its event when the
-event still matches. A value coroner rejects shows an error under the events until the
-next key, and keeps the filter before it. With no event left, the viewer says
-`No events match. Press s, t or f to change the filter.`
+event still matches. With no event left, the viewer says
+`No events match. x clears the filter; s, t or f change it.`
+
+The prompts suggest the timeline's own sources and tags, the latest first; `f` suggests
+both. The matches show on the key bar's line, under the prompt, the current one marked
+`›`: `tab` takes it, and `↑` and `↓` cycle through the others. In the `s` and `t` prompts,
+the matches complete the name you are typing.
+
+```text
+Tags, all of: cause:contributing
+tab ›cause:contributing · cause:root   ↑/↓ cycle • enter apply • esc close
+```
+
+A name that can't be a source or tag keeps the filter before it; a name no event carries
+applies as typed; when one of the timeline's names holds it, as `cause:root` holds `root`,
+the status line offers that name. Once the prompt closes, `tab` on the event list applies
+the offer:
+
+```text
+no event is tagged "root" · tab → cause:root
+```
+
+`x` clears every filter and keeps the cursor on its event. `esc` on the list does the same
+once no search is open.
 
 ## Jump to a time
 
@@ -481,6 +503,8 @@ lists it.
 | `s`            | Filter by source.                                                    |
 | `t`            | Filter by tag.                                                       |
 | `f`            | Filter by text.                                                      |
+| `x`            | Clear every filter.                                                  |
+| `tab`          | Take a prompt's match, or the list's did-you-mean.                   |
 | `/`            | Search the events and their annotations.                             |
 | `n`            | Next match.                                                          |
 | `N`            | Previous match.                                                      |
@@ -491,7 +515,7 @@ lists it.
 | `b`            | Show or hide the time strip.                                         |
 | `r`            | Refresh.                                                             |
 | `?`            | Show every key; `?` or `esc` closes the list, and `q` quits from it. |
-| `esc`          | Close a prompt, the key list or the overview; else clear the search. |
+| `esc`          | Close prompt, key list or overview; else clear search, then filters. |
 | `q`            | Quit.                                                                |
 | `ctrl+c`       | Stop coroner, which exits with code 130.                             |
 
@@ -503,10 +527,10 @@ Keys
 ↑/k    up/scroll    enter expand          s filter by source    ?      keys
 ↓/j    dn/scroll    i     overview        t filter by tag       esc    close
 pgup   page up      @     jump to time    f filter by text      q      quit
-pgdn   page down    /     search                                ctrl+c interrupt
-g/home first        n     next match
+pgdn   page down    /     search          x clear filters       ctrl+c interrupt
+g/home first        n     next match                            tab    accept
 G/end  last         N     prev match
-                    esc   clear search
+                    esc   clear
                     l     follow link
                     bksp  go back
                     b     strip

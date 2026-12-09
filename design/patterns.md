@@ -110,13 +110,20 @@ view were picked.
 - Header line 1: one timeline's name, its title cut with `…` so the zone always shows, and
   `times in <zone>`; with several timelines, the overlay's name or `<n> timelines`, and
   the zone.
-- Header line 2, joined by ` · ` and cut from the right: the event count and filter; the
-  span, as `Tue Nov 17 → Tue Nov 24`, from the days the list files the first and last
-  events under, over every event; the first two distinct refs and `+n refs`; and
-  `n timeline annotations (i)` when there are any.
+- Header line 2, joined by ` · ` and cut from the right: the event count, then each filter
+  as `source: a or b · tag: x and y · text: "…"`; the span, as `Tue Nov 17 → Tue Nov 24`,
+  from the days the list files the first and last events under, over every event; the
+  first two distinct refs and `+n refs`; and `n timeline annotations (i)` when there are
+  any.
 - The strip takes 3 lines, shown when the terminal has at least 24 rows. With several
   timelines it gives each timeline a lane only while at most 8 timelines are open and the
   list keeps at least 15 rows; otherwise all timelines share one strip (§ Strip).
+- While a source, tag or text prompt is open, the key bar's line lists its matches,
+  `tab ›current · other · …`, the current one marked `›` and `…` ending them while more
+  lie past the row. Its keys fall back to `esc close` where they do not fit. With nothing
+  typed it lists names without `tab`, then `enter apply • esc close`.
+- A did-you-mean offers only a name the timeline carries. With none to offer, a name that
+  can't be a source or tag gets the grammar: `· use a-z, 0-9 and . _ : / -`.
 - The status line holds the open prompt. Otherwise it holds the newest message, which the
   next key clears.
 - The key bar's source, tag and text filter keys share one `s/t/f filter` hint. From a
@@ -281,8 +288,10 @@ view were picked.
 
 Today's keys are the viewer's in `newKeyMap()` in `internal/viewer/keys.go` and the
 picker's bubbles list keys that `Pick()` sets in `internal/viewer/picker.go`; the list's
-`/` searches and the picker's `/` filters. Later children of
-[EXC-2050](https://linear.app/macintacos/issue/EXC-2050) add these:
+`/` searches and the picker's `/` filters. `x` clears every filter, and tab takes a
+prompt's current match or the status line's did-you-mean; `?` lists `tab accept` beside
+`esc close`. Later children of [EXC-2050](https://linear.app/macintacos/issue/EXC-2050)
+add these:
 
 | Key | Where | Does | Lands in |
 | -- | -- | -- | -- |
@@ -290,8 +299,6 @@ picker's bubbles list keys that `Pick()` sets in `internal/viewer/picker.go`; th
 | `]`, `[` | list | next, previous loud gap | [EXC-2554](https://linear.app/macintacos/issue/EXC-2554/add-keys-for-gaps-days-and-half-pages) |
 | `}`, `{` | list | next, previous day | [EXC-2554](https://linear.app/macintacos/issue/EXC-2554/add-keys-for-gaps-days-and-half-pages) |
 | `E` | list | expand or collapse every event | [EXC-2554](https://linear.app/macintacos/issue/EXC-2554/add-keys-for-gaps-days-and-half-pages) |
-| `x` | list | clear every filter | [EXC-2552](https://linear.app/macintacos/issue/EXC-2552/make-filters-visible-and-easy-to-clear) |
-| tab | prompt | accept the suggestion or did-you-mean | [EXC-2552](https://linear.app/macintacos/issue/EXC-2552/make-filters-visible-and-easy-to-clear) |
 | `o` | list | open the cursor event's attachment | [EXC-2557](https://linear.app/macintacos/issue/EXC-2557/open-attachments-from-the-viewer) |
 
 Esc on the list clears the search first, then, with no search open, every filter

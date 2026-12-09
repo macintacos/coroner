@@ -139,9 +139,18 @@ func (s search) before(i int) (int, bool) {
 	return pos - 1, false
 }
 
+// open reports whether a search is in force.
+func (s search) open() bool { return s.query != "" }
+
+// endSearch is m with no search in force.
+func (m Model) endSearch() Model {
+	m.search = search{}
+	return m.render()
+}
+
 // noMatch is what enter, n or N says when there is nothing to land on.
 func (s search) noMatch() statusMessage {
-	if s.query == "" {
+	if !s.open() {
 		return statusMessage{text: "press / to search"}
 	}
 
@@ -152,8 +161,7 @@ func (s search) noMatch() statusMessage {
 // match at or after the cursor.
 func (m Model) searchFor(value string) (Model, tea.Cmd) {
 	if strings.TrimSpace(value) == "" {
-		m.search = search{}
-		return m.render(), nil
+		return m.endSearch(), nil
 	}
 
 	m.search = find(value, m.snapshot.Events, m.annotations)

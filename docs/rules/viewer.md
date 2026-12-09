@@ -13,9 +13,14 @@
 2. **Filtering re-queries the store; search reads the snapshot:** a filter key changes the
    viewer's `Match` and calls `Load`, so the viewer keeps exactly the events
    `coroner event list` keeps with the same flags. Never filter or sort events in memory.
-   Search looks through the loaded snapshot, the listed events' text and their
-   annotations' bodies, with no store query, and never hides or reorders events. The
-   picker's `/` narrows its timeline rows in memory, which filters no events.
+   The filter prompts' suggestions and did-you-mean read `Snapshot.Sources` and
+   `Snapshot.Tags`, the timelines' names every `Load` reads whole, never the events. A
+   source or tag the domain grammar rejects is turned down before `Load`, by the same
+   `timeline` rule `Load` checks; a valid one no event carries loads, and the did-you-mean
+   then checks it against the new snapshot's names. Search looks through the loaded
+   snapshot, the listed events' text and their annotations' bodies, with no store query,
+   and never hides or reorders events. The picker's `/` narrows its timeline rows in
+   memory, which filters no events.
 3. **Order and gaps come from the domain:** events arrive in `timeline.CompareEvents`
    order, and the list's gaps and the strip's silences come from `timeline.Gaps`. Never
    compute either in the view. Day headings come from `timetext`'s `Reading.Day`, the day

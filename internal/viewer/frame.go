@@ -98,31 +98,37 @@ func count(n int, noun string) string {
 	return strconv.Itoa(n) + " " + plural(n, noun)
 }
 
-// summary counts the events and says what the filter keeps.
+// summary counts the events, then names each filter applied, as in
+// 3 events · source: mongod or slack · tag: election · text: "primary".
 func (m Model) summary() string {
-	var kept []string
+	parts := []string{count(len(m.snapshot.Events), "event")}
 	if len(m.match.Sources) > 0 {
-		kept = append(kept, "from "+strings.Join(m.match.Sources, " or "))
+		parts = append(parts, "source: "+strings.Join(m.match.Sources, " or "))
 	}
 	if len(m.match.Tags) > 0 {
-		kept = append(kept, "tagged "+strings.Join(m.match.Tags, " and "))
+		parts = append(parts, "tag: "+strings.Join(m.match.Tags, " and "))
 	}
 	if m.match.Contains != "" {
-		kept = append(kept, fmt.Sprintf("containing %q", m.match.Contains))
+		parts = append(parts, fmt.Sprintf("text: %q", m.match.Contains))
 	}
 
-	return strings.TrimSpace(count(len(m.snapshot.Events), "event") + " " + strings.Join(kept, ", "))
+	return strings.Join(parts, " · ")
 }
 
-// footer is the open prompt or the newest message, wrapped so a hint is never cut, then the short
-// help.
+// footer is the open prompt or the newest message, wrapped so a hint is never cut, then the
+// matches row under a filter prompt, else the short help.
 func (m Model) footer() string {
 	line := ""
 	switch {
 	case m.prompt != noPrompt:
-		line = m.fit(m.input.View())
+		// textinput (bubbles v2.2.1) pads past its width by the completion's cells; only
+		// padding lies past the window, so it is cut without a mark.
+		line = ansi.Truncate(m.input.View(), m.width, "")
 	case m.status.text != "":
 		line = lipgloss.NewStyle().Width(m.width).Render(m.status.text)
+	}
+	if m.prompt.filters() {
+		return line + "\n" + m.matchesRow()
 	}
 
 	// The bar has room at 80 columns for only one of l and backspace.
@@ -131,7 +137,7 @@ func (m Model) footer() string {
 	keys.back.SetEnabled(len(m.back) > 0)
 
 	bar := keyMap.ShortHelp
-	if m.search.query != "" {
+	if m.search.open() {
 		bar = keyMap.SearchHelp
 	}
 	h := m.help

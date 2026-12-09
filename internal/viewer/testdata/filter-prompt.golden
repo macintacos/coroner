@@ -1,0 +1,20 @@
+inc-7314-checkout  Checkout 5xx storm during the Ear…  times in America/New_York
+46 events · Tue Nov 17 → Tue Nov 24 · INC-7314 · PD-88412 · +2 refs
+  ── Tue 2026-11-17 ────────────────────────────────────────────────────────────
+›  all day  cause:contributing Marketing scheduled the Early …  slack        #43
+  ── Thu 2026-11-19 ────────────────────────────────────────────────────────────
+   10:05:12 cause:root ledger-service v4.12.0 promoted to 100…  argocd       #44
+  ── 8h54m · nothing recorded ──────────────────────────────────────────────────
+   19:00:04 cause:contributing Braze: Early Access email blas…  braze        #39
+   19:03    Checkout traffic ramps to 3.1x baseline (1,840 re…  grafana      #40
+   19:04:30 Monitor warning: checkout-api 5xx rate > 1% (warn…  datadog      #42
+   19:05    ledger-service p99 starts climbing (RecordTax 180…  ledger-serv… #41
+   19:09:30 Monitor triggered: checkout-api 5xx rate > 2% ove…  datadog       #1
+   19:09:31 PD-88412 paged Payments primary on-call (Priya)     pagerduty     #2
+  ~19:10    #support-escalations: customers report "payment c…  slack         #6
+   19:11:02 Priya acked PD-88412                                pagerduty     #3
+   19:12    Opened #inc-7314 and declared SEV-2: checkout err…  slack         #5
+   19:14:40 Status page: Investigating, elevated errors at ch…  statuspage    #7
+   19:16    Marcus suspects edge TLS: Cloudflare rotated the …  slack         #8
+Tags, all of: cause:contributing                                                
+tab ›cause:contributing · cause:root   ↑/↓ cycle • enter apply • esc close

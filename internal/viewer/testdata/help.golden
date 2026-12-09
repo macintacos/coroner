@@ -5,10 +5,10 @@ Keys
 ↑/k    up/scroll    enter expand          s filter by source    ?      keys     
 ↓/j    dn/scroll    i     overview        t filter by tag       esc    close    
 pgup   page up      @     jump to time    f filter by text      q      quit     
-pgdn   page down    /     search                                ctrl+c interrupt
-g/home first        n     next match                                            
+pgdn   page down    /     search          x clear filters       ctrl+c interrupt
+g/home first        n     next match                            tab    accept   
 G/end  last         N     prev match                                            
-                    esc   clear search                                          
+                    esc   clear                                                 
                     l     follow link                                           
                     bksp  go back                                               
                     b     strip                                                 

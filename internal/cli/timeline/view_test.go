@@ -143,6 +143,15 @@ var _ = Describe("timelineLoader", func() {
 		Expect(all.Unfiltered).To(BeEmpty())
 	})
 
+	It("reads the timelines' sources and tags whatever the match keeps, the latest event's first", func(ctx SpecContext) {
+		load := timelinecmd.Loader(ctx, app.OpenStoreReadOnly, db, []string{timelineID})
+
+		snapshot, err := load(viewer.Match{Sources: []string{"slack"}})
+		Expect(err).NotTo(HaveOccurred())
+		Expect(snapshot.Sources).To(Equal([]string{"slack", "mongod", "pagerduty"}))
+		Expect(snapshot.Tags).To(Equal([]string{"election", "phase:detect"}))
+	})
+
 	DescribeTable("keeps the events event list keeps with the equivalent flags",
 		func(ctx SpecContext, flags []string, prompts [][2]string) {
 			m := open(ctx)
@@ -170,7 +179,7 @@ var _ = Describe("timelineLoader", func() {
 		Expect(json.Unmarshal(out.Bytes(), &created)).To(Succeed())
 		for _, args := range [][]string{
 			{"event", "add", "Checkout p99 at 4 s", "--at", "2026-09-11T03:14:07Z", "-t", "checkout-latency", "--source", "grafana"},
-			{"event", "add", "Slow query on checkout.orders", "--at", "2026-09-11T03:20:00Z", "-t", "checkout-latency", "--source", "mongod"},
+			{"event", "add", "Slow query on checkout.orders", "--at", "2026-09-11T03:20:00Z", "-t", "checkout-latency", "--source", "mongod", "--tag", "latency"},
 		} {
 			Expect(run(ctx, args...)).To(Equal(0), errOut.String())
 		}
@@ -181,19 +190,31 @@ var _ = Describe("timelineLoader", func() {
 		overlayFlags := []string{"-t", "mongo-outage", "-t", "checkout-latency"}
 
 		Expect(snapshot.Timelines).To(HaveExactElements(HaveField("Name", "mongo-outage"), HaveField("Name", "checkout-latency")))
+		Expect(snapshot.Sources).To(Equal([]string{"slack", "mongod", "grafana", "pagerduty"}))
+		Expect(snapshot.Tags).To(Equal([]string{"latency", "election", "phase:detect"}))
 		Expect(shownSeqs(m)).To(Equal(listedSeqs(ctx, overlayFlags...)))
 		Expect(shownSeqs(submit(m, "s", "mongod"))).To(Equal(listedSeqs(ctx, append(overlayFlags, "--source", "mongod")...)))
 	})
 
-	It("shows a tag's grammar error with its suggestion, keeping the events it showed", func(ctx SpecContext) {
-		m, _ := open(ctx).Update(tea.WindowSizeMsg{Width: 400, Height: 24})
+	It("turns down a tag that can't be one and loads its did-you-mean on tab", func(ctx SpecContext) {
+		m := open(ctx)
 		shown := shownSeqs(m)
 
-		m = submit(m, "t", "Election")
+		m, _ = m.Update(tea.KeyPressMsg{Code: 't', Text: "t"})
+		for _, r := range "Election" {
+			m, _ = m.Update(tea.KeyPressMsg{Code: r, Text: string(r)})
+		}
+		m, cmd := m.Update(tea.KeyPressMsg{Code: tea.KeyEnter})
 
-		Expect(m.View().Content).To(ContainSubstring(`tag "Election"`))
-		Expect(m.View().Content).To(ContainSubstring("Did you mean `election`?"))
+		Expect(cmd).To(BeNil())
 		Expect(shownSeqs(m)).To(Equal(shown))
+		Expect(m.View().Content).To(ContainSubstring("election"))
+
+		m, cmd = m.Update(tea.KeyPressMsg{Code: tea.KeyTab})
+		Expect(cmd).NotTo(BeNil())
+		m, _ = m.Update(cmd())
+
+		Expect(shownSeqs(m)).To(Equal(listedSeqs(ctx, "--tag", "election")))
 	})
 
 	Describe("attachments", func() {
