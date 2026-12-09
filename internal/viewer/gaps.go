@@ -24,6 +24,9 @@ func listGaps(events []timeline.Event, match Match) map[string]time.Duration {
 	return gaps
 }
 
+// loudGapEndsAt reports whether a loud gap ends at event i.
+func (m Model) loudGapEndsAt(i int) bool { return m.gaps[m.snapshot.Events[i].ID] >= loudGap }
+
 // breaks are the lines above an event: newDay's rule when the event starts a day, and the gap that
 // ends at it. A loud gap is a rule of its own, or shares the day's rule when both fall there; a
 // quiet gap is a line of its own, below the day's rule when both fall there, its length in the

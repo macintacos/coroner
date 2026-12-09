@@ -116,6 +116,8 @@ func (m Model) bar(i int) string {
 // detail.
 type block struct {
 	top, row, bottom int
+	// newDay marks an event the list files first under its day, under the day's rule.
+	newDay bool
 }
 
 // bodyLines returns the event list's lines, and each event's block in them.
@@ -140,7 +142,7 @@ func (m Model) bodyLines() ([]string, []block) {
 		if m.expanded[e.ID] {
 			lines = append(lines, m.detailLines(e)...)
 		}
-		blocks[i] = block{top: top, row: row, bottom: len(lines) - 1}
+		blocks[i] = block{top: top, row: row, bottom: len(lines) - 1, newDay: newDay != ""}
 	}
 
 	return lines, blocks

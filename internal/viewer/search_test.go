@@ -255,7 +255,7 @@ var _ = Describe("searching", func() {
 			shown := lines(m)
 
 			Expect(screen(m)).To(MatchRegexp(`(?m)^ ◆  ▌ the needle`))
-			for _, line := range shown[:len(shown)-1] {
+			for _, line := range shown {
 				Expect(lipgloss.Width(line)).To(BeNumerically("<=", 60), line)
 			}
 		})

@@ -7,6 +7,7 @@ import (
 	"strconv"
 	"strings"
 
+	"charm.land/bubbles/v2/key"
 	"charm.land/lipgloss/v2"
 	"github.com/charmbracelet/x/ansi"
 
@@ -198,7 +199,7 @@ func (m Model) summary() string {
 }
 
 // footer is the open prompt or the newest message, wrapped so a hint is never cut, then the
-// matches row under a filter prompt, else the short help.
+// matches row under a filter prompt, else the current mode's key bar.
 func (m Model) footer() string {
 	line := ""
 	switch {
@@ -213,22 +214,45 @@ func (m Model) footer() string {
 		return line + "\n" + m.matchesRow()
 	}
 
+	return line + "\n" + m.keyBar(m.modeKeys())
+}
+
+// modeKeys are the keys of what has the keyboard: an open jump, link or search prompt (footer
+// draws a filter prompt's matches row instead), the key list, the overview or
+// the event list.
+func (m Model) modeKeys() []key.Binding {
+	switch {
+	case m.prompt != noPrompt:
+		return m.keys.PromptHelp(m.prompt)
+	case m.screen == keysScreen:
+		return m.keys.KeysHelp()
+	case m.screen == overviewScreen:
+		return m.keys.OverviewHelp()
+	}
+
 	// The bar has room at 80 columns for only one of l and backspace.
 	keys := m.keys
 	keys.link.SetEnabled(len(m.back) == 0)
 	keys.back.SetEnabled(len(m.back) > 0)
-
-	bar := keyMap.ShortHelp
 	if m.search.open() {
-		bar = keyMap.SearchHelp
+		return keys.SearchHelp()
 	}
+
+	return keys.ShortHelp()
+}
+
+// keyBar draws bar, dropping hints until it fits the window: the one before the last two first,
+// which on the list are ? keys and q quit, then those two from the left.
+func (m Model) keyBar(bar []key.Binding) string {
 	h := m.help
 	h.SetWidth(0)
-	// i shows only where it pushes no other key off the bar.
-	keys.overview.SetEnabled(lipgloss.Width(h.ShortHelpView(bar(keys))) <= m.width)
-	h.SetWidth(m.width)
+	bar = slices.DeleteFunc(bar, func(b key.Binding) bool { return !b.Enabled() })
+	for len(bar) > 0 && lipgloss.Width(h.ShortHelpView(bar)) > m.width {
+		at := max(len(bar)-3, 0)
+		bar = slices.Delete(bar, at, at+1)
+	}
 
-	return line + "\n" + h.ShortHelpView(bar(keys))
+	return h.ShortHelpView(bar)
 }
 
 // keyHelp lists every key, filling the space the event list takes.

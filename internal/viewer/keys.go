@@ -4,6 +4,9 @@ import "charm.land/bubbles/v2/key"
 
 type keyMap struct {
 	up, down, pageUp, pageDown, top, bottom key.Binding
+	halfPageUp, halfPageDown                key.Binding
+	nextGap, previousGap, nextDay           key.Binding
+	previousDay, expandAll                  key.Binding
 	expand, source, tag, contains, jump     key.Binding
 	search, nextMatch, previousMatch, clear key.Binding
 	clearFilters                            key.Binding
@@ -22,6 +25,13 @@ func newKeyMap() keyMap {
 		pageDown:      key.NewBinding(key.WithKeys("pgdown"), key.WithHelp("pgdn", "page down")),
 		top:           key.NewBinding(key.WithKeys("home", "g"), key.WithHelp("g/home", "first")),
 		bottom:        key.NewBinding(key.WithKeys("end", "G"), key.WithHelp("G/end", "last")),
+		halfPageUp:    key.NewBinding(key.WithKeys("ctrl+u"), key.WithHelp("ctrl+u", "half page up")),
+		halfPageDown:  key.NewBinding(key.WithKeys("ctrl+d"), key.WithHelp("ctrl+d", "half page down")),
+		nextGap:       key.NewBinding(key.WithKeys("]"), key.WithHelp("]", "next loud gap")),
+		previousGap:   key.NewBinding(key.WithKeys("["), key.WithHelp("[", "previous loud gap")),
+		nextDay:       key.NewBinding(key.WithKeys("}"), key.WithHelp("}", "next day")),
+		previousDay:   key.NewBinding(key.WithKeys("{"), key.WithHelp("{", "previous day")),
+		expandAll:     key.NewBinding(key.WithKeys("E"), key.WithHelp("E", "expand all")),
 		expand:        key.NewBinding(key.WithKeys("enter"), key.WithHelp("enter", "expand")),
 		source:        key.NewBinding(key.WithKeys("s"), key.WithHelp("s", "source")),
 		tag:           key.NewBinding(key.WithKeys("t"), key.WithHelp("t", "tag")),
@@ -29,7 +39,7 @@ func newKeyMap() keyMap {
 		jump:          key.NewBinding(key.WithKeys("@"), key.WithHelp("@", "jump")),
 		search:        key.NewBinding(key.WithKeys("/"), key.WithHelp("/", "search")),
 		nextMatch:     key.NewBinding(key.WithKeys("n"), key.WithHelp("n", "next match")),
-		previousMatch: key.NewBinding(key.WithKeys("N"), key.WithHelp("N", "prev match")),
+		previousMatch: key.NewBinding(key.WithKeys("N"), key.WithHelp("N", "previous match")),
 		clear:         key.NewBinding(key.WithKeys("esc"), key.WithHelp("esc", "clear")),
 		clearFilters:  key.NewBinding(key.WithKeys("x"), key.WithHelp("x", "clear filters")),
 		link:          key.NewBinding(key.WithKeys("l"), key.WithHelp("l", "link")),
@@ -54,14 +64,32 @@ func (k keyMap) SearchHelp() []key.Binding {
 	return k.bar(key.NewBinding(key.WithKeys("n", "N"), key.WithHelp("n/N", "match")))
 }
 
-// bar is the key bar, with searchHint as its search hint; footer enables one of l and backspace,
-// and i only where the bar fits with it.
+// PromptHelp is the key bar while p is open: enter with what p does, and esc.
+func (k keyMap) PromptHelp(p prompt) []key.Binding {
+	submit := k.submit
+	submit.SetHelp("enter", p.action())
+	return []key.Binding{submit, k.cancel}
+}
+
+// KeysHelp is the key bar under the key list.
+func (k keyMap) KeysHelp() []key.Binding { return []key.Binding{k.cancel, k.quit} }
+
+// OverviewHelp is the key bar under the overview.
+func (k keyMap) OverviewHelp() []key.Binding {
+	scroll := key.NewBinding(key.WithKeys("up", "down"), key.WithHelp("↑/↓", "scroll"))
+	return []key.Binding{scroll, k.cancel, k.quit}
+}
+
+// bar is the key bar, with searchHint as its search hint; modeKeys enables one of l and backspace,
+// and keyBar drops i first where the bar does not fit.
 func (k keyMap) bar(searchHint key.Binding) []key.Binding {
 	filters := key.NewBinding(key.WithKeys("s", "t", "f"), key.WithHelp("s/t/f", "filter"))
 	return []key.Binding{k.expand, filters, searchHint, k.jump, k.link, k.back, k.overview, k.help, k.quit}
 }
 
 // FullHelp spells out the descriptions ShortHelp keeps to one word so the line fits 80 columns.
+// Its three columns, moving, acting, then filters and global keys, each stay at most 14 rows so
+// the key list fits 80×20.
 func (k keyMap) FullHelp() [][]key.Binding {
 	source, tag, contains, jump := k.source, k.tag, k.contains, k.jump
 	source.SetHelp(source.Help().Key, "filter by source")
@@ -72,14 +100,9 @@ func (k keyMap) FullHelp() [][]key.Binding {
 	link.SetHelp(link.Help().Key, "follow link")
 	back.SetHelp(back.Help().Key, "go back")
 
-	up, down := k.up, k.down
-	up.SetHelp(up.Help().Key, "up/scroll")
-	down.SetHelp(down.Help().Key, "dn/scroll")
-
 	return [][]key.Binding{
-		{up, down, k.pageUp, k.pageDown, k.top, k.bottom},
-		{k.expand, k.overview, jump, k.search, k.nextMatch, k.previousMatch, k.clear, link, back, k.strip, k.refresh},
-		{source, tag, contains, k.clearFilters},
-		{k.help, k.cancel, k.quit, k.interrupt, k.accept},
+		{k.up, k.down, k.pageUp, k.pageDown, k.halfPageUp, k.halfPageDown, k.top, k.bottom, k.previousGap, k.nextGap, k.previousDay, k.nextDay},
+		{k.expand, k.expandAll, k.overview, jump, k.search, k.nextMatch, k.previousMatch, k.clear, link, back, k.strip, k.refresh},
+		{source, tag, contains, k.clearFilters, k.accept, k.help, k.quit, k.interrupt},
 	}
 }

@@ -345,6 +345,10 @@ func keyPress(name string) tea.KeyPressMsg {
 		return tea.KeyPressMsg{Code: tea.KeyPgDown}
 	case "ctrl+c":
 		return tea.KeyPressMsg{Code: 'c', Mod: tea.ModCtrl}
+	case "ctrl+d":
+		return tea.KeyPressMsg{Code: 'd', Mod: tea.ModCtrl}
+	case "ctrl+u":
+		return tea.KeyPressMsg{Code: 'u', Mod: tea.ModCtrl}
 	}
 	r := []rune(name)[0]
 	return tea.KeyPressMsg{Code: r, Text: name}
@@ -386,6 +390,19 @@ func screen(m tea.Model) string {
 
 func cursorLine(m tea.Model) string {
 	return regexp.MustCompile(`(?m)^›.*$`).FindString(screen(m))
+}
+
+// cursorIndex is the screen line the cursor row is on.
+func cursorIndex(m tea.Model) int {
+	return slices.IndexFunc(lines(m), func(l string) bool { return strings.HasPrefix(l, "›") })
+}
+
+// detailOf is the detail lines m's cache holds for the event id.
+func detailOf(m tea.Model, id string) []string {
+	GinkgoHelper()
+	model, ok := m.(viewer.Model)
+	Expect(ok).To(BeTrue())
+	return viewer.DetailLines(model, id)
 }
 
 var _ = Describe("the viewer", func() {
@@ -461,6 +478,10 @@ var _ = Describe("the viewer", func() {
 		}),
 		Entry("a link into a timeline not open", func(l *loader) tea.Model {
 			m, _ := press(expand22(open(demoOverlay("inc-7314-checkout"), viewer.Match{}, l)), "l")
+			return m
+		}),
+		Entry("every event expanded", func(l *loader) tea.Model {
+			m, _ := press(open(demo(), viewer.Match{}, l), "E")
 			return m
 		}),
 		Entry("the @ prompt", func(l *loader) tea.Model {
@@ -1052,11 +1073,10 @@ var _ = Describe("the viewer", func() {
 			shown := lines(m)
 
 			Expect(shown).To(HaveLen(20))
-			// The key bar is left out: at 60 columns bubbles' help adds its last hint when the ellipsis
-			// does not fit (TODO: fit it).
-			for _, line := range shown[:len(shown)-1] {
+			for _, line := range shown {
 				Expect(lipgloss.Width(line)).To(BeNumerically("<=", 60), line)
 			}
+			Expect(shown[len(shown)-1]).To(HaveSuffix("? keys • q quit"))
 			m, _ = press(m, "G")
 			Expect(screen(m)).To(ContainSubstring("ledger-v4.12-ro…"))
 		})
@@ -1374,6 +1394,45 @@ var _ = Describe("the viewer", func() {
 				return fmt.Sprintf("evt-%02d", i+step)
 			}
 
+			It("moves half the list down on ctrl+d and back up on ctrl+u, keeping the cursor's place on screen", func() {
+				m := open(long, viewer.Match{}, l)
+				place := cursorIndex(m)
+
+				m, _ = press(m, "ctrl+d")
+				Expect(cursorText(m)).To(Equal("evt-08"))
+				Expect(cursorIndex(m)).To(Equal(place))
+
+				m, _ = press(m, "ctrl+u")
+				Expect(cursorText(m)).To(Equal("evt-00"))
+				Expect(cursorIndex(m)).To(Equal(place))
+			})
+
+			It("keeps the cursor's place on screen on ctrl+d across gap lines until the list ends", func() {
+				m, _ := press(open(demo(), viewer.Match{}, l), "j", "j", "j", "j", "j")
+				place := cursorIndex(m)
+				for range 5 {
+					m, _ = press(m, "ctrl+d")
+					Expect(cursorIndex(m)).To(Equal(place), cursorLine(m))
+				}
+			})
+
+			It("stops at the last event on ctrl+d and the first on ctrl+u", func() {
+				m, _ := press(open(long, viewer.Match{}, l), "G", "ctrl+d")
+				Expect(cursorText(m)).To(Equal("evt-39"))
+
+				m, _ = press(m, "g", "ctrl+u")
+				Expect(cursorText(m)).To(Equal("evt-00"))
+			})
+
+			It("keeps the cursor's row in its place on screen on E", func() {
+				m, _ := press(open(long, viewer.Match{}, l), "j", "j", "j", "j", "j")
+				place := cursorIndex(m)
+				m, _ = press(m, "E")
+
+				Expect(cursorText(m)).To(Equal("evt-05"))
+				Expect(cursorIndex(m)).To(Equal(place))
+			})
+
 			It("moves down to the first event below the screen", func() {
 				m := open(long, viewer.Match{}, l)
 				before := screen(m)
@@ -1391,6 +1450,112 @@ var _ = Describe("the viewer", func() {
 				Expect(before).NotTo(ContainSubstring(cursorText(m)))
 				Expect(before).To(ContainSubstring(neighbour(cursorText(m), 1)))
 			})
+		})
+	})
+
+	Describe("moving by loud gap and day", func() {
+		// at1950 is the demo's checkout timeline with the cursor on #21, at Nov 19 19:50.
+		at1950 := func(match viewer.Match) tea.Model {
+			m, _ := press(open(demo(), match, l), "@")
+			m, _ = press(typeText(m, "Nov 19 19:50"), "enter")
+			return m
+		}
+
+		It("lands on #22, after the 28m gap, on ] from the 19:50 event", func() {
+			m := at1950(viewer.Match{})
+			Expect(cursorLine(m)).To(HaveSuffix("#21"))
+
+			m, _ = press(m, "]")
+			Expect(cursorLine(m)).To(HaveSuffix("#22"))
+			Expect(lines(m)[cursorIndex(m)-1]).To(ContainSubstring("28m · nothing recorded"))
+		})
+
+		It("steps back to the loud gap above on [, and says when there is none further", func() {
+			m, _ := press(at1950(viewer.Match{}), "]", "j", "[")
+			Expect(cursorLine(m)).To(HaveSuffix("#22"))
+
+			m, _ = press(m, "G")
+			last := cursorLine(m)
+			m, _ = press(m, "]")
+			Expect(cursorLine(m)).To(Equal(last))
+			Expect(statusLine(m)).To(ContainSubstring("no later loud gap"))
+
+			m, _ = press(m, "g", "[")
+			Expect(statusLine(m)).To(ContainSubstring("no earlier loud gap"))
+		})
+
+		It("says there are no gaps under a filter on ] and [", func() {
+			m := open(demo(), viewer.Match{Tags: []string{"db"}}, l)
+			before := cursorLine(m)
+
+			for _, k := range []string{"]", "["} {
+				m, _ = press(m, k)
+				Expect(cursorLine(m)).To(Equal(before))
+				Expect(statusLine(m)).To(ContainSubstring("no gaps under a filter"))
+			}
+		})
+
+		It("moves to the first event of the next day on }, and back to the top of a day on {", func() {
+			m, _ := press(at1950(viewer.Match{}), "}")
+			Expect(cursorLine(m)).To(HaveSuffix("#45"))
+			Expect(lines(m)[cursorIndex(m)-1]).To(ContainSubstring("── Fri 2026-11-20"))
+			m, _ = press(m, "{")
+			Expect(cursorLine(m)).To(HaveSuffix("#44"))
+
+			m, _ = press(at1950(viewer.Match{}), "{")
+			Expect(cursorLine(m)).To(HaveSuffix("#44"))
+
+			m, _ = press(m, "G", "}")
+			Expect(statusLine(m)).To(ContainSubstring("no later day"))
+			m, _ = press(m, "g", "{")
+			Expect(statusLine(m)).To(ContainSubstring("no earlier day"))
+		})
+	})
+
+	Describe("expanding every event", func() {
+		It("expands every event on E, and collapses them all on E again", func() {
+			m := open(demo(), viewer.Match{}, l)
+			before := screen(m)
+
+			m, _ = press(m, "E")
+			for _, e := range demo().Events {
+				Expect(detailOf(m, e.ID)).NotTo(BeEmpty(), e.ID)
+			}
+
+			m, _ = press(m, "E")
+			Expect(screen(m)).To(Equal(before))
+		})
+
+		It("keeps an event a filter hides open across E", func() {
+			hidden := fixture().Events[0].ID
+			m, _ := press(open(fixture(), viewer.Match{}, l), "enter", "s")
+			l.next = fixture()
+			l.next.Unfiltered, l.next.Events = l.next.Events, l.next.Events[1:2]
+			m, cmd := press(typeText(m, "slack"), "enter")
+			m = settle(m, cmd)
+
+			m, _ = press(m, "E", "E")
+			l.next = fixture()
+			m, cmd = press(m, "x")
+			m = settle(m, cmd)
+
+			Expect(detailOf(m, hidden)).NotTo(BeEmpty())
+		})
+
+		It("does nothing on an empty list", func() {
+			empty := fixture()
+			empty.Events = []timeline.Event{}
+			m := open(empty, viewer.Match{Contains: "zebra"}, l)
+			before := screen(m)
+			m, _ = press(m, "E", "]", "}", "ctrl+d", "ctrl+u")
+			Expect(screen(m)).To(Equal(before))
+		})
+
+		It("expands every event on E when only some are open", func() {
+			m, _ := press(open(demo(), viewer.Match{}, l), "enter", "E")
+			for _, e := range demo().Events {
+				Expect(detailOf(m, e.ID)).NotTo(BeEmpty(), e.ID)
+			}
 		})
 	})
 
@@ -2215,7 +2380,7 @@ var _ = Describe("the viewer", func() {
 			shown := lines(m)
 
 			Expect(shown).To(HaveLen(20))
-			for _, line := range shown[:len(shown)-1] {
+			for _, line := range shown {
 				Expect(lipgloss.Width(line)).To(BeNumerically("<=", 60), line)
 			}
 		})
@@ -2233,6 +2398,45 @@ var _ = Describe("the viewer", func() {
 			m = typeText(m, "ledger")
 			m, _ = press(m, "enter")
 			Expect(keyBar(m)).To(SatisfyAll(ContainSubstring("n/N match"), Not(ContainSubstring("i overview")), HaveSuffix("q quit")))
+		})
+	})
+
+	Describe("its key bar", func() {
+		It("ends the key bar in ? keys • q quit at every width from 60 columns", func() {
+			searched, _ := press(open(fixture(), viewer.Match{}, l), "/")
+			searched, _ = press(typeText(searched, "ed"), "enter")
+			for _, m := range []tea.Model{open(fixture(), viewer.Match{}, l), searched, open(demoOverlay(incAll()...), viewer.Match{}, l)} {
+				for width := 60; width <= 120; width++ {
+					bar := keyBar(resize(m, width, 20))
+					Expect(lipgloss.Width(bar)).To(BeNumerically("<=", width), bar)
+					Expect(bar).To(HaveSuffix("? keys • q quit"), bar)
+				}
+			}
+		})
+
+		It("drops the actions nearest ? keys first", func() {
+			m := open(fixture(), viewer.Match{}, l)
+
+			Expect(keyBar(resize(m, 60, 20))).To(Equal("enter expand • s/t/f filter • / search • ? keys • q quit"))
+			Expect(keyBar(resize(m, 80, 20))).To(Equal("enter expand • s/t/f filter • / search • @ jump • l link • ? keys • q quit"))
+		})
+
+		It("lists only the jump prompt's keys while it is open", func() {
+			m := open(fixture(), viewer.Match{}, l)
+
+			jumping, _ := press(m, "@")
+			Expect(keyBar(jumping)).To(Equal("enter jump • esc close"))
+			searching, _ := press(m, "/")
+			Expect(keyBar(searching)).To(Equal("enter search • esc close"))
+		})
+
+		It("shows the key list's keys on ? and the overview's on i", func() {
+			m := open(fixture(), viewer.Match{}, l)
+
+			keyList, _ := press(m, "?")
+			Expect(keyBar(keyList)).To(Equal("esc close • q quit"))
+			overview, _ := press(m, "i")
+			Expect(keyBar(overview)).To(Equal("↑/↓ scroll • esc close • q quit"))
 		})
 	})
 
@@ -2349,8 +2553,7 @@ var _ = Describe("the viewer", func() {
 
 				Expect(legend(m)).To(Equal(want))
 				shown := lines(m)
-				// The key bar is left out: below 80 columns it overflows on its own.
-				for _, line := range shown[:len(shown)-1] {
+				for _, line := range shown {
 					Expect(lipgloss.Width(line)).To(BeNumerically("<=", width), line)
 				}
 			},

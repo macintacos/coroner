@@ -135,11 +135,15 @@ view were picked.
   events arrived, `3 new events`, and `· 2 hidden by the filter` when the filter hides
   some. The count adds up until the next key, and it never replaces another message. A
   change waits while a prompt is open.
-- The key bar's source, tag and text filter keys share one `s/t/f filter` hint. From a
-  submitted search until esc or a blank search clears it, `n/N match` stands in for
-  `/ search`. After `@ jump` the bar shows `l link`, or `bksp back` in its place while
-  there is a way back; at 80 columns there is room for only one. `i overview` shows before
-  `? keys` only where the whole bar fits with it.
+- The key bar shows the keys of what has the keyboard: the list's; an open jump, link or
+  search prompt's `enter <action> • esc close`; the key list's `esc close • q quit`; the
+  overview's `↑/↓ scroll • esc close • q quit`. The list's source, tag and text filter
+  keys share one `s/t/f filter` hint. From a submitted search until esc or a blank search
+  clears it, `n/N match` stands in for `/ search`. After `@ jump` the bar shows `l link`,
+  or `bksp back` in its place while there is a way back; at 80 columns there is room for
+  only one.
+- A bar too wide for the window drops the hint before its last two until it fits, so
+  `i overview` goes first and the list's `? keys • q quit` last.
 - The time zone shows once, in the header.
 - The screen works down to 60×20, where the list keeps at least 12 rows.
 
@@ -241,6 +245,9 @@ view were picked.
 - A day-precision event neither starts nor ends a gap. A gap's line stays right above the
   event that ends it, even when an all-day row falls inside the silence.
 - Under a filter the list shows no gaps; the strip keeps the matches' silences.
+- `]`, `[`, `}` and `{` never wrap: at an end the status line says `no later loud gap`,
+  `no earlier loud gap`, `no later day` or `no earlier day`, and under a filter `]` and
+  `[` say `no gaps under a filter`.
 
 ### Search
 
@@ -314,16 +321,14 @@ view were picked.
 Today's keys are the viewer's in `newKeyMap()` in `internal/viewer/keys.go` and the
 picker's bubbles list keys that `Pick()` sets in `internal/viewer/picker.go`; the list's
 `/` searches and the picker's `/` filters. `x` clears every filter, and tab takes a
-prompt's current match or the status line's did-you-mean; `?` lists `tab accept` beside
-`esc close`. Later children of [EXC-2050](https://linear.app/macintacos/issue/EXC-2050)
-add these:
+prompt's current match or the status line's did-you-mean. On the list, ctrl+d and ctrl+u
+move half a page, `]` and `[` go to the next and previous loud gap, `}` and `{` to the
+next and previous day, and `E` expands or collapses every event. `?` describes every key
+in whole words and lists esc once, described as `clear`. Later children of
+[EXC-2050](https://linear.app/macintacos/issue/EXC-2050) add these:
 
 | Key | Where | Does | Lands in |
 | -- | -- | -- | -- |
-| ctrl+d, ctrl+u | list | half page down, up | [EXC-2554](https://linear.app/macintacos/issue/EXC-2554/add-keys-for-gaps-days-and-half-pages) |
-| `]`, `[` | list | next, previous loud gap | [EXC-2554](https://linear.app/macintacos/issue/EXC-2554/add-keys-for-gaps-days-and-half-pages) |
-| `}`, `{` | list | next, previous day | [EXC-2554](https://linear.app/macintacos/issue/EXC-2554/add-keys-for-gaps-days-and-half-pages) |
-| `E` | list | expand or collapse every event | [EXC-2554](https://linear.app/macintacos/issue/EXC-2554/add-keys-for-gaps-days-and-half-pages) |
 | `o` | list | open the cursor event's attachment | [EXC-2557](https://linear.app/macintacos/issue/EXC-2557/open-attachments-from-the-viewer) |
 
 Esc on the list clears the search first, then, with no search open, every filter
