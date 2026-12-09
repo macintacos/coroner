@@ -208,7 +208,8 @@ _Avoid_: resolution, granularity
 _Avoid_: fuzzy, uncertain
 
 **Gap**: A stretch of time between events that no event covers, often one the
-investigation still has to explain.
+investigation still has to explain. A gap passes over an event recorded to the day, which
+says nothing about the time of day.
 
 _Avoid_: hole, blank
 

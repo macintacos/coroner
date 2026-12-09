@@ -6,13 +6,63 @@ import (
 	"time"
 
 	"charm.land/lipgloss/v2"
+
+	"github.com/macintacos/coroner/internal/timeline"
 )
 
-// rule is a full-width line carrying label, such as a gap or a date: style draws the line, and the
-// label takes style without its foreground.
-func (m Model) rule(label string, style lipgloss.Style) string {
-	head := indent + style.Render("──") + " " + style.UnsetForeground().Render(label) + " "
-	return m.fit(head + style.Render(strings.Repeat("─", max(m.width-lipgloss.Width(head), 2))))
+// listGaps are the silences of at least gapThreshold the event list shows, by the id of the event
+// each ends at: none under a filter, where a silence between matches says nothing of the timeline.
+func listGaps(events []timeline.Event, match Match) map[string]time.Duration {
+	gaps := map[string]time.Duration{}
+	if match.narrows() {
+		return gaps
+	}
+	for _, g := range timeline.Gaps(events, gapThreshold) {
+		gaps[events[g.Before].ID] = g.Duration
+	}
+
+	return gaps
+}
+
+// breaks are the lines above an event: newDay's rule when the event starts a day, and the gap that
+// ends at it. A loud gap is a rule of its own, or shares the day's rule when both fall there; a
+// quiet gap is a line of its own, below the day's rule when both fall there, its length in the
+// clock's column; a shorter gap is a mark in the row's gutter.
+func (m Model) breaks(gap time.Duration, newDay string) []string {
+	if gap >= loudGap {
+		label := m.styles.gap.UnsetForeground().Render(formatGap(gap) + " · nothing recorded")
+		if newDay != "" {
+			label = newDay + " · " + label
+		}
+		return []string{m.rule(label, m.styles.gap)}
+	}
+
+	var lines []string
+	if newDay != "" {
+		lines = append(lines, m.rule(newDay, lipgloss.NewStyle()))
+	}
+	if gap >= quietGap {
+		timelineColumnPad := ""
+		if m.columns.timeline > 0 {
+			timelineColumnPad = strings.Repeat(" ", m.columns.timeline+2)
+		}
+		lines = append(lines, m.fit(m.gapMark()+"  "+timelineColumnPad+formatGap(gap)))
+	}
+
+	return lines
+}
+
+// gapMark is the ┆ a quiet gap's line and a short gap's row start with, in the gap's colour
+// without its bold.
+func (m Model) gapMark() string {
+	return m.styles.gap.UnsetBold().Render("┆")
+}
+
+// rule is a full-width line carrying label, such as a date or a loud gap: line draws the line, and
+// label shows as its caller styled it.
+func (m Model) rule(label string, line lipgloss.Style) string {
+	head := indent + line.Render("──") + " " + label + " "
+	return m.fit(head + line.Render(strings.Repeat("─", max(m.width-lipgloss.Width(head), 2))))
 }
 
 // formatGap renders d to the minute, as in 47m, 1h05m or 2d03h.

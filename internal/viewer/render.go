@@ -9,14 +9,16 @@ import (
 	"github.com/charmbracelet/x/ansi"
 
 	"github.com/macintacos/coroner/internal/graphics"
-	"github.com/macintacos/coroner/internal/timeline"
 	"github.com/macintacos/coroner/internal/timetext"
 )
 
 const (
-	// gapThreshold is the shortest silence between events that gets its own row.
+	// gapThreshold is the shortest silence the event list shows: a mark in the next row's gutter.
 	gapThreshold = 5 * time.Minute
-	// loudGap is the shortest silence the viewer calls loud, which the strip labels with its length.
+	// quietGap is the shortest silence that gets a line of its own.
+	quietGap = 10 * time.Minute
+	// loudGap is the shortest silence the viewer calls loud: a rule in the list, labelled with its
+	// length in the strip.
 	loudGap       = 20 * time.Minute
 	maxTitleWidth = 32
 	indent        = "  "
@@ -30,7 +32,7 @@ type styles struct {
 }
 
 // newStyles colors only glyphs, rules and an overlay's timeline names, in the 16 ANSI colors so the
-// terminal's theme picks the shades; words stay in the default foreground, and only a gap is bold.
+// terminal's theme picks the shades; words stay in the default foreground, and only a loud gap is bold.
 func newStyles() styles {
 	s := lipgloss.NewStyle()
 	timelineColors := []color.Color{
@@ -50,7 +52,7 @@ func newStyles() styles {
 	}
 }
 
-// block is where an event's lines sit in the event list: the rules above it, its row and its
+// block is where an event's lines sit in the event list: the lines above it, its row and its
 // detail.
 type block struct {
 	top, row, bottom int
@@ -63,23 +65,16 @@ func (m Model) bodyLines() ([]string, []block) {
 		return []string{indent + m.emptyMessage()}, nil
 	}
 
-	gaps := map[int]time.Duration{}
-	for _, g := range timeline.Gaps(events, gapThreshold) {
-		gaps[g.Before] = g.Duration
-	}
-
 	lines := make([]string, 0, len(events))
 	blocks := make([]block, len(events))
 	day := ""
 	for i, e := range events {
 		top := len(lines)
-		if d, ok := gaps[i]; ok {
-			lines = append(lines, m.rule(formatGap(d), m.styles.gap))
-		}
+		newDay := ""
 		if eventDay := timetext.Read(e, m.opts.Location).Day; eventDay != day {
-			lines = append(lines, m.rule(date(eventDay).Format("Mon 2006-01-02"), lipgloss.NewStyle()))
-			day = eventDay
+			newDay, day = date(eventDay).Format("Mon 2006-01-02"), eventDay
 		}
+		lines = append(lines, m.breaks(m.gaps[e.ID], newDay)...)
 		row := len(lines)
 		lines = append(lines, m.row(e, i == m.cursor))
 		if m.expanded[e.ID] {
@@ -92,7 +87,7 @@ func (m Model) bodyLines() ([]string, []block) {
 }
 
 func (m Model) emptyMessage() string {
-	if len(m.match.Sources) > 0 || len(m.match.Tags) > 0 || m.match.Contains != "" {
+	if m.match.narrows() {
 		return "No events match. Press s, t or / to change the filter."
 	}
 

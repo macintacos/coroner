@@ -124,7 +124,8 @@ view were picked.
 - Row 2: how many events fall in each column, on an axis where each silence takes width in
   proportion to log(1 + its minutes), so a burst spreads out while a silence of days still
   reads longer than one of minutes. Silences of 20 minutes or more are labelled with their
-  length (`28m`, `3d`).
+  length (`28m`, `3d`). A day-precision event takes the column of the event before it and
+  labels no day of its own, so a timeline of them alone shows no strip.
 - Row 3: a bracket under the events whose row shows in the list, and `▲` under the cursor
   with its time and the timeline's short name and `#seq`. The cursor label goes after the
   bracket's right end, else before its left end, so both ends stay readable; only when
@@ -170,12 +171,19 @@ view were picked.
 
 ### Gaps
 
-- 20 minutes or more is a loud gap: a rule reading `28m · nothing recorded`. A loud gap
-  and a day break before the same event merge into one rule.
-- 10 to 20 minutes is a quiet `┆ 13m` line.
-- 5 to 10 minutes is a mark in the next row's gutter, distinct from the comment badge's
-  `│`.
+- 20 minutes or more is a loud gap: a rule, `── 28m · nothing recorded ───`, its line in
+  the gap colour and its label bold in the default foreground.
+- A loud gap and a day break before the same event merge into one rule, the day first:
+  `── Fri 2026-09-11 · 46m · nothing recorded ───`.
+- 10 to 20 minutes is a quiet `┆  13m` line, under the day's rule when a day starts at the
+  same event.
+- 5 to 10 minutes is a `┆` in the next row's gutter, distinct from the comment badge's
+  `│`. On the cursor row `›` takes the gutter.
+- Both `┆` sit in the gutter's first cell, in the gap colour without bold.
 - Each tier includes its lower bound and stops short of the next.
+- A day-precision event neither starts nor ends a gap. A gap's line stays right above the
+  event that ends it, even when an all-day row falls inside the silence.
+- Under a filter the list shows no gaps; the strip keeps the matches' silences.
 
 ### Glyphs and icons
 

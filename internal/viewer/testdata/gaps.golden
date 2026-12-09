@@ -1,0 +1,20 @@
+inc-7314-checkout  Checkout errors                     times in America/New_York
+9 events
+  ── Thu 2026-09-10 ────────────────────────────────────────────────────────────
+›  19:36:00 Checkout errors climb                                             #1
+┆  19:41:09 5xx jumps to 31%                                                  #2
+┆  19:50:00 Zendesk tickets spike                                             #3
+  ── 28m · nothing recorded ────────────────────────────────────────────────────
+   20:18:30 pg_stat_statements top query                                      #4
+┆  20:24:00 Hypothesis: index from 0194                                       #5
+┆  17m                                                                          
+   20:41:00 Index rebuilt                                                     #6
+  ── 3h17m · nothing recorded ──────────────────────────────────────────────────
+   23:58:30 Flag ramp to 50%                                                  #7
+  ── Fri 2026-09-11 ────────────────────────────────────────────────────────────
+   all day  Finance: 3,412 failed checkouts                                   #8
+┆  16m                                                                          
+   00:15:00 Flag ramp to 100%                                                 #9
+                                                                                
+
+enter expand • s source • t tag • / text • @ jump • ? keys • q quit

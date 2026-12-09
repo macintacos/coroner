@@ -13,8 +13,8 @@ mongo-outage  Primary election storm                   times in America/New_York
     │ The heartbeat timeout looks too tight                                     
     ▣ p99.png · 40×30 · 184 KB                                                  
     ▣ mongod.log · 2 MB                                                         
-  ── 46m ───────────────────────────────────────────────────────────────────────
-  ── Fri 2026-09-11 ────────────────────────────────────────────────────────────
+  ── Fri 2026-09-11 · 46m · nothing recorded ───────────────────────────────────
   ~00:01    Pager fires for db-2                              slack           #1
+┆  00:10    ↦30m Replica lag above 30s                        mongod          #4
 
 enter expand • s source • t tag • / text • @ jump • ? keys • q quit

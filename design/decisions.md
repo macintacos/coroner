@@ -35,12 +35,11 @@ Open items first, then the log, newest first.
   under reduced motion.
 - **Keys on the export page.** `viewer.js` gains `j`/`k`, `/`, `?` and `esc`, shows each
   control's key on the control, hides the hints behind a setting and on touch screens.
+- **Strip under a filter.** The strip under a filter still labels the matches' silences,
+  which the list no longer shows; whether it should follow the list is undecided.
 - **Links ([EXC-2549](https://linear.app/macintacos/issue/EXC-2549)).** The viewer loads
   links, lists them in the detail and counts them in the `⇄n` badge; `l` follows one and
   backspace comes back.
-- **Gap tiers ([EXC-2550](https://linear.app/macintacos/issue/EXC-2550)).** `bodyLines()`
-  in `internal/viewer/render.go` draws the three gap tiers, where today every gap of 5
-  minutes or more is the same bold rule.
 - **Search ([EXC-2551](https://linear.app/macintacos/issue/EXC-2551)).** `/` searches
   events and annotations, `n` and `N` step through the matches, and the text filter moves
   to `f`.
@@ -88,6 +87,36 @@ Open items first, then the log, newest first.
   through [the command checklist](../docs/contributing/command-checklist.md), and docs
   pages that show this output under a `console` prompt change with it.
 - **Docs site.** `zensical.toml` takes its palette from the export's tokens.
+
+## 2026-12-08: gap tiers
+
+Settled while building the viewer's gap tiers
+([EXC-2550](https://linear.app/macintacos/issue/EXC-2550/make-long-gaps-stand-out-from-short-ones)).
+The conventions are in [`patterns.md`](patterns.md#gaps).
+
+- **Rule shape:** a loud gap's rule keeps the day rule's leading `──`, so days and loud
+  gaps share one shape. Chosen over layout A's label at the line's start.
+- **Loud label:** bold in the default foreground, on a line in the gap colour at full
+  strength. Chosen over layout A's yellow label on a half-opacity line, which the contrast
+  floors rule out.
+- **Merged rule:** the day first, then the gap, so dates stay in one column down the list.
+  Chosen over the gap first.
+- **Gutter glyph:** `┆` for both the 5–10 minute mark and the quiet line, in the gutter's
+  first cell, with `›` winning on the cursor row. Chosen over a glyph per tier, and apart
+  from the comment badge's `│`.
+- **Quiet line:** `┆  13m`, its length starting in the clock's column. Chosen over the
+  `┆ 13m` patterns.md recorded before.
+- **A silence across an all-day row:** the gap's line stays right above the event that
+  ends it, below the all-day row. Chosen over a line above the day's rule, which would put
+  a quiet line directly above a day rule or merge a loud one into it.
+- **Day-precision events:** a silence passes over them. Chosen over their stored midnight,
+  which drew silences that never happened. In the strip such an event takes the column of
+  the event before it and labels no day of its own, so a timeline of them alone shows no
+  strip, and a jump past the end is measured from the last event with a time of day or,
+  when no event has one, from the last event's day.
+- **Filter:** the list shows no gaps under a filter, and the strip keeps the matches'
+  silences. Chosen over gaps measured between the matches, which say nothing of the
+  timeline. Whether the strip follows the list is an open item.
 
 ## 2026-12-08: event detail
 

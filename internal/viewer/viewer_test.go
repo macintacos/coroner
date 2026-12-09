@@ -227,8 +227,8 @@ func sgrBefore(shown, text string) string {
 	return matches[len(matches)-1][1]
 }
 
-// expectFloors fails unless every SGR in shown keeps the contrast floors: nothing faint, bold only
-// on a gap rule's line and length, and a foreground colour only on a gap rule's line, a strip
+// expectFloors fails unless every SGR in shown keeps the contrast floors: nothing faint, bold
+// only on a loud gap's line and label, and a foreground colour only on a gap's line or ┆, a strip
 // silence's dots, evidence's ▌ or one of names.
 func expectFloors(shown string, names ...string) {
 	GinkgoHelper()
@@ -236,10 +236,10 @@ func expectFloors(shown string, names ...string) {
 		params, text := strings.Split(sgr[1], ";"), sgr[2]
 		Expect(params).NotTo(ContainElement("2"), "faint before %q", text)
 		if slices.Contains(params, "1") {
-			Expect(text).To(MatchRegexp(`^(─+|[0-9][0-9dhms]*)$`), "bold before %q", text)
+			Expect(text).To(MatchRegexp(`^(─+|[0-9][0-9dhms]* · nothing recorded)$`), "bold before %q", text)
 		}
 		if slices.ContainsFunc(params, func(p string) bool { return regexp.MustCompile(`^(3[0-7]|9[0-7])$`).MatchString(p) }) {
-			Expect(text == "▌" || slices.Contains(names, strings.TrimSpace(text)) || regexp.MustCompile(`^(─+|·+)$`).MatchString(text)).
+			Expect(text == "▌" || slices.Contains(names, strings.TrimSpace(text)) || regexp.MustCompile(`^(─+|·+|┆)$`).MatchString(text)).
 				To(BeTrue(), "foreground %v before %q", params, text)
 		}
 	}
@@ -384,6 +384,7 @@ var _ = Describe("the viewer", func() {
 			expectFloors(profiled(m(l), colorprofile.ANSI), names...)
 		},
 		Entry("the list", func(l *loader) tea.Model { return open(fixture(), viewer.Match{}, l) }),
+		Entry("gaps of every tier", func(l *loader) tea.Model { return open(gapTiers(), viewer.Match{}, l) }),
 		Entry("an expanded event", func(l *loader) tea.Model {
 			m, _ := press(open(fixture(), viewer.Match{}, l), "enter")
 			return m
@@ -429,7 +430,7 @@ var _ = Describe("the viewer", func() {
 
 			Expect(sgrBefore(shown, "46m")).NotTo(MatchRegexp(foreground), shown)
 			Expect(sgrBefore(shown, "Thu 2026-09-10")).NotTo(MatchRegexp(foreground), shown)
-			gapLine := regexp.MustCompile(`.*23h17m.*`).FindString(shown)
+			gapLine := regexp.MustCompile(`.*46m.*`).FindString(shown)
 			Expect(sgrBefore(gapLine, "───")).To(MatchRegexp(`(^|;)33(;|$)`), shown)
 		})
 
@@ -1306,7 +1307,15 @@ var _ = Describe("the viewer", func() {
 			m, _ = press(typeText(m, "Sep 20"), "enter")
 
 			Expect(cursorLine(m)).To(ContainSubstring("#5"))
-			Expect(screen(m)).To(ContainSubstring("Sep 20 is 8d00h past the end"))
+			Expect(screen(m)).To(ContainSubstring("Sep 20 is 8d23h past the end"))
+		})
+
+		It("says how far past the end a later time falls in a timeline of day-precision events", func() {
+			m, _ := press(open(days(), viewer.Match{}, l), "@")
+			m, _ = press(typeText(m, "Sep 30"), "enter")
+
+			Expect(cursorLine(m)).To(ContainSubstring("#3"))
+			Expect(screen(m)).To(ContainSubstring("Sep 30 is 14d00h past the end"))
 		})
 
 		It("says how far before the start an earlier time falls", func() {
@@ -1347,7 +1356,7 @@ var _ = Describe("the viewer", func() {
 			m, _ = press(m, "G", "@")
 			m, _ = press(typeText(m, "around 2026-09-20T00:00:00.000000000-04:00"), "enter")
 
-			Expect(screen(m)).To(ContainSubstring("is 8d00h past the"))
+			Expect(screen(m)).To(ContainSubstring("is 8d23h past the"))
 			Expect(strings.Split(screen(m), "\n")).To(HaveLen(20))
 		})
 

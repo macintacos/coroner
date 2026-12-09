@@ -85,11 +85,11 @@ jq -r -s 'INDEX(.[] | select(.type == "event"); .id) as $events | .[] | select(.
 jq's `fromdateiso8601` rejects fractional seconds
 ([jqlang/jq#2224](https://github.com/jqlang/jq/issues/2224)), so strip the fraction before
 converting a time to Unix seconds. A gap runs from the latest time an earlier event
-covers, its `ended_at` or else its `occurred_at`, to the next event. This recipe prints
-every gap of ten minutes or more:
+covers, its `ended_at` or else its `occurred_at`, to the next event; an event recorded to
+the day neither starts nor ends one. This recipe prints every gap of ten minutes or more:
 
 ```sh
-jq -r -s 'def secs: sub("\\.[0-9]+Z$"; "Z") | fromdateiso8601; map(select(.type == "event")) | foreach .[] as $e ({}; ($e.occurred_at | secs) as $at | .gap = $at - (.covered // $at) | .covered = ([.covered // $at, $at, ($e.ended_at // empty | secs)] | max); select(.gap >= 600) | "\(.gap / 60 | floor) min before #\($e.seq) \($e.text)")' rca.jsonl
+jq -r -s 'def secs: sub("\\.[0-9]+Z$"; "Z") | fromdateiso8601; map(select(.type == "event" and .precision != "day")) | foreach .[] as $e ({}; ($e.occurred_at | secs) as $at | .gap = $at - (.covered // $at) | .covered = ([.covered // $at, $at, ($e.ended_at // empty | secs)] | max); select(.gap >= 600) | "\(.gap / 60 | floor) min before #\($e.seq) \($e.text)")' rca.jsonl
 ```
 
 ```text

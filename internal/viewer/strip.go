@@ -85,8 +85,8 @@ func eventColumns(n int, gaps []timeline.Gap, width int) []int {
 	return cols
 }
 
-// dayRow labels the column of each day's first event with the day, where the label fits. The
-// last day always shows, and an earlier label shows only where it leaves a space before it.
+// dayRow labels each day at the column of its first event with a time of day, where the label fits.
+// The last day always shows, and an earlier label shows only where it leaves a space before it.
 func (s *strip) dayRow(events []timeline.Event, zone *time.Location) string {
 	type dayLabel struct {
 		at    int
@@ -96,7 +96,7 @@ func (s *strip) dayRow(events []timeline.Event, zone *time.Location) string {
 	day := ""
 	for i, e := range events {
 		r := timetext.Read(e, zone)
-		if r.Day == day {
+		if e.Precision == timeline.PrecisionDay || r.Day == day {
 			continue
 		}
 		day = r.Day
