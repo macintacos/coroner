@@ -467,8 +467,8 @@ enter expand • s/t/f filter • n/N match • @ jump • l link • ? keys •
 Each prompt opens holding the current value. `enter` applies it and `esc` closes it
 unchanged; an empty value clears that filter. Filters combine, so each prompt builds on
 the others. The viewer rereads the database, and the cursor stays on its event when the
-event still matches. With no event left, the viewer says
-`No events match. x clears the filter; s, t or f change it.`
+event still matches, and otherwise moves to the matching event nearest it in time. With no
+event left, the viewer says `No events match. x clears the filter; s, t or f change it.`
 
 The prompts suggest the timeline's own sources and tags, the latest first; `f` suggests
 both. The matches show on the key bar's line, under the prompt, the current one marked
@@ -510,9 +510,20 @@ events. Either message clears at the next key.
 
 ## Refresh
 
-`r` rereads the database under the current filter and keeps the cursor on its event, for
-instance after `coroner event add` in another terminal. The footer leaves `r` out; `?`
-lists it.
+The viewer rereads the database on its own when it changes, for instance while an agent
+runs `coroner event add` in another terminal. It checks the size and modification time of
+the database's files every 2 seconds, opening nothing, and once a burst of writes settles
+it rereads the timelines under the current filter, so a new event shows within about 3
+seconds. The status line then says how many events arrived, as `3 new events`, adding
+`· 2 hidden by the filter` when the filter hides some; the count adds up until the next
+key. When a reread fails, the status line says why and the events shown stay. While a
+prompt is open the viewer waits, and rereads once the prompt closes.
+
+The cursor stays on its event, on the same line of the screen where the list allows. When
+its event was deleted, the cursor moves to the event nearest it in time. Expanded events,
+the search and its matches, and the way back from `l` stay as they were.
+
+`r` rereads at once. The footer leaves `r` out; `?` lists it.
 
 ## Keys
 

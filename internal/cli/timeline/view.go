@@ -124,6 +124,9 @@ func openViewer(ctx context.Context, app clikit.App, inv clikit.Invocation, z cl
 		Location:  z.Loc,
 		ZoneLabel: z.Label,
 		Now:       app.Now,
+		// Not -shm: every read writes it, the viewer's own included, so watching it reloads forever.
+		Watch: []string{inv.Cfg.DBPath, store.WALPath(inv.Cfg.DBPath)},
+		Stat:  app.Stat,
 	}
 	if inv.Timelines.Overlay != nil {
 		opts.Overlay = *inv.Timelines.Overlay

@@ -131,6 +131,10 @@ view were picked.
   can't be a source or tag gets the grammar: `· use a-z, 0-9 and . _ : / -`.
 - The status line holds the open prompt. Otherwise it holds the newest message, which the
   next key clears.
+- When a change to the database rereads the timelines, the status line says how many
+  events arrived, `3 new events`, and `· 2 hidden by the filter` when the filter hides
+  some. The count adds up until the next key, and it never replaces another message. A
+  change waits while a prompt is open.
 - The key bar's source, tag and text filter keys share one `s/t/f filter` hint. From a
   submitted search until esc or a blank search clears it, `n/N match` stands in for
   `/ search`. After `@ jump` the bar shows `l link`, or `bksp back` in its place while

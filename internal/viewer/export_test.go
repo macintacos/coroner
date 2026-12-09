@@ -5,6 +5,7 @@ import (
 	"strconv"
 	"time"
 
+	tea "charm.land/bubbletea/v2"
 	"charm.land/lipgloss/v2"
 	"github.com/charmbracelet/colorprofile"
 )
@@ -88,4 +89,30 @@ type ImageMsg = imageMsg
 // Meant is meant, for specs to pin the rule on names alone.
 func Meant(names []string, typed string) string {
 	return meant(names, typed)
+}
+
+// Observe is what each check finds, from the first, when the watched file has each of sizes in
+// turn: "unchanged", "settling" or "settled".
+func Observe(sizes ...int64) []string {
+	names := map[change]string{unchanged: "unchanged", settling: "settling", settled: "settled"}
+	var w watch
+	var found []string
+	for _, size := range sizes {
+		var c change
+		w, c = w.observe([]fileState{{size: size, exists: true}})
+		found = append(found, names[c])
+	}
+
+	return found
+}
+
+// Watched is m after a reload of the watched files lands, having read snapshot or failed with err.
+func Watched(m tea.Model, snapshot Snapshot, err error) tea.Model {
+	v, ok := m.(Model)
+	if !ok {
+		panic("Watched takes the viewer's Model")
+	}
+
+	next, _ := v.loaded(loadedMsg{snapshot: snapshot, match: v.pending, err: err, seq: v.seq, cause: watchedLoad})
+	return next
 }

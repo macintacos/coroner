@@ -114,7 +114,7 @@ func (m Model) followCursor() (tea.Model, tea.Cmd) {
 }
 
 // followNumber follows the cursor event's link numbered value in its detail.
-func (m Model) followNumber(value string) (tea.Model, tea.Cmd) {
+func (m Model) followNumber(value string) (Model, tea.Cmd) {
 	if value == "" || len(m.snapshot.Events) == 0 {
 		return m, nil
 	}

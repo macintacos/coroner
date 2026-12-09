@@ -5,8 +5,12 @@
 1. **The viewer never holds the database open:** it reads only through `Options.Load`,
    which opens the store, reads in deferred transactions and closes it on every call.
    Never keep a `*store.Store`, a connection or a transaction in the model, and never read
-   while rendering: an agent keeps running `coroner event add` while a person watches. The
-   `viewer-no-store` depguard rule in [`.golangci.yml`](../../.golangci.yml) fails any
+   while rendering: an agent keeps running `coroner event add` while a person watches. It
+   notices a change by checking the size and modification time of the files
+   `Options.Watch` names, the database and its `-wal`, never its `-shm`, which every read
+   writes, through `Options.Stat` in a command; a check opens nothing, and only a change
+   calls `Load`. Never watch through `PRAGMA data_version`, which needs a held connection.
+   The `viewer-no-store` depguard rule in [`.golangci.yml`](../../.golangci.yml) fails any
    non-test viewer file that imports `internal/store`. The timeline picker reads nothing
    itself: its rows arrive in `PickOptions`, read from a store the command closes before
    the picker opens.
