@@ -112,6 +112,10 @@ view were picked.
   list keeps at least 15 rows; otherwise all timelines share one strip (§ Strip).
 - The status line holds the open prompt. Otherwise it holds the newest message, which the
   next key clears.
+- The key bar's source, tag and text filter keys share one `s/t/f filter` hint. From a
+  submitted search until esc or a blank search clears it, `n/N match` stands in for
+  `/ search`. After `@ jump` the bar shows `l link`, or `bksp back` in its place while
+  there is a way back; at 80 columns there is room for only one.
 - The time zone shows once, in the header.
 - The screen works down to 60×20, where the list keeps at least 12 rows.
 
@@ -155,6 +159,7 @@ view were picked.
   drops its source, then its badges, before its text shrinks.
 - An interval's length reads `↦1h36m`, before its text.
 - An event's `cause:` tag shows on its row. Its other tags show in the detail.
+- The gutter's second cell holds `◆` on a row the search matches, and is blank otherwise.
 
 ### Detail
 
@@ -188,6 +193,23 @@ view were picked.
 - A day-precision event neither starts nor ends a gap. A gap's line stays right above the
   event that ends it, even when an all-day row falls inside the silence.
 - Under a filter the list shows no gaps; the strip keeps the matches' silences.
+
+### Search
+
+- A match is an event whose text, or the body of one of its annotations, holds the query,
+  ASCII letters folded. Search reads the events listed and never hides or reorders one.
+- A matched row carries `◆` in the gutter's second cell. In a matched event's detail,
+  every line the query shows on carries `◆` in the same cell, so matches line up in one
+  lane.
+- Each place the query shows, on an unselected row or a detail line, is underlined. The
+  cursor row keeps its `◆` but no underline, since it is in reverse video. With `NO_COLOR`
+  the underline goes, and the `◆` lane alone says where the query shows.
+- When enter, `n` or `N` lands on an event whose annotation holds the query, the event's
+  detail opens, and the list scrolls so the first marked detail line shows.
+- The status line says `match 2 of 5`, adding `, wrapped to the first` or
+  `, wrapped to the last` on a wrap. A query nothing matches says `no match for "…"`, and
+  `n` or `N` with no search says `press / to search`.
+- Esc clears the search and its marks.
 
 ### Glyphs and icons
 
@@ -237,11 +259,10 @@ view were picked.
 
 ### Keys
 
-Today's keys, the viewer's in `newKeyMap()` in `internal/viewer/keys.go` and the picker's
-bubbles list keys that `Pick()` sets in `internal/viewer/picker.go`, keep their meaning,
-except `/` in the list, which moves from the text filter to search; the picker's `/` stays
-its filter. Later children of [EXC-2050](https://linear.app/macintacos/issue/EXC-2050) add
-these:
+Today's keys are the viewer's in `newKeyMap()` in `internal/viewer/keys.go` and the
+picker's bubbles list keys that `Pick()` sets in `internal/viewer/picker.go`; the list's
+`/` searches and the picker's `/` filters. Later children of
+[EXC-2050](https://linear.app/macintacos/issue/EXC-2050) add these:
 
 | Key | Where | Does | Lands in |
 | -- | -- | -- | -- |
@@ -249,9 +270,6 @@ these:
 | `]`, `[` | list | next, previous loud gap | [EXC-2554](https://linear.app/macintacos/issue/EXC-2554/add-keys-for-gaps-days-and-half-pages) |
 | `}`, `{` | list | next, previous day | [EXC-2554](https://linear.app/macintacos/issue/EXC-2554/add-keys-for-gaps-days-and-half-pages) |
 | `E` | list | expand or collapse every event | [EXC-2554](https://linear.app/macintacos/issue/EXC-2554/add-keys-for-gaps-days-and-half-pages) |
-| `/` | list | search | [EXC-2551](https://linear.app/macintacos/issue/EXC-2551/search-events-and-annotations-with-nn) |
-| `n`, `N` | list | next, previous match | [EXC-2551](https://linear.app/macintacos/issue/EXC-2551/search-events-and-annotations-with-nn) |
-| `f` | list | filter by text, which `/` does today | [EXC-2551](https://linear.app/macintacos/issue/EXC-2551/search-events-and-annotations-with-nn) |
 | `x` | list | clear every filter | [EXC-2552](https://linear.app/macintacos/issue/EXC-2552/make-filters-visible-and-easy-to-clear) |
 | tab | prompt | accept the suggestion or did-you-mean | [EXC-2552](https://linear.app/macintacos/issue/EXC-2552/make-filters-visible-and-easy-to-clear) |
 | `i` | list | the timeline overview | [EXC-2556](https://linear.app/macintacos/issue/EXC-2556/show-a-timelines-overview-and-refs) |

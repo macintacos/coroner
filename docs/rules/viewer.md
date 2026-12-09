@@ -10,10 +10,12 @@
    non-test viewer file that imports `internal/store`. The timeline picker reads nothing
    itself: its rows arrive in `PickOptions`, read from a store the command closes before
    the picker opens.
-2. **Filtering re-queries the store:** a filter key changes the viewer's `Match` and calls
-   `Load`, so the viewer keeps exactly the events `coroner event list` keeps with the same
-   flags. Never filter or sort events in memory. The picker's `/` narrows its timeline
-   rows in memory, which filters no events.
+2. **Filtering re-queries the store; search reads the snapshot:** a filter key changes the
+   viewer's `Match` and calls `Load`, so the viewer keeps exactly the events
+   `coroner event list` keeps with the same flags. Never filter or sort events in memory.
+   Search looks through the loaded snapshot, the listed events' text and their
+   annotations' bodies, with no store query, and never hides or reorders events. The
+   picker's `/` narrows its timeline rows in memory, which filters no events.
 3. **Order and gaps come from the domain:** events arrive in `timeline.CompareEvents`
    order, and the list's gaps and the strip's silences come from `timeline.Gaps`. Never
    compute either in the view. Day headings come from `timetext`'s `Reading.Day`, the day
@@ -47,7 +49,8 @@
    escaping.
 8. **The detail wraps once per width:** `detailCache` holds expanded events' and
    annotations' wrapped lines, rebuilt when the snapshot or the width changes. Never wrap
-   in `View()` or on a cursor move.
+   in `View()` or on a cursor move. Search marks are laid over the cached lines when the
+   list is built, never written into the cache.
 9. **A link reads through `linkLabel`:** `Snapshot.Links` holds each link once with both
    its ends, read in `Load`'s transaction, and `linkLabel` in `internal/viewer/links.go`
    is the only place a link's relation and its target's short name become text. The detail

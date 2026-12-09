@@ -232,8 +232,11 @@ func sgrBefore(shown, text string) string {
 // silence's dots, evidence's ▌ or one of names.
 func expectFloors(shown string, names ...string) {
 	GinkgoHelper()
-	for _, sgr := range regexp.MustCompile(`\x1b\[([0-9;]*)m([^\x1b\n]*)`).FindAllStringSubmatch(shown, -1) {
+	for _, sgr := range regexp.MustCompile(`\x1b\[([0-9;]*)m([^\x1b\n]*)(\x1b\[0?m)?`).FindAllStringSubmatch(shown, -1) {
 		params, text := strings.Split(sgr[1], ";"), sgr[2]
+		if text == "" && sgr[3] != "" {
+			continue // lipgloss.StyleRanges reopens a line's style just before its reset
+		}
 		Expect(params).NotTo(ContainElement("2"), "faint before %q", text)
 		if slices.Contains(params, "1") {
 			Expect(text).To(MatchRegexp(`^(─+|[0-9][0-9dhms]* · nothing recorded)$`), "bold before %q", text)
@@ -366,7 +369,7 @@ var _ = Describe("the viewer", func() {
 			all, fieldCount := viewer.Styles()
 			glyphs := map[string]bool{"gap": true, "evidence": true} // the gap's ── line, evidence's ▌
 
-			Expect(fieldCount).To(Equal(5), "styles has a field Styles misses: add it to Styles in export_test.go")
+			Expect(fieldCount).To(Equal(6), "styles has a field Styles misses: add it to Styles in export_test.go")
 			for name, s := range all {
 				Expect(s.GetFaint()).To(BeFalse(), name)
 				Expect(s.GetBold()).To(Equal(name == "gap"), name)
@@ -423,6 +426,11 @@ var _ = Describe("the viewer", func() {
 		Entry("a jump's message", func(l *loader) tea.Model {
 			m, _ := press(open(fixture(), viewer.Match{}, l), "@")
 			m, _ = press(typeText(m, "Sep 20"), "enter")
+			return m
+		}),
+		Entry("a search's matches", func(l *loader) tea.Model {
+			m, _ := press(open(fixture(), viewer.Match{}, l), "/")
+			m, _ = press(typeText(m, "ed"), "enter", "n")
 			return m
 		}),
 		Entry("the strip", func(l *loader) tea.Model {
@@ -1132,16 +1140,16 @@ var _ = Describe("the viewer", func() {
 			Expect(l.matches).To(HaveExactElements(HaveField("Tags", []string{"phase:detect", "election"})))
 		})
 
-		It("loads events whose text contains what / is given", func() {
-			m, _ := press(open(fixture(), initial, l), "/")
+		It("loads events whose text contains what f is given", func() {
+			m, _ := press(open(fixture(), initial, l), "f")
 			_, cmd := press(typeText(m, " stepped"), "enter")
 			settle(m, cmd)
 
 			Expect(l.matches).To(HaveExactElements(HaveField("Contains", "primary stepped")))
 		})
 
-		It("matches the text / is given as typed, spaces included", func() {
-			m, _ := press(open(fixture(), viewer.Match{}, l), "/")
+		It("matches the text f is given as typed, spaces included", func() {
+			m, _ := press(open(fixture(), viewer.Match{}, l), "f")
 			_, cmd := press(typeText(m, " primary "), "enter")
 			settle(m, cmd)
 
@@ -1149,7 +1157,7 @@ var _ = Describe("the viewer", func() {
 		})
 
 		It("clears the text filter given only spaces", func() {
-			m, _ := press(open(fixture(), initial, l), "/")
+			m, _ := press(open(fixture(), initial, l), "f")
 			for range len("primary") {
 				m, _ = m.Update(tea.KeyPressMsg{Code: tea.KeyBackspace})
 			}
@@ -1517,7 +1525,7 @@ var _ = Describe("the viewer", func() {
 		})
 
 		It("types q into an open prompt rather than quitting", func() {
-			m, _ := press(open(fixture(), viewer.Match{}, l), "/")
+			m, _ := press(open(fixture(), viewer.Match{}, l), "f")
 			m, _ = press(m, "q")
 			_, cmd := press(m, "enter")
 

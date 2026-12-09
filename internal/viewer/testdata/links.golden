@@ -17,4 +17,4 @@ inc-7314-checkout  Checkout 5xx storm during the Early Access email blast times�
     ▌ ledger=> EXPLAIN (ANALYZE, BUFFERS) SELECT id, line_item_id, amount_mino…→
     ▌ ledger->   FROM tax_adjustments WHERE order_id = 'ord_01JD4X9K2M7Q' ORDE…→
 
-enter expand • s source • t tag • / text • @ jump • l link • ? keys • q quit
+enter expand • s/t/f filter • / search • @ jump • l link • ? keys • q quit

@@ -17,4 +17,4 @@ inc-7314-checkout  Checkout 5xx storm during the Early Access email blast times�
     ▌ ledger=> EXPLAIN (ANALYZE, BUFFERS) SELECT id, line_item_id, amount_mino…→
 inc-7314-ledger-db#16 isn't open here. To see it too, run: coroner timeline view 
 -t 'inc-7314-checkout' -t 'inc-7314-ledger-db'                                   
-enter expand • s source • t tag • / text • @ jump • l link • ? keys • q quit
+enter expand • s/t/f filter • / search • @ jump • l link • ? keys • q quit

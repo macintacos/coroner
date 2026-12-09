@@ -17,4 +17,4 @@ inc-7314-checkout  Checkout failures                   times in America/New_York
     │ 19:03.                                                                    
     ▣ p99.png · 184 KB                                                          
 
-enter expand • s source • t tag • / text • @ jump • l link • ? keys • q quit
+enter expand • s/t/f filter • / search • @ jump • l link • ? keys • q quit

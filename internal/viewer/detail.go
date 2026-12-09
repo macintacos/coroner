@@ -48,7 +48,12 @@ func (m Model) detailLines(e timeline.Event) []string {
 		lines = append(lines, m.attachmentLines(m.attachments[a.ID], m.annotationPrefix(a))...)
 	}
 
-	return append(lines, m.attachmentLines(m.attachments[e.ID], expandedIndent)...)
+	lines = append(lines, m.attachmentLines(m.attachments[e.ID], expandedIndent)...)
+	if m.search.matched[e.ID] {
+		return m.marked(lines)
+	}
+
+	return lines
 }
 
 // eventBlock is e's text wrapped, its meta line, its tags and its links, each after the detail's

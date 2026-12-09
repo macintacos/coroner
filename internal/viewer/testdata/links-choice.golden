@@ -17,4 +17,4 @@ inc-7314-checkout + inc-7314-ledger-db                 times in America/New_York
     ▣ traffic-rps.png · 41 KB                                                   
   checkout    19:04:30 Monitor warning: checkout-api…  datadog      │1       #42
 Follow link: its number in the detail                                           
-enter expand • s source • t tag • / text • @ jump • l link • ? keys • q quit
+enter expand • s/t/f filter • / search • @ jump • l link • ? keys • q quit

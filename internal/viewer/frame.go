@@ -65,7 +65,12 @@ func (m Model) footer() string {
 
 	h := m.help
 	h.SetWidth(m.width)
-	return line + "\n" + h.ShortHelpView(keys.ShortHelp())
+	bar := keys.ShortHelp()
+	if m.search.query != "" {
+		bar = keys.SearchHelp()
+	}
+
+	return line + "\n" + h.ShortHelpView(bar)
 }
 
 // keyHelp lists every key, filling the space the event list takes.

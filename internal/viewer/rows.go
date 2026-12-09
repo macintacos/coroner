@@ -108,8 +108,8 @@ func (w widths) fit(width int) columns {
 	return c
 }
 
-// fixed is the cells a row takes besides its text: row's gutter, time and separators, so the two
-// change together.
+// fixed is the cells a row takes besides its text: row's two leading cells (gap or cursor mark,
+// then match mark), time and separators, so the two change together.
 func (c columns) fixed() int {
 	n := len(indent) + timeWidth + 1 + 2 + c.seq
 	if c.timeline > 0 {
@@ -134,7 +134,11 @@ func (m Model) row(e timeline.Event, selected bool) string {
 		evidence = lipgloss.Style{}
 	}
 
-	line := timeCell(e, m.opts.Location) + " " + pad(ansi.Truncate(textCell(e), c.text, "…"), c.text) + "  "
+	text := ansi.Truncate(textCell(e), c.text, "…")
+	if !selected && m.search.matched[e.ID] {
+		text = highlight(text, m.search.query, m.styles.searchMatch)
+	}
+	line := timeCell(e, m.opts.Location) + " " + pad(text, c.text) + "  "
 	if c.source > 0 {
 		line += pad(ansi.Truncate(sourceText(e), c.source, "…"), c.source) + " "
 	}
@@ -152,20 +156,24 @@ func (m Model) row(e timeline.Event, selected bool) string {
 		line = tint.Render(name) + "  " + line
 	}
 
+	mark := " "
+	if m.search.matched[e.ID] {
+		mark = matchMark
+	}
 	if selected {
-		return m.styles.selected.Render(m.fit("› " + line))
+		return m.styles.selected.Render(m.fit("›" + mark + line))
 	}
 
-	return m.fit(m.gutter(e) + line)
+	return m.fit(m.gapCell(e) + mark + line)
 }
 
-// gutter is the two cells an unselected row starts with: a short gap's mark when one ends at e.
-func (m Model) gutter(e timeline.Event) string {
+// gapCell is the one cell an unselected row starts with: a short gap's mark when one ends at e.
+func (m Model) gapCell(e timeline.Event) string {
 	if gap, ok := m.gaps[e.ID]; ok && gap < quietGap {
-		return m.gapMark() + " "
+		return m.gapMark()
 	}
 
-	return indent
+	return " "
 }
 
 // timeCell is a ~ for an approximate time or a space, then the start's clock to the second, or all
