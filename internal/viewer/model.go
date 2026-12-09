@@ -198,6 +198,8 @@ type Model struct {
 	blocks  []block
 	widths  widths
 	columns columns
+	// listWidth is the event list's width, in cells.
+	listWidth int
 	// strip is the time strip for the snapshot on its axis, rebuilt only when the snapshot or its
 	// axis width changes, when lanes come or go, or when = changes the rows.
 	strip *strip
@@ -952,8 +954,9 @@ func nearest(events []timeline.Event, e timeline.Event) int {
 func (m Model) render() Model {
 	m.cursor = max(min(m.cursor, len(m.list.rows)-1), 0)
 	m.widths = m.measure(m.snapshot.allEvents())
-	m.widths.timeline = timelineWidth(m.shortNames, m.width)
-	m.columns = m.widths.fit(m.width)
+	m.listWidth = m.width
+	m.widths.timeline = timelineWidth(m.shortNames, m.listWidth)
+	m.columns = m.widths.fit(m.listWidth)
 	if len(m.snapshot.Timelines) > 1 {
 		m.legendText = m.legend()
 	}
@@ -1000,7 +1003,7 @@ func (m Model) moveTo(i int) Model {
 // it and its detail show, or, for an event taller than the list, so the list shows nothing but its
 // lines; and sizes the overview to the same height.
 func (m Model) scroll() Model {
-	m.body.SetWidth(m.width)
+	m.body.SetWidth(m.listWidth)
 	m.body.SetHeight(m.bodyHeight())
 	m.body.SetContentLines(m.lines)
 	m.overview.SetWidth(m.width)

@@ -77,7 +77,7 @@ func (m Model) eventBlock(e timeline.Event) []string {
 
 // detailWidth is the cells a detail line has after the detail's indent.
 func (m Model) detailWidth() int {
-	return m.width - lipgloss.Width(expandedIndent)
+	return m.details.width - lipgloss.Width(expandedIndent)
 }
 
 // metaItems are e's timeline and its title with several timelines open, then its source pill,
@@ -160,7 +160,7 @@ func (m Model) tagPills(tags []string) []string {
 // after │ and wrapped.
 func (m Model) annotationBlock(a timeline.Annotation) []string {
 	prefix := m.annotationPrefix(a)
-	lines := []string{m.fit(expandedIndent + m.annotationHead(a))}
+	lines := []string{m.fitDetail(expandedIndent + m.annotationHead(a))}
 	switch a.Kind {
 	case timeline.AnnotationEvidence:
 		for line := range strings.SplitSeq(printable(a.Body), "\n") {
@@ -213,7 +213,7 @@ func (m Model) annotationHead(a timeline.Annotation) string {
 
 // wrapped is text broken between words to fit the window after prefix, each line after prefix in style.
 func (m Model) wrapped(prefix, text string, style lipgloss.Style) []string {
-	limit := max(m.width-lipgloss.Width(prefix), 1)
+	limit := max(m.details.width-lipgloss.Width(prefix), 1)
 	var lines []string
 	for line := range strings.SplitSeq(ansi.Wrap(text, limit, ""), "\n") {
 		lines = append(lines, prefix+style.Render(line))
@@ -253,7 +253,7 @@ func (m Model) packed(items []string, sep string) []string {
 
 // cut is prefix and line cut to the window's width, ending in …→ where it was cut.
 func (m Model) cut(prefix, line string) string {
-	return ansi.Truncate(prefix+line, m.width, "…→")
+	return ansi.Truncate(prefix+line, m.details.width, "…→")
 }
 
 // attachmentLines are attachments, each after prefix as the attachment icon and its caption, an
@@ -268,13 +268,13 @@ func (m Model) attachmentLines(attachments []timeline.Attachment, prefix string)
 		}
 		if shown.state == imageSent {
 			for _, cells := range graphics.Cells(shown.id, shown.grid) {
-				lines = append(lines, m.fit(prefix+cells))
+				lines = append(lines, m.fitDetail(prefix+cells))
 			}
 		}
 		line := m.icon(icons.Attachment) + " " + caption.String()
 		number, listed := m.attachmentNumbers[a.ID]
 		if !listed {
-			lines = append(lines, m.fit(prefix+line))
+			lines = append(lines, m.fitDetail(prefix+line))
 			continue
 		}
 		if number != "" {
@@ -284,7 +284,7 @@ func (m Model) attachmentLines(attachments []timeline.Attachment, prefix string)
 		if m.unopened(a) == "" {
 			hint = "  o open"
 		}
-		lines = append(lines, ansi.Truncate(prefix+line, m.width-lipgloss.Width(hint), "…")+hint)
+		lines = append(lines, ansi.Truncate(prefix+line, m.details.width-lipgloss.Width(hint), "…")+hint)
 	}
 
 	return lines

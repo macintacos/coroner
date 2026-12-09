@@ -147,7 +147,7 @@ func (m Model) bodyLines() ([]string, []block) {
 			lines = append(lines, m.detailLines(e)...)
 			for _, c := range m.list.folded[e.ID] {
 				t := m.timelineIndex[c.TimelineID]
-				lines = append(lines, m.fit(expandedIndent+m.bar(t)+m.shortNames[t]+" "+seqText(c)))
+				lines = append(lines, m.fitDetail(expandedIndent+m.bar(t)+m.shortNames[t]+" "+seqText(c)))
 				lines = append(lines, m.detailLines(c)...)
 			}
 		}
@@ -172,7 +172,7 @@ func (m Model) emptyLines() []string {
 
 	return []string{
 		indent + "No events yet. Add one with:",
-		m.fit(expandedIndent + "coroner event add -t " + shellQuote(name) + " '<text>'"),
+		m.fitList(expandedIndent + "coroner event add -t " + shellQuote(name) + " '<text>'"),
 	}
 }
 
@@ -196,6 +196,16 @@ func oneLine(s string) string {
 // fit cuts line to the window's width.
 func (m Model) fit(line string) string {
 	return ansi.Truncate(line, m.width, "…")
+}
+
+// fitList cuts line to the event list's width.
+func (m Model) fitList(line string) string {
+	return ansi.Truncate(line, m.listWidth, "…")
+}
+
+// fitDetail cuts line to the detail's width.
+func (m Model) fitDetail(line string) string {
+	return ansi.Truncate(line, m.details.width, "…")
 }
 
 // date is a 2006-01-02 date timetext wrote, so it always parses.

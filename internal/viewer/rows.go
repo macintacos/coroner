@@ -177,7 +177,7 @@ func (m Model) row(e timeline.Event, selected bool) string {
 	seq := seqText(e)
 	tail += strings.Repeat(" ", max(c.seq-lipgloss.Width(seq), 0)) + seq
 
-	return m.fit(line + p.words.Render(tail))
+	return m.fitList(line + p.words.Render(tail))
 }
 
 // gapCell is the one cell an unselected row starts with: a short gap's mark when one ends at e.

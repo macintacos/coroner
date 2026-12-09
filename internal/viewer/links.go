@@ -136,7 +136,7 @@ func (m Model) linkLines(e timeline.Event) []string {
 			line += pad(strconv.Itoa(i+1), numberWidth) + " "
 		}
 		line += pad(pills[i], widestPill) + "  " + oneLine(v.far.Text)
-		lines = append(lines, m.fit(line))
+		lines = append(lines, m.fitDetail(line))
 	}
 
 	return lines
