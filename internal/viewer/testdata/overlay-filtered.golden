@@ -1,0 +1,20 @@
+inc-7314-all                                           times in America/New_York
+3 events · tag: canary · Tue Nov 10 → Tue Nov 24 · INC-7314 · PD-88412 · +6 ref…
+1▍checkout 0   2▍ledger-db 0   3▍ledger-v4.… 3   4▍edge-tls 0   5▍customer-i… 0
+  ── Wed 2026-11-18 ────────────────────────────────────────────────────────────
+› ▍ledger-v4.12-rollout   14:22:31 v4.12.0 canary at 5%                       #8
+  ▍ledger-v4.12-rollout   14:22:31 ↦4h00m Canary analysis pass…  💬1          #9
+  ▍ledger-v4.12-rollout   14:30    ledger.tax_reconciliation o…              #10
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+
+enter expand • s/t/f filter • / search • @ jump • l link • ? keys • q quit

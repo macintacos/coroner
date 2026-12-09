@@ -47,11 +47,6 @@ Open items first, then the log, newest first.
 - **Nerd Font glyphs ([EXC-2562](https://linear.app/macintacos/issue/EXC-2562)).** The
   viewer's icons switch to Nerd Font glyphs together with the forms', as the Form icons
   item below says.
-- **Timeline colours ([EXC-2563](https://linear.app/macintacos/issue/EXC-2563)).** Each
-  row starts with its timeline's `▍`, and the name beside it, which today carries the
-  colour, turns to the default foreground; a numbered legend with counts is the header's
-  third line, and `newStyles()` gives timelines blue, magenta, cyan, green and yellow,
-  where today it uses red and the bright slots.
 - **Folded copies ([EXC-2564](https://linear.app/macintacos/issue/EXC-2564)).** Copies at
   the same instant fold into one row, and `=` unfolds them.
 - **One timeline alone ([EXC-2565](https://linear.app/macintacos/issue/EXC-2565)).** `1`
@@ -71,6 +66,41 @@ Open items first, then the log, newest first.
   through [the command checklist](../docs/contributing/command-checklist.md), and docs
   pages that show this output under a `console` prompt change with it.
 - **Docs site.** `zensical.toml` takes its palette from the export's tokens.
+
+## 2026-12-08: timeline colours and legend
+
+Settled while building the bars, legend and meta line of a view of several timelines
+([EXC-2563](https://linear.app/macintacos/issue/EXC-2563)). The conventions are in
+[`patterns.md`](patterns.md#several-timelines).
+
+- **Bar:** each row starts with a `▍` in its timeline's colour and the short name in the
+  default foreground. Chosen over a tinted name, which loses its colour on the cursor row
+  and reads words in colour.
+- **Cursor row:** the `▍` stays in its colour, unreversed, and the cells either side
+  reverse. Chosen over reversing the whole row, which hides which timeline the cursor is
+  on.
+- **Legend shrink order:** names cut to one shared width, then dropped, then counts
+  dropped; numbers and bars show while the bare marks fit (past about 13 timelines at 60
+  columns the line is cut from the right). Chosen over cutting from the right, which loses
+  the last timelines' numbers.
+- **Legend counts:** the events the filter kept, tallied from the loaded snapshot. Chosen
+  over counting every event, which would hide that `--tag canary` leaves four timelines
+  empty, and over a store query, which the snapshot makes needless.
+- **Numbers:** the first nine timelines only. Chosen over numbering all, since a number is
+  one digit, as the solo keys `1` to `9` will be.
+- **Overview head:** with several timelines, each block starts with the legend item and
+  its count under the filter, while Tags and Sources count every event. Chosen over a bare
+  short name, which leaves the overview's timelines without their colour and number, and
+  over every event's count, which would make the head disagree with the legend above it.
+- **Meta line:** the event's timeline in full and its title lead the meta line only with
+  several timelines open. Chosen over always, since one timeline's header names it. The
+  timeline item carries no icon, since "📒 drawn nowhere in the viewer: the timeline icon
+  stays in the table for the forms."
+- **The overlay's 28 cells:** the `▍` takes one more cell, and at 80 columns
+  `inc-7314-all` has no source column to give it, so its text drops from 29 to 28. Chosen
+  over narrowing the name column.
+- **Floors spec:** `expectFloors` allows a foreground on `▍` and no longer on names.
+  Chosen over keeping a list of allowed names, which the plain names no longer need.
 
 ## 2026-12-08: overview and header
 

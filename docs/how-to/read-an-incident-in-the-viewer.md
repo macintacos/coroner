@@ -41,35 +41,44 @@ The viewer merges their events in the order they happened; events at the same in
 order by timeline ID, not the order `-t` or the overlay names them, then by seq. The
 header's first line names the overlay opened with `--overlay`, or counts the timelines, as
 `2 timelines`, and shows no title; the overview (`i`) lists each timeline with its title.
-An overlay viewed from the picker reads as a count too. Each row starts with a column
-naming its timeline by its short name, tinted with that timeline's color. A short name
-drops the longest prefix, ending at a `-`, that the name shares with another timeline in
-the view, so `inc-7314-checkout` reads `checkout` and `inc-7314-ledger-db` reads
-`ledger-db`, while `ledger-v4.12-rollout`, which shares no prefix, stays whole. Names
-whose short forms would match stay whole. The column is as wide as the widest short name,
-up to a quarter of the window but at least 16 cells. The viewer cuts a longer name with
-`…`. Here is `inc-7314-all` after `@ Nov 19 19:33`; at 80 columns this overlay has no room
-for its source column:
+An overlay viewed from the picker reads as a count too. Each row starts with a `▍` in its
+timeline's color, then a column naming the timeline by its short name. A short name drops
+the longest prefix, ending at a `-`, that the name shares with another timeline in the
+view, so `inc-7314-checkout` reads `checkout` and `inc-7314-ledger-db` reads `ledger-db`,
+while `ledger-v4.12-rollout`, which shares no prefix, stays whole. Names whose short forms
+would match stay whole. The column is as wide as the widest short name, up to a quarter of
+the window but at least 16 cells. The viewer cuts a longer name with `…`.
+
+The header's third line is the legend: each timeline's number, its `▍` and short name, and
+how many of its events the filter keeps, 0 when none match. It numbers the timelines in
+the order `-t` or the overlay gives them, the first nine only. Where the legend does not
+fit, the names shrink to one shared width, then drop, then the counts drop. Colors go
+blue, magenta, cyan, green and yellow in legend order, then start again, so the same
+timelines get the same colors each time. The cursor row's highlight leaves the `▍` in its
+color.
+
+Here is `inc-7314-all` after `@ Nov 19 19:33`; at 80 columns this overlay has no room for
+its source column:
 
 ```text
 inc-7314-all                                           times in America/New_York
 110 events · Tue Nov 10 → Tue Nov 24 · INC-7314 · PD-88412 · +6 refs · 7 timeli…
-  ledger-db              19:12:15 autovacuum on tax_adjustment…               #7
-  checkout               19:14:40 Status page: Investigating,…   🔀1          #7
-  customer-impact        19:14:40 Status page: Investigating     🔀1          #4
-  checkout               19:16    Marcus suspects edge TLS: Cl…  🧾1 💬1 🔀1  #8
-  edge-tls               19:16    Suspect the rotation: TLS ha…  🔀1          #3
-  checkout               19:18:20 Cloudflare: edge 5xx on chec…  💬1 📎1 🔀1  #9
-  edge-tls               19:18:20 Edge 5xx up 14x: 520 and 502…  🧾1 📎1 🔀1  #4
-  edge-tls               19:19    No handshake errors in the o…               #5
-  ledger-db              19:19:42 Checkpoint took 48 s (wrote…   🧾1 💬1      #8
-  customer-impact        19:20    ↦30m 140 tickets tagged chec…  💬1 📎1      #5
-  checkout               19:22    Decision: roll the edge cert…              #10
-  edge-tls               19:24:50 ↦6m Cert rollback propagatin…  🔀1          #6
-  checkout              ~19:25    Someone on the bridge mentio…  💬1         #11
-  ledger-db             ~19:26:00 Replication lag on db-ledger…  📎1          #9
-  checkout               19:31:05 Edge cert rollback complete;…  🔀1         #12
-› checkout               19:33    checkout-api pods healthy, b…              #13
+1▍checkout 46   2▍ledger-db 22   3▍ledger-v… 17   4▍edge-tls 9   5▍customer… 16
+  ▍checkout               19:14:40 Status page: Investigating,…  🔀1          #7
+  ▍customer-impact        19:14:40 Status page: Investigating    🔀1          #4
+  ▍checkout               19:16    Marcus suspects edge TLS: C…  🧾1 💬1 🔀1  #8
+  ▍edge-tls               19:16    Suspect the rotation: TLS h…  🔀1          #3
+  ▍checkout               19:18:20 Cloudflare: edge 5xx on che…  💬1 📎1 🔀1  #9
+  ▍edge-tls               19:18:20 Edge 5xx up 14x: 520 and 50…  🧾1 📎1 🔀1  #4
+  ▍edge-tls               19:19    No handshake errors in the…                #5
+  ▍ledger-db              19:19:42 Checkpoint took 48 s (wrote…  🧾1 💬1      #8
+  ▍customer-impact        19:20    ↦30m 140 tickets tagged che…  💬1 📎1      #5
+  ▍checkout               19:22    Decision: roll the edge cer…              #10
+  ▍edge-tls               19:24:50 ↦6m Cert rollback propagati…  🔀1          #6
+  ▍checkout              ~19:25    Someone on the bridge menti…  💬1         #11
+  ▍ledger-db             ~19:26:00 Replication lag on db-ledge…  📎1          #9
+  ▍checkout               19:31:05 Edge cert rollback complete…  🔀1         #12
+› ▍checkout               19:33    checkout-api pods healthy,…               #13
 
 enter expand • s/t/f filter • / search • @ jump • l link • ? keys • q quit
 ```
@@ -94,6 +103,13 @@ line names each filter, and the `s`, `t` and `f` prompts open holding these valu
 ```text
 mongo-outage  Primary election storm                   times in America/New_York
 3 events · source: mongod or slack · tag: election · Thu Sep 10 → Fri Sep 11 · …
+```
+
+With several timelines open, the legend counts what the filter keeps, so a 0 says that
+timeline has no matching event. `inc-7314-all` opened with `--tag canary`:
+
+```text
+1▍checkout 0   2▍ledger-db 0   3▍ledger-v4.… 3   4▍edge-tls 0   5▍customer-i… 0
 ```
 
 ## Read the rows
@@ -130,7 +146,7 @@ timeline with many refs can lose its annotation count.
 
 Each row reads, left to right:
 
-- the timeline's short name, when several are shown;
+- when several timelines are shown, the timeline's `▍` in its color and its short name;
 - the time;
 - the text on one line, led by an interval's length, as `↦30m`;
 - the event's `cause:` tags, each a pill of its value, as `root`, in up to a third of the
@@ -252,9 +268,10 @@ day, or when no time passes between them. `b` hides or shows it.
 an expanded event shows, in order:
 
 - its whole text, wrapped on word boundaries;
-- a meta line: its source pill, `👤` its author, `🔗` its URL, `until` its end time and
-  its length, its `#seq`, and its exact time with the date, milliseconds and the offset it
-  was recorded in, where it has them, two spaces apart;
+- a meta line: with several timelines open, the event's timeline in full and its title,
+  first; then its source pill, `👤` its author, `🔗` its URL, `until` its end time and its
+  length, its `#seq`, and its exact time with the date, milliseconds and the offset it was
+  recorded in, where it has them, two spaces apart;
 - its tags, each a pill, `cause:` and `phase:` first;
 - its links, each a pill holding how it relates (`⇢ led to`, `⇠ led from`, `≡ same as`,
   `⇠ copied from`, `⇢ copied to`) and the other event's timeline and seq, then that
@@ -301,8 +318,9 @@ before moving to the next event. Annotations on the whole timeline show in the o
 its refs, and its annotations on the whole timeline, shown as an expanded event's are;
 then `Tags`, each tag with how many events carry it, `cause:` and `phase:` first; then
 `Sources`, each source with its event count, by name. The counts cover every event,
-whatever the filter keeps. The header's `(i)` points here. The top of
-`inc-7314-checkout`'s overview:
+whatever the filter keeps. With several timelines open, each timeline's block starts with
+its legend item, whose count is what the filter keeps. The header's `(i)` points here. The
+top of `inc-7314-checkout`'s overview:
 
 ```text
 Overview
@@ -355,13 +373,13 @@ back:
 ```text
 2 timelines                                            times in America/New_York
 68 events · Mon Nov 16 → Tue Nov 24 · INC-7314 · PD-88412 · +3 refs · 5 timelin…
-    │ 10:05 promotion, which matches the p99 slope in checkout-p99.png from
-    │ 19:03.
+1▍checkout 46   2▍ledger-db 22
     💬 comment  👤 priya
     │ Confirmed on db-ledger-1 too (replica now): same plan.
-› ledger-db   20:18:30 pg_stat_statements on db-ledger-…  root   🧾1 🔀1     #16
+› ▍ledger-db   20:18:30 pg_stat_statements on db-ledger…  root   🧾1 🔀1     #16
     pg_stat_statements on db-ledger-2: the tax_adjustments lookup is 71% of
     total time
+    inc-7314-ledger-db  ledger Postgres saturation and Patroni failover
      📡 db-ledger-2/postgres   👤 deshawn  #16  2026-11-19 20:18:30 EST
      🔖 cause:root   🔖 query
      🔀 ≡ same as checkout#22   pg_stat_statements: the top query is the tax_ad…

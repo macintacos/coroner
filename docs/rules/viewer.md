@@ -20,7 +20,8 @@
    then checks it against the new snapshot's names. Search looks through the loaded
    snapshot, the listed events' text and their annotations' bodies, with no store query,
    and never hides or reorders events. The picker's `/` narrows its timeline rows in
-   memory, which filters no events.
+   memory, which filters no events. The legend's counts tally the loaded snapshot's events
+   by timeline, which filters and queries nothing.
 3. **Order and gaps come from the domain:** events arrive in `timeline.CompareEvents`
    order, and the list's gaps and the strip's silences come from `timeline.Gaps`. Never
    compute either in the view. Day headings come from `timetext`'s `Reading.Day`, the day
@@ -50,9 +51,13 @@
    the screen through `printable`, `oneLine` or `graphics.Caption.String()`, which show
    controls and escape sequences as Go escapes (`\x1b`, `\u009b`) through
    `graphics.Visible`, the mapping `clikit.WriteEscaped` uses too. Never write one
-   unescaped. Timeline names, source names and tags are grammar-checked, yet a pill still
-   shows its text through `oneLine`, so sources, tags and link targets reach the screen
-   escaped too.
+   unescaped. Timeline, source and tag names are grammar-checked
+   (`timeline.ValidateTimelineName`, `ValidateSourceName`, `ValidateTag`), and a command
+   the viewer shows for copying quotes a name with `shellQuote` and nothing else. Names
+   are shown escaped anyway, and a new place that shows one does the same: a pill shows
+   its text through `oneLine`, so sources, tags and link targets reach the screen escaped;
+   `Model.show` builds the short names from `oneLine` names, which the rows, strip, legend
+   and overview show; and the meta line escapes the full name.
 8. **The detail wraps once per width:** `detailCache` holds expanded events' and
    annotations' wrapped lines, rebuilt when the snapshot or the width changes. Never wrap
    in `View()` or on a cursor move. The overview's lines are rebuilt in `render()` only,

@@ -80,11 +80,15 @@ func (m Model) detailWidth() int {
 	return m.width - lipgloss.Width(expandedIndent)
 }
 
-// metaItems are e's source pill, author, URL, end and length, seq and exact time, each only where
-// e has it.
+// metaItems are e's timeline and its title with several timelines open, then its source pill,
+// author, URL, end and length, seq and exact time, each only where e has it.
 func (m Model) metaItems(e timeline.Event) []string {
 	r := timetext.ReadExact(e, m.opts.Location)
 	var items []string
+	if len(m.snapshot.Timelines) > 1 {
+		t := m.snapshot.Timelines[m.timelineIndex[e.TimelineID]]
+		items = append(items, strings.TrimSpace(oneLine(t.Name)+"  "+oneLine(t.Title)))
+	}
 	if s := sourceText(e); s != "" {
 		items = append(items, m.pill(icons.Source, s, m.detailWidth()))
 	}
