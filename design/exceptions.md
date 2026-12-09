@@ -22,4 +22,8 @@ not an app they work in, and every other surface is terminal output. Set on 2026
 the terminal draws them, and fall back to emoji everywhere else. coroner ships to
 terminals and fonts it doesn't control, where a missing Nerd Font draws every glyph as an
 empty box, while emoji draw everywhere. Chosen over glyphs everywhere and over no icons on
-2026-10-24, and extended to the viewer on 2026-12-07.
+2026-10-24, and extended to the viewer on 2026-12-07. The emoji fallback draws fixed
+colours the theme can't pick, which departs from the 16-ANSI-slot rule
+([`brief.md`](brief.md), [`patterns.md`](patterns.md#terminal)) until
+[EXC-2562](https://linear.app/macintacos/issue/EXC-2562/show-nerd-font-glyphs-where-the-terminal-has-them)'s
+glyphs take the foreground.

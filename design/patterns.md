@@ -158,38 +158,48 @@ view were picked.
 
 ### Rows
 
-- Each event takes one line: the gutter, the time, the text, then the source and
-  fixed-width badges: `▌n` evidence, `│n` comment, `▣n` file, `⇄n` link, then the event's
-  `#seq`.
-- [EXC-2561](https://linear.app/macintacos/issue/EXC-2561/give-the-viewer-icons-and-pills)
-  turns each badge into an icon and a count, and the source and the `cause:` tag into
-  pills.
+- Each event takes one line: the gutter, the time, the text, its `cause:` tags as pills,
+  then the source pill and the badges, then the event's `#seq`.
+- A badge is an icon and a count, `🧾n` evidence, `💬n` comment, `📎n` attachment and
+  `🔀n` link, a kind with none left out. Badges take no colour.
 - The time takes at most 9 cells. `~` marks an approximate time, and a day-precision event
   reads `all day`. Milliseconds and an event's own offset move to the detail's meta line.
-- The source column is as wide as the widest source, up to a quarter of the width less 8
-  cells: 7 at 60 columns, 12 at 80 and 22 at 120.
+- A row's source pill has no icon, since its column already says what it holds: a cell of
+  padding each side, 2 cells of chrome. The detail keeps the `📡`.
+- The source column is as wide as the widest source pill, up to a quarter of the width
+  less 8 cells plus the pill's 2, and never so wide that the text gets fewer than half the
+  cells left after the timeline column. It drops below 60 columns, or when it would hold
+  fewer than 5 cells of name. With a 28-cell source and three badge kinds, the source
+  drops at 60 columns, holds 8 cells of name at 80 and takes its 24-cell cap at 120, and
+  the text gets 31, 40 and 66 cells.
 - Columns are measured over every event of the timelines, whatever a filter keeps, so a
   filter never moves them.
-- Below 60 columns a row drops its source. A row whose text would get fewer than 25 cells
-  drops its source, then its badges, before its text shrinks.
+- A row whose text would get fewer than 25 cells drops its badges before its text shrinks.
 - An interval's length reads `↦1h36m`, before its text.
-- An event's `cause:` tag shows on its row. Its other tags show in the detail.
+- An event's `cause:` tags show after its text as pills of their values alone, `root`,
+  with no key or icon, in at most a third of the text cell: the pills that fit whole, then
+  `+N` for the N left out. A pill is cut inside its chip only when not even the first fits
+  with its `+N`, and then leaves room for it, as `r… +1`. Its other tags show in the
+  detail.
+- A text cut that lands after a space drops the space before its `…`.
 - The gutter's second cell holds `◆` on a row the search matches, and is blank otherwise.
 
 ### Detail
 
 - Enter opens the event under its row: the full text wrapped, a meta line, the tags with
-  `cause:` and `phase:` first, the links, then each annotation under its own head,
-  `kind · source · author`, then each attachment as `▣ name · size`.
-- The meta line holds the source · added by author · URL · end time and length · seq · the
-  exact time with milliseconds and own offset, where the event has them.
+  `cause:` and `phase:` first, as pills, the links, then each annotation under its own
+  head, `🧾 evidence  [📡 source]  👤 author`, then each attachment as `📎 name · size`.
+- The meta line holds the source pill, `👤 author`, `🔗 URL`, the end time and length, the
+  seq and the exact time with milliseconds and own offset, where the event has them,
+  separated by two spaces.
 - The meta line and the tags pack whole items to the width. An item wider than the line
   splits on its own and ends its line.
 - A comment wraps. Evidence keeps its lines and indentation, and a line cut at the edge
   ends in `…→`, so nothing is lost silently.
-- Each link takes one line after the tags: its relation padded to 13 cells, as
-  `≡ same as`, then the far event as its timeline's [short name](#several-timelines) and
-  `#seq`, then that event's text, cut with `…` at the edge. When the event has several
+- Each link takes one line after the tags: one pill holding its relation and the far event
+  as its timeline's [short name](#several-timelines) and `#seq`, as
+  `🔀 ≡ same as ledger-db#16`, padded to the widest of the event's link pills, then two
+  spaces and that event's text, cut with `…` at the edge. When the event has several
   links, each line starts with its number.
 - A comment's head and text read in italic; evidence stays roman.
 
@@ -198,7 +208,7 @@ view were picked.
 - `i` replaces the list with the overview, under the header: `Overview`, a blank line,
   then a block per timeline: its short name and title, its refs packed at the detail's
   indent with ` · `, and its annotations on the whole timeline drawn as in the detail,
-  attachments as `▣ name · size` lines.
+  attachments as `📎 name · size` lines.
 - Then `Tags`, each as `tag n`, `cause:` and `phase:` first, and `Sources`, each as
   `source n` by name, packed with two spaces and counted over every event. With none,
   `No tags.` or `No sources.` sits under the heading.
@@ -213,8 +223,8 @@ view were picked.
   `── Fri 2026-09-11 · 46m · nothing recorded ───`.
 - 10 to 20 minutes is a quiet `┆  13m` line, under the day's rule when a day starts at the
   same event.
-- 5 to 10 minutes is a `┆` in the next row's gutter, distinct from the comment badge's
-  `│`. On the cursor row `›` takes the gutter.
+- 5 to 10 minutes is a `┆` in the next row's gutter, distinct from the `│` that marks a
+  comment's lines in the detail. On the cursor row `›` takes the gutter.
 - Both `┆` sit in the gutter's first cell, in the gap colour without bold.
 - Each tier includes its lower bound and stops short of the next.
 - A day-precision event neither starts nor ends a gap. A gap's line stays right above the
@@ -243,20 +253,22 @@ view were picked.
 - Rules, bars and marks each measure one cell in `lipgloss.Width`, and come from the
   blocks the viewer already draws: box drawing, block elements, geometric shapes and
   arrows. The punctuation and symbols `·`, `•`, `›` and `≡` qualify too.
-- Icons follow the forms: a Nerd Font glyph where coroner can tell the terminal draws it,
-  otherwise the emoji
-  ([EXC-2561](https://linear.app/macintacos/issue/EXC-2561/give-the-viewer-icons-and-pills),
-  [EXC-2562](https://linear.app/macintacos/issue/EXC-2562/show-nerd-font-glyphs-where-the-terminal-has-them)).
-- A column of icons takes its width from the set in use.
+- Icons come from the one table in `internal/icons` the forms read too
+  ([`tokens.md`](tokens.md#icons)): a Nerd Font glyph where coroner can tell the terminal
+  draws it, otherwise the emoji. Until
+  [EXC-2562](https://linear.app/macintacos/issue/EXC-2562/show-nerd-font-glyphs-where-the-terminal-has-them)
+  lands, the viewer always draws emoji.
+- A column of icons takes its width from the set in use: the badge column is as wide as
+  the badges it renders.
 
 ### Pills
 
-- On a row, the source and the `cause:` tag are pills; in the detail, every tag and link
-  is.
+- On a row, the source and the `cause:` tag's value are pills without an icon; in the
+  detail, every source, tag and link is a pill with its icon.
 - On a folded row, each other copy is a pill naming its timeline, as `≡ customer-impact`
   ([EXC-2564](https://linear.app/macintacos/issue/EXC-2564/fold-copies-across-timelines-into-one-row)).
 - Tags, sources and links sit in chips drawn in reverse video of the default colours, with
-  a cell of padding on each side, and rounded caps where glyphs draw.
+  a cell of padding on each side, or a rounded cap in its place where glyphs draw.
 - On the cursor row, a pill turns back to normal video.
 
 ### Several timelines
@@ -283,6 +295,7 @@ view were picked.
   `event list` prints them: `\t`, `\n`, `\r`, `\xNN` for other C0 controls and DEL, and
   `\uNNNN` for C1. Line breaks and tabs are the exception, since the detail keeps
   evidence's line breaks and indentation.
+- A pill shows its source, tag or link target the same way, inside the chip.
 
 ### Keys
 

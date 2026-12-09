@@ -13,6 +13,7 @@ import (
 	"github.com/charmbracelet/colorprofile"
 
 	"github.com/macintacos/coroner/internal/graphics"
+	"github.com/macintacos/coroner/internal/icons"
 	"github.com/macintacos/coroner/internal/timeline"
 )
 
@@ -108,6 +109,8 @@ type Options struct {
 	Overlay string
 	// Now is the clock loads are timed by.
 	Now func() time.Time
+	// Icons are the icons the viewer draws; the zero value draws emoji.
+	Icons icons.Set
 }
 
 // Terminal is where the viewer draws and reads keys.

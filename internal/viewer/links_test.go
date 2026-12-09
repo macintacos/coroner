@@ -83,23 +83,23 @@ var _ = Describe("links between events", func() {
 		l = &loader{next: fixture()}
 	})
 
-	It("shows #22's link as ≡ same as ledger-db#16 with its text, under its tags, and counts it ⇄1 on its row", func() {
+	It("shows #22's link as ≡ same as ledger-db#16 with its text, under its tags, and counts it 🔀1 on its row", func() {
 		m := expand22(open(demoOverlay("inc-7314-checkout"), viewer.Match{}, l))
 
 		matchGolden("links", screen(m))
-		Expect(cursorLine(m)).To(ContainSubstring("⇄1"))
+		Expect(cursorLine(m)).To(ContainSubstring("🔀1"))
 		lines := strings.Split(screen(m), "\n")
-		i := slices.IndexFunc(lines, func(line string) bool { return strings.Contains(line, "cause:root  phase:triage  db  query") })
+		i := slices.IndexFunc(lines, func(line string) bool { return strings.Contains(line, "🔖 cause:root   🔖 phase:triage") })
 		Expect(i).To(BeNumerically(">=", 0))
-		Expect(lines[i+1]).To(ContainSubstring("≡ same as     ledger-db#16  pg_stat_statements on db-ledger-2"))
+		Expect(lines[i+1]).To(ContainSubstring(" 🔀 ≡ same as ledger-db#16   pg_stat_statements on db-ledger-2"))
 	})
 
 	It("reads #22's link the same with ledger-db open beside it", func() {
 		m := expand22(open(demoOverlay("inc-7314-checkout", "inc-7314-ledger-db"), viewer.Match{}, l))
 
-		Expect(screen(m)).To(ContainSubstring("≡ same as     ledger-db#16  pg_stat_statements on db-ledger-2"))
+		Expect(screen(m)).To(ContainSubstring(" 🔀 ≡ same as ledger-db#16   pg_stat_statements on db-ledger-2"))
 		Expect(cursorLine(m)).To(ContainSubstring("#22"))
-		Expect(cursorLine(m)).To(ContainSubstring("⇄1"))
+		Expect(cursorLine(m)).To(ContainSubstring("🔀1"))
 	})
 
 	DescribeTable("reads each kind of link from either end",
@@ -112,12 +112,12 @@ var _ = Describe("links between events", func() {
 
 			Expect(screen(m)).To(ContainSubstring(want))
 		},
-		Entry("led_to from A", timeline.LinkLedTo, false, "⇢ led to      db#1  db fails over"),
-		Entry("led_to from B", timeline.LinkLedTo, true, "⇠ led from    api#1  api times out"),
-		Entry("same_as from A", timeline.LinkSameAs, false, "≡ same as     db#1  db fails over"),
-		Entry("same_as from B", timeline.LinkSameAs, true, "≡ same as     api#1  api times out"),
-		Entry("copied_from from A", timeline.LinkCopiedFrom, false, "⇠ copied from db#1  db fails over"),
-		Entry("copied_from from B", timeline.LinkCopiedFrom, true, "⇢ copied to   api#1  api times out"),
+		Entry("led_to from A", timeline.LinkLedTo, false, " 🔀 ⇢ led to db#1   db fails over"),
+		Entry("led_to from B", timeline.LinkLedTo, true, " 🔀 ⇠ led from api#1   api times out"),
+		Entry("same_as from A", timeline.LinkSameAs, false, " 🔀 ≡ same as db#1   db fails over"),
+		Entry("same_as from B", timeline.LinkSameAs, true, " 🔀 ≡ same as api#1   api times out"),
+		Entry("copied_from from A", timeline.LinkCopiedFrom, false, " 🔀 ⇠ copied from db#1   db fails over"),
+		Entry("copied_from from B", timeline.LinkCopiedFrom, true, " 🔀 ⇢ copied to api#1   api times out"),
 	)
 
 	It("numbers the links of an event with several", func() {

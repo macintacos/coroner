@@ -1,19 +1,19 @@
 inc-7314-checkout  Checkout 5xx storm during the Ear…  times in America/New_York
 46 events · Tue Nov 17 → Tue Nov 24 · INC-7314 · PD-88412 · +2 refs · 4 timelin…
   ── 28m · nothing recorded ────────────────────────────────────────────────────
-›  20:18:30 cause:root pg_stat_statements: the top q…  slack        ▌2 │3 ⇄1 #22
+›  20:18:30 pg_stat_statements: the top quer…  root    slack     🧾2 💬3 🔀1 #22
     pg_stat_statements: the top query is the tax_adjustments lookup by order_id,
     a seq scan over 11M rows                                                    
-    slack · added by deshawn · #22 · 2026-11-19 20:18:30 EST                    
-    cause:root  phase:triage  db  query                                         
-    ≡ same as     ledger-db#16  pg_stat_statements on db-ledger-2: the tax_adju…
-    ▌ evidence · db-ledger-2/postgres · priya                                   
+     📡 slack   👤 deshawn  #22  2026-11-19 20:18:30 EST                        
+     🔖 cause:root   🔖 phase:triage   🔖 db   🔖 query                         
+     🔀 ≡ same as ledger-db#16   pg_stat_statements on db-ledger-2: the tax_adj…
+    🧾 evidence   📡 db-ledger-2/postgres   👤 priya                            
     ▌  calls  | total_exec_time | mean_exec_time | query                        
     ▌ --------+-----------------+----------------+----------------------------…→
     ▌  48211  | 171840331.2     | 3564.4         | SELECT id, line_item_id, am…→
     ▌  51007  | 8120004.9       | 159.2          | INSERT INTO tax_adjustments…→
     ▌  96002  | 2210440.1       | 23.0           | SELECT * FROM ledger_entrie…→
-    ▌ evidence · db-ledger-2/postgres · priya                                   
+    🧾 evidence   📡 db-ledger-2/postgres   👤 priya                            
     ▌ ledger=> EXPLAIN (ANALYZE, BUFFERS) SELECT id, line_item_id, amount_mino…→
     ▌ ledger->   FROM tax_adjustments WHERE order_id = 'ord_01JD4X9K2M7Q' ORDE…→
 

@@ -20,6 +20,7 @@ import (
 	. "github.com/onsi/ginkgo/v2"
 	. "github.com/onsi/gomega"
 
+	"github.com/macintacos/coroner/internal/icons"
 	"github.com/macintacos/coroner/internal/timeline"
 	"github.com/macintacos/coroner/internal/timetext"
 	"github.com/macintacos/coroner/internal/viewer"
@@ -188,6 +189,19 @@ func detailed() viewer.Snapshot {
 	}
 }
 
+// detailedLinked is detailed with #22 the same as inc-db#4, a timeline not open.
+func detailedLinked() viewer.Snapshot {
+	s := detailed()
+	from := s.Events[0]
+	s.Links = []timeline.LinkEnds{{
+		Link: timeline.Link{ID: "l1", FromEventID: from.ID, ToEventID: "far", Kind: timeline.LinkSameAs, CreatedAt: from.OccurredAt},
+		From: timeline.LinkEnd{EventID: from.ID, TimelineID: from.TimelineID, TimelineName: "inc-7314-checkout", Seq: from.Seq, Text: from.Text},
+		To:   timeline.LinkEnd{EventID: "far", TimelineID: "far-timeline", TimelineName: "inc-db", Seq: 4, Text: "db fails over"},
+	}}
+
+	return s
+}
+
 // commented is detailed with body as #22's only annotation, a comment, and no attachment.
 func commented(body string) viewer.Snapshot {
 	s := detailed()
@@ -305,6 +319,11 @@ func openOptions(opts viewer.Options, l *loader) tea.Model {
 	opts.Now = func() time.Time { return utc(12, 21, 30, 0) }
 	next, _ := viewer.New(opts).Update(tea.WindowSizeMsg{Width: 80, Height: 20})
 	return next
+}
+
+// openIcons is open drawing set's icons.
+func openIcons(snapshot viewer.Snapshot, match viewer.Match, l *loader, set icons.Set) tea.Model {
+	return openOptions(viewer.Options{Snapshot: snapshot, Match: match, Icons: set}, l)
 }
 
 func keyPress(name string) tea.KeyPressMsg {
@@ -498,8 +517,97 @@ var _ = Describe("the viewer", func() {
 			shown := profiled(open(caused, viewer.Match{}, l), colorprofile.ANSI)
 
 			row := regexp.MustCompile(".*Replica lag.*").FindString(shown)
-			Expect(sgrBefore(row, "mongod")).NotTo(MatchRegexp(foreground), shown)
-			Expect(sgrBefore(row, "cause:replication")).NotTo(MatchRegexp(foreground), shown)
+			for _, pill := range []string{"mongod", "replication"} {
+				Expect(sgrBefore(row, pill)).NotTo(MatchRegexp(foreground), shown)
+				Expect(sgrBefore(row, pill)).To(MatchRegexp(`(^|;)7(;|$)`), shown)
+			}
+		})
+
+		It("draws a pill in reverse video of the default colours, with a cell of padding each side", func() {
+			m := open(fixture(), viewer.Match{}, l)
+			row := regexp.MustCompile(".*Replica lag.*").FindString(profiled(m, colorprofile.ANSI))
+
+			Expect(sgrBefore(row, "mongod")).To(MatchRegexp(`(^|;)7(;|$)`), row)
+			Expect(sgrBefore(row, "mongod")).NotTo(MatchRegexp(`(^|;)(3[0-9]|4[0-9]|9[0-7]|10[0-7])(;|$)`), row)
+			Expect(eventRows(m, "Replica lag")[0]).To(ContainSubstring("   mongod  "))
+		})
+
+		It("turns a pill on the cursor row back to normal video", func() {
+			row := regexp.MustCompile(".*›.*").FindString(profiled(open(fixture(), viewer.Match{}, l), colorprofile.ANSI))
+
+			Expect(sgrBefore(row, "mongod")).NotTo(MatchRegexp(`(^|;)7(;|$)`), row)
+			Expect(sgrBefore(row, "Primary stepped down")).To(MatchRegexp(`(^|;)7(;|$)`), row)
+		})
+
+		It("keeps a pill's reverse video without color", func() {
+			row := regexp.MustCompile(".*Replica lag.*").FindString(profiled(open(fixture(), viewer.Match{}, l), colorprofile.ASCII))
+
+			Expect(sgrBefore(row, "mongod")).To(MatchRegexp(`(^|;)7(;|$)`), row)
+		})
+
+		It("shows a control character in a source or cause: tag as visible text inside its pill", func() {
+			hostile := fixture()
+			hostile.Events[2].Source = new("db\x1b[2J")
+			hostile.Events[2].Tags = []string{"cause:x\x07"}
+			m := resized(open(hostile, viewer.Match{}, l), 120)
+
+			row := eventRows(m, "Replica lag")[0]
+			Expect(row).To(ContainSubstring(` db\x1b[2J `))
+			Expect(row).To(ContainSubstring(` x\x07 `))
+			withoutSGR := regexp.MustCompile(`\x1b\[[0-9;]*m`).ReplaceAllString(profiled(m, colorprofile.ANSI), "")
+			Expect(withoutSGR).NotTo(ContainSubstring("\x1b"))
+			Expect(withoutSGR).NotTo(ContainSubstring("\x07"))
+		})
+
+		It("gives the badge column the width of the set in use", func() {
+			Expect(eventRows(open(wide(), viewer.Match{}, l), "xxx")[1]).To(HaveSuffix("🧾1 💬1 📎1 #12"))
+
+			glyphs := eventRows(openIcons(wide(), viewer.Match{}, l, icons.Glyphs), "xxx")[1]
+			evidence := icons.Glyphs.Icon(icons.Evidence)
+			_, badges, _ := strings.Cut(glyphs, evidence)
+			Expect(lipgloss.Width(evidence+strings.TrimSuffix(badges, " #12"))).To(Equal(8), glyphs)
+		})
+
+		It("draws pills with rounded caps where glyphs draw", func() {
+			row := eventRows(openIcons(fixture(), viewer.Match{}, l, icons.Glyphs), "Replica lag")[0]
+			left, right := icons.Glyphs.Caps()
+
+			Expect(row).To(ContainSubstring(left + "mongod" + right))
+		})
+
+		It("shows a control character in a tag or link target as visible text inside its pill", func() {
+			hostile := detailedLinked()
+			hostile.Events[0].Tags = []string{"db\x1b]0;x\x07"}
+			hostile.Links[0].To.TimelineName = "inc-\x1b[2J"
+			m := resized(open(hostile, viewer.Match{}, l), 120)
+			m, _ = press(m, "enter")
+
+			Expect(screen(m)).To(ContainSubstring(`🔖 db\x1b]0;x\x07 `))
+			Expect(screen(m)).To(ContainSubstring(`🔀 ≡ same as \x1b[2J#4 `))
+			withoutSGR := regexp.MustCompile(`\x1b\[[0-9;]*m`).ReplaceAllString(profiled(m, colorprofile.ANSI), "")
+			Expect(withoutSGR).NotTo(ContainSubstring("\x1b"))
+			Expect(withoutSGR).NotTo(ContainSubstring("\x07"))
+		})
+
+		It("draws every icon from the set it is given", func() {
+			kinds := []icons.Kind{icons.Source, icons.Tag, icons.Link, icons.Evidence, icons.Comment, icons.Attachment, icons.Author, icons.URL}
+			for set, other := range map[icons.Set]icons.Set{icons.Emoji: icons.Glyphs, icons.Glyphs: icons.Emoji} {
+				m := resize(openIcons(detailedLinked(), viewer.Match{}, l, set), 120, 40)
+				m, _ = press(m, "enter")
+				shown := screen(m)
+				for _, k := range kinds {
+					Expect(shown).To(ContainSubstring(set.Icon(k)), "kind %d", k)
+				}
+				for _, k := range icons.Kinds() {
+					Expect(shown).NotTo(ContainSubstring(other.Icon(k)), "kind %d", k)
+				}
+			}
+		})
+
+		It("matches the INC-7314 checkout screen with #22 expanded at 120 columns", func() {
+			m := expand22(resize(open(demoOverlay("inc-7314-checkout"), viewer.Match{}, l), 120, 24))
+
+			matchGolden("pills", screen(m))
 		})
 
 		It("gives the text at least 25, 40 and 60 cells at 60, 80 and 120 columns", func() {
@@ -514,7 +622,7 @@ var _ = Describe("the viewer", func() {
 		It("shows the badges and #seq in full whatever the text's length", func() {
 			for _, width := range []int{60, 80, 120} {
 				rows := eventRows(resized(open(wide(), viewer.Match{}, l), width), "xxx")
-				Expect(rows).To(HaveExactElements(MatchRegexp(`▌1 │1 ▣1 +#1$`), MatchRegexp(`▌1 │1 ▣1 +#12$`)), "at %d", width)
+				Expect(rows).To(HaveExactElements(MatchRegexp(`🧾1 💬1 📎1 +#1$`), MatchRegexp(`🧾1 💬1 📎1 +#12$`)), "at %d", width)
 			}
 		})
 
@@ -529,7 +637,7 @@ var _ = Describe("the viewer", func() {
 				m := resized(open(s, viewer.Match{}, l), width)
 				var starts []int
 				for line := range strings.SplitSeq(screen(m), "\n") {
-					before, _, ok := strings.Cut(line, "▌1")
+					before, _, ok := strings.Cut(line, "🧾1")
 					if !ok {
 						continue
 					}
@@ -557,8 +665,66 @@ var _ = Describe("the viewer", func() {
 			caused.Events[0].Tags = []string{"cause:root", "phase:detect"}
 			row := eventRows(open(caused, viewer.Match{}, l), "Primary stepped down")[0]
 
-			Expect(row).To(ContainSubstring("cause:root Primary stepped down"))
+			Expect(row).To(MatchRegexp(`Primary stepped down +root  `))
 			Expect(row).NotTo(ContainSubstring("phase:detect"))
+		})
+
+		It("draws a row's source and cause pills without an icon, and a cause pill without its key", func() {
+			caused := fixture()
+			caused.Events[2].Tags = []string{"cause:root"}
+			row := eventRows(open(caused, viewer.Match{}, l), "Replica lag")[0]
+
+			Expect(row).To(MatchRegexp(` root +mongod `))
+			Expect(row).NotTo(MatchRegexp(`📡|🔖|cause:`))
+		})
+
+		It("draws the cause pills that fit whole in a third of the text cell, then +N for the rest", func() {
+			caused := fixture()
+			caused.Events[0].Text = "Primary stepped down " + strings.Repeat("x", 300)
+			caused.Events[0].Tags = []string{"cause:root", "cause:contributing"}
+			row := func(width int) string {
+				return eventRows(resized(open(caused, viewer.Match{}, l), width), "Primary stepped down")[0]
+			}
+
+			Expect(row(160)).To(MatchRegexp(`x…  root   contributing    mongod `))
+			Expect(row(80)).To(MatchRegexp(`x…  root  \+1   mongod `))
+		})
+
+		It("cuts a lone cause pill too wide for a third inside its chip", func() {
+			caused := fixture()
+			caused.Events[0].Tags = []string{"cause:" + strings.Repeat("y", 60)}
+			row := eventRows(resized(open(caused, viewer.Match{}, l), 80), "Primary stepped down")[0]
+
+			Expect(row).To(MatchRegexp(`Primary stepped down +y+…    mongod `))
+		})
+
+		It("cuts the first cause pill to leave room for +N when it is too wide for a third", func() {
+			caused := fixture()
+			caused.Events[0].Tags = []string{"cause:" + strings.Repeat("y", 60), "cause:b", "cause:c"}
+			row := eventRows(resized(open(caused, viewer.Match{}, l), 80), "Primary stepped down")[0]
+
+			Expect(row).To(MatchRegexp(`Primary stepped down +y+…  \+2   mongod `))
+		})
+
+		It("keeps +N on an overlay row whose first cause pill fits only alone", func() {
+			caused := overlay()
+			caused.Events[1].Tags = []string{"cause:root", "cause:contributing"}
+			row := eventRows(resized(open(caused, viewer.Match{}, l), 60), "Primary stepped")[0]
+
+			Expect(row).To(MatchRegexp(`\+1`))
+		})
+
+		It("ends a text cut after a space with … and no space before it", func() {
+			for n := 20; n < 60; n++ {
+				s := fixture()
+				s.Events[0].Text = strings.Repeat("x", n) + " " + strings.Repeat("y", 80)
+				row := eventRows(resized(open(s, viewer.Match{}, l), 80), "xxx")[0]
+				Expect(row).NotTo(ContainSubstring(" …"), "at %d", n)
+			}
+		})
+
+		It("keeps an overlay's source while its text keeps half the cells after the timeline column", func() {
+			Expect(eventRows(open(overlay(), viewer.Match{}, l), "Checkout p99")[0]).To(ContainSubstring(" grafana "))
 		})
 
 		It("drops the source below 60 columns, then the badges before the text gets fewer than 25 cells", func() {
@@ -566,7 +732,7 @@ var _ = Describe("the viewer", func() {
 
 			rows := eventRows(resized(open(wide(), viewer.Match{}, l), 45), "xxx")
 			Expect(rows).NotTo(ContainElement(ContainSubstring("db-ledger")))
-			Expect(rows).NotTo(ContainElement(MatchRegexp(`[▌│▣]`)))
+			Expect(rows).NotTo(ContainElement(MatchRegexp(`🧾|💬|📎`)))
 			Expect(rows).To(HaveExactElements(HaveSuffix(" #1"), HaveSuffix(" #12")))
 		})
 
@@ -585,12 +751,12 @@ var _ = Describe("the viewer", func() {
 			shown := profiled(m, colorprofile.ANSI)
 
 			Expect(sgrBefore(shown, "▌")).To(MatchRegexp(`(^|;)32(;|$)`), shown)
-			for _, roman := range []string{"evidence · mongod · julian", "replSetStepDown called"} {
+			for _, roman := range []string{"🧾 evidence", "replSetStepDown called"} {
 				sgr := sgrBefore(shown, roman)
 				Expect(sgr).NotTo(MatchRegexp(`(^|;)3(;|$)`), shown)
 				Expect(sgr).NotTo(MatchRegexp(foreground), shown)
 			}
-			for _, italic := range []string{"comment · julian", "The heartbeat timeout looks too tight"} {
+			for _, italic := range []string{"💬 comment", "The heartbeat timeout looks too tight"} {
 				sgr := sgrBefore(shown, italic)
 				Expect(sgr).To(MatchRegexp(`(^|;)3(;|$)`), shown)
 				Expect(sgr).NotTo(MatchRegexp(foreground), shown)
@@ -678,9 +844,17 @@ var _ = Describe("the viewer", func() {
 			crlf.Annotations[0].Body = "replSetStepDown called\r\nterm 12 -> 13\r"
 			m, _ := press(open(crlf, viewer.Match{}, l), "enter")
 
-			Expect(eventRows(m, "evidence")).To(HaveExactElements(HaveSuffix("▌ evidence · mongod · julian")))
+			Expect(eventRows(m, "evidence")).To(HaveExactElements(HaveSuffix("🧾 evidence   📡 mongod   👤 julian")))
 			Expect(eventRows(m, "replSetStepDown")).To(HaveExactElements(HaveSuffix("▌ replSetStepDown called")))
 			Expect(eventRows(m, "term 12")).To(HaveExactElements(HaveSuffix(`▌ term 12 -> 13\r`)))
+		})
+
+		It("cuts a long annotation source pill to the room left on its line, keeping the author", func() {
+			long := fixture()
+			long.Annotations[0].Source = new(strings.Repeat("s", 80))
+			m, _ := press(resized(open(long, viewer.Match{}, l), 60), "enter")
+
+			Expect(eventRows(m, "evidence")).To(HaveExactElements(MatchRegexp(`s… +👤 julian$`)))
 		})
 
 		DescribeTable("shows a control character stored in a row as visible text, never sending it to the terminal",
@@ -811,7 +985,7 @@ var _ = Describe("the viewer", func() {
 			Expect(shown).To(MatchRegexp(`primaryelectionstorm0912 +23:13:30 +Checkout p99`))
 		})
 
-		It("names each timeline by its short name, in full at 80 columns, with at least 30 cells of text", func() {
+		It("names each timeline by its short name, in full at 80 columns, with at least 29 cells of text", func() {
 			snapshot := demoOverlay(incAll()...)
 			for i := range snapshot.Events {
 				snapshot.Events[i].Text = strings.Repeat("x", 300)
@@ -827,7 +1001,7 @@ var _ = Describe("the viewer", func() {
 			runs := regexp.MustCompile(`xxx+…?`).FindAllString(shown, -1)
 			Expect(runs).NotTo(BeEmpty())
 			for _, run := range runs {
-				Expect(lipgloss.Width(run)).To(BeNumerically(">=", 30))
+				Expect(lipgloss.Width(run)).To(BeNumerically(">=", 29))
 			}
 		})
 
@@ -945,16 +1119,16 @@ var _ = Describe("the viewer", func() {
 			shown := screen(opened(s, 80, 60))
 
 			Expect(strings.Join(strings.Fields(shown), " ")).To(ContainSubstring(detailedText))
-			Expect(shown).To(ContainSubstring("slack · added by deshawn"))
-			Expect(strings.Count(shown, "▌ evidence · db-ledger-2/postgres · priya")).To(Equal(2))
-			for _, head := range []string{"│ comment · deshawn", "│ comment · claude", "│ comment · priya"} {
+			Expect(shown).To(ContainSubstring(" 📡 slack   👤 deshawn"))
+			Expect(strings.Count(shown, "🧾 evidence   📡 db-ledger-2/postgres   👤 priya")).To(Equal(2))
+			for _, head := range []string{"💬 comment  👤 deshawn", "💬 comment  👤 claude", "💬 comment  👤 priya"} {
 				Expect(shown).To(ContainSubstring(head))
 			}
 		})
 
-		It("reads the meta line as source, added by author, URL, end and length, seq and the exact time", func() {
+		It("reads the meta line as source, author, URL, end and length, seq and the exact time", func() {
 			Expect(screen(opened(detailed(), 200, 20))).To(ContainSubstring(
-				"slack · added by deshawn · " + detailedURL + " · until 21:54:30.112 EST (1h36m) · #22 · 2026-11-19 20:18:30.112 EST"))
+				" 📡 slack   👤 deshawn  🔗 " + detailedURL + "  until 21:54:30.112 EST (1h36m)  #22  2026-11-19 20:18:30.112 EST"))
 		})
 
 		DescribeTable("reads the meta line's end and time at the event's precision",
@@ -966,16 +1140,16 @@ var _ = Describe("the viewer", func() {
 			},
 			Entry("a day", func(e *timeline.Event) {
 				e.Precision, e.OccurredAt, e.EndedAt = timeline.PrecisionDay, time.Date(2026, 11, 19, 5, 0, 0, 0, time.UTC), nil
-			}, detailedURL+" · #22 · 2026-11-19 "),
+			}, detailedURL+"  #22  2026-11-19 "),
 			Entry("a zero-length day interval", func(e *timeline.Event) {
 				e.Precision, e.OccurredAt = timeline.PrecisionDay, time.Date(2026, 11, 19, 5, 0, 0, 0, time.UTC)
 				e.EndedAt = &e.OccurredAt
-			}, " · until 2026-11-19 (0s) · #22 · 2026-11-19"),
-			Entry("an approximate time", func(e *timeline.Event) { e.Approximate = true }, " · #22 · ~2026-11-19 20:18:30.112 EST"),
+			}, "  until 2026-11-19 (0s)  #22  2026-11-19"),
+			Entry("an approximate time", func(e *timeline.Event) { e.Approximate = true }, "  #22  ~2026-11-19 20:18:30.112 EST"),
 		)
 
 		It("starts the next meta item on a new line after an item split across lines", func() {
-			Expect(screen(opened(detailed(), 60, 20))).To(MatchRegexp(`(?m)^    0112 *$`))
+			Expect(screen(opened(detailed(), 60, 20))).To(MatchRegexp(`(?m)^    5510112 *$`))
 		})
 
 		It("shows a time recorded in another offset in that offset, and milliseconds where the event has them", func() {
@@ -986,7 +1160,7 @@ var _ = Describe("the viewer", func() {
 		})
 
 		It("lists cause: tags, then phase: tags, then the rest", func() {
-			Expect(screen(opened(detailed(), 80, 20))).To(ContainSubstring("cause:root  phase:triage  db  query"))
+			Expect(screen(opened(detailed(), 80, 20))).To(ContainSubstring(" 🔖 cause:root   🔖 phase:triage   🔖 db   🔖 query "))
 		})
 
 		It("keeps evidence's lines and indentation and ends a line cut at the edge in …→", func() {
@@ -1024,7 +1198,7 @@ var _ = Describe("the viewer", func() {
 		It("packs the meta line and the tags whole, never splitting a date or a name", func() {
 			shown := screen(opened(detailed(), 60, 40))
 
-			for _, item := range []string{"2026-11-19 20:18:30.112 EST", "until 21:54:30.112 EST (1h36m)", "added by deshawn"} {
+			for _, item := range []string{"2026-11-19 20:18:30.112 EST", "until 21:54:30.112 EST (1h36m)", "👤 deshawn"} {
 				Expect(shown).To(ContainSubstring(item))
 			}
 		})
@@ -1634,8 +1808,8 @@ var _ = Describe("the viewer", func() {
 			m, _ := press(resize(checkout(), 80, 400), "i")
 			shown := screen(m)
 
-			for _, head := range []string{"comment · deshawn", "comment · priya", "evidence · bridge-call · deshawn", "comment · claude"} {
-				Expect(regexp.MustCompile(`(?m)[│▌] `+regexp.QuoteMeta(head)+` *$`).FindAllString(shown, -1)).To(HaveLen(1), head)
+			for _, head := range []string{"💬 comment  👤 deshawn", "💬 comment  👤 priya", "🧾 evidence   📡 bridge-call   👤 deshawn", "💬 comment  👤 claude"} {
+				Expect(regexp.MustCompile(`(?m)^ +`+regexp.QuoteMeta(head)+` *$`).FindAllString(shown, -1)).To(HaveLen(1), head)
 			}
 			for _, ref := range []string{"INC-7314", "PD-88412", "https://example.slack.com/archives/C07INC7314", "https://status.example.com/incidents/7314"} {
 				Expect(shown).To(ContainSubstring(ref))
@@ -1646,7 +1820,7 @@ var _ = Describe("the viewer", func() {
 			Expect(tags).To(MatchRegexp(`^(cause:\S+ \d+  )+(phase:\S+ \d+  )+[^cp]`))
 			Expect(tags).To(ContainSubstring("  db 2"))
 			Expect(all).To(ContainElement("Sources"))
-			Expect(all).To(ContainElement(HavePrefix("▌ ▣ bridge-call-notes.md · ")))
+			Expect(all).To(ContainElement(HavePrefix("▌ 📎 bridge-call-notes.md · ")))
 		})
 
 		It("says there are no tags and no sources under their headings when no event has one", func() {

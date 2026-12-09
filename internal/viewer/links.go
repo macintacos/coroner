@@ -6,12 +6,11 @@ import (
 	"strings"
 
 	tea "charm.land/bubbletea/v2"
+	"charm.land/lipgloss/v2"
 
+	"github.com/macintacos/coroner/internal/icons"
 	"github.com/macintacos/coroner/internal/timeline"
 )
-
-// relationWidth is the cells the widest relation, ⇠ copied from, takes.
-const relationWidth = 13
 
 // linkView is a link as the event at one of its ends reads it: outgoing from that end or not, and
 // the other end, far.
@@ -62,19 +61,30 @@ func (m Model) farName(far timeline.LinkEnd) string {
 	return short[len(short)-1]
 }
 
-// linkLines are e's links, one line each: numbered when e has several, then the relation, the
-// target and the far event's text, cut to the window.
+// linkLines are e's links, one line each: numbered when e has several, then a pill of the relation
+// and the target, padded to the widest of e's, and the far event's text, cut to the window.
 func (m Model) linkLines(e timeline.Event) []string {
 	views := m.links[e.ID]
 	numberWidth := len(strconv.Itoa(len(views)))
+	pills := make([]string, len(views))
+	room := m.detailWidth()
+	if len(views) > 1 {
+		room -= numberWidth + 1
+	}
+	widestPill := 0
+	for i, v := range views {
+		relation, target := m.linkLabel(v)
+		pills[i] = m.pill(icons.Link, relation+" "+target, room)
+		widestPill = max(widestPill, lipgloss.Width(pills[i]))
+	}
+
 	lines := make([]string, 0, len(views))
 	for i, v := range views {
 		line := expandedIndent
 		if len(views) > 1 {
 			line += pad(strconv.Itoa(i+1), numberWidth) + " "
 		}
-		relation, target := m.linkLabel(v)
-		line += pad(relation, relationWidth) + " " + target + "  " + oneLine(v.far.Text)
+		line += pad(pills[i], widestPill) + "  " + oneLine(v.far.Text)
 		lines = append(lines, m.fit(line))
 	}
 

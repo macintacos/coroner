@@ -44,9 +44,6 @@ Open items first, then the log, newest first.
   the cursor event's attachment.
 - **Live refresh ([EXC-2559](https://linear.app/macintacos/issue/EXC-2559)).** The viewer
   reloads when the database changes, and the status line says when new events arrived.
-- **Icons and pills ([EXC-2561](https://linear.app/macintacos/issue/EXC-2561)).** Each
-  badge becomes an icon and a count, and tags, sources and links become solid pills, with
-  icons from the table the forms share.
 - **Nerd Font glyphs ([EXC-2562](https://linear.app/macintacos/issue/EXC-2562)).** The
   viewer's icons switch to Nerd Font glyphs together with the forms', as the Form icons
   item below says.
@@ -62,8 +59,10 @@ Open items first, then the log, newest first.
 - **Strip lanes ([EXC-2566](https://linear.app/macintacos/issue/EXC-2566)).** With several
   timelines open, the strip gives each a lane while at most 8 timelines are open and the
   list keeps at least 15 rows.
-- **Form icons.** `FieldIcon()`, `FormFrame.edges()` and `SuggestionsLabel` switch to Nerd
-  Font glyphs where coroner can tell the terminal draws them. How it tells is still to
+- **Form icons.** `FieldIcon()` and `FormFrame.Edges()` switch to Nerd Font glyphs where
+  coroner can tell the terminal draws them, once EXC-2562 replaces `icons.Emoji` in
+  `form.go` and `add_form.go` with the detected set; `SuggestionsLabel` and the forms'
+  titles, which the icon table does not cover, switch with them. How it tells is still to
   decide: the terminals that bundle the symbols themselves, such as Ghostty and WezTerm,
   are the likely start, and any rule needs a way to force either choice.
 - **Command output.** On a colour terminal, `Output.Notify()` in
@@ -161,6 +160,57 @@ The conventions are in [`patterns.md`](patterns.md#terminal-viewer).
   Chosen over reading each timeline's sources and the tag counts again, which ordered an
   overlay's sources timeline by timeline.
 - **Errors:** a filter error fits one line; other failures still wrap.
+
+## 2026-12-08: icons and pills
+
+Picked while giving the viewer icons and solid pills, after the mockup Pills · solid
+([EXC-2561](https://linear.app/macintacos/issue/EXC-2561/give-the-viewer-icons-and-pills)).
+The conventions are in [`patterns.md`](patterns.md#rows) and the table's home in
+[`tokens.md`](tokens.md#icons).
+
+- **Source column:** as wide as the widest source pill, capped at a quarter of the window
+  less 8 plus the pill's 2 cells, and never so wide that the text gets fewer than half the
+  cells left after the timeline column; it drops when it would hold fewer than 5 cells of
+  name. Chosen over the old fixed cap, which with wider badges broke the text floors of
+  25, 40 and 60 cells at 60, 80 and 120 columns, and over half the whole window, which
+  took the source from every overlay at 80 columns.
+- **No icon in a row's source pill:** the column already says it holds a source, and a
+  repeated `📡` took 3 of a 10-cell pill's cells. The detail's meta line and annotation
+  heads keep it.
+- **`cause:` pills after the text:** so every row's text starts in the same column, as the
+  mockup draws them, each its value alone, `root`, in at most a third of the text cell:
+  the pills that fit whole, then `+N`. Chosen over keeping the tag before the text, which
+  pushed each caused event's text to the right, and over `🔖 cause:root` cut to half the
+  cell, which left `cause:ro…` and 14 cells of text on an overlay at 80 columns.
+- **Badges without colour:** an icon and a count in the default foreground. Chosen over
+  tinting them, since an emoji ignores the foreground and colour never carries meaning
+  alone.
+- **Two-space separators:** the detail's meta line and annotation heads separate items by
+  two spaces, as the mockup does. Chosen over ` · `, which crowded the pills.
+- **Link pill:** one pill holds the relation and the target, `🔀 ≡ same as ledger-db#16`.
+  Chosen over a pill for the target alone beside a padded relation, which split one fact
+  in two.
+- **Glyph picks:** the mockup's own codepoints for source, tag, link, evidence, comment,
+  attachment, author and the caps; the rest from the same Font Awesome range of Nerd Fonts
+  v3, for
+  [EXC-2562](https://linear.app/macintacos/issue/EXC-2562/show-nerd-font-glyphs-where-the-terminal-has-them)
+  to review when it first draws them. Chosen over picking from other ranges, which would
+  mix styles.
+- **📒 drawn nowhere in the viewer:** the timeline icon stays in the table for the forms.
+  Chosen over adding it to the header or rows, which the mockup does not draw; the header
+  is EXC-2556's and the legend EXC-2563's.
+- **Search inside a pill:** a match inside a detail pill is underlined in normal video,
+  since `lipgloss.StyleRanges` draws a matched range in the match style alone, as on an
+  italic comment head. Accepted over a second highlight path for pills; on a row, search
+  highlights the event's text only, never a pill.
+- **The overlay's 29 cells:** `inc-7314-all` at 80 columns keeps its names in full and its
+  badges, so its text drops from 30 cells to 29, the emoji badges' extra cells. Chosen
+  over cutting names or dropping badges there.
+- **Contrast:** a pill is reverse video of the default colours, so its text meets the same
+  ratio as the words: Catppuccin Latte `#4c4f69` on `#eff1f5` 7.06:1, GitHub Light Default
+  `#1f2328` on `#ffffff` 15.80:1 and Catppuccin Mocha `#cdd6f4` on `#1e1e2e` 11.34:1, each
+  above 4.5:1. Chosen over a colour slot as the chip's ground, whose ratio the theme
+  decides.
 
 ## 2026-12-08: picker
 

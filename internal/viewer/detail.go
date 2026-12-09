@@ -9,6 +9,7 @@ import (
 	"github.com/charmbracelet/x/ansi"
 
 	"github.com/macintacos/coroner/internal/graphics"
+	"github.com/macintacos/coroner/internal/icons"
 	"github.com/macintacos/coroner/internal/timeline"
 	"github.com/macintacos/coroner/internal/timetext"
 )
@@ -68,24 +69,30 @@ func (m Model) annotationLines(annotations []timeline.Annotation) []string {
 // indent.
 func (m Model) eventBlock(e timeline.Event) []string {
 	lines := m.wrapped(expandedIndent, printable(e.Text), lipgloss.NewStyle())
-	lines = append(lines, m.packed(m.metaItems(e), " · ")...)
-	lines = append(lines, m.packed(tagItems(e.Tags), "  ")...)
+	lines = append(lines, m.packed(m.metaItems(e), "  ")...)
+	lines = append(lines, m.packed(m.tagPills(e.Tags), " ")...)
 
 	return append(lines, m.linkLines(e)...)
 }
 
-// metaItems are e's source, author, URL, end and length, seq and exact time, each only where e has it.
+// detailWidth is the cells a detail line has after the detail's indent.
+func (m Model) detailWidth() int {
+	return m.width - lipgloss.Width(expandedIndent)
+}
+
+// metaItems are e's source pill, author, URL, end and length, seq and exact time, each only where
+// e has it.
 func (m Model) metaItems(e timeline.Event) []string {
 	r := timetext.ReadExact(e, m.opts.Location)
 	var items []string
 	if s := sourceText(e); s != "" {
-		items = append(items, s)
+		items = append(items, m.pill(icons.Source, s, m.detailWidth()))
 	}
 	if e.Author != nil {
-		items = append(items, "added by "+oneLine(*e.Author))
+		items = append(items, m.icon(icons.Author)+" "+oneLine(*e.Author))
 	}
 	if e.URL != nil {
-		items = append(items, oneLine(*e.URL))
+		items = append(items, m.icon(icons.URL)+" "+oneLine(*e.URL))
 	}
 	if e.EndedAt != nil {
 		end := partText(*r.End, r.Start.Date)
@@ -135,19 +142,27 @@ func tagItems(tags []string) []string {
 	return sorted
 }
 
-// annotationBlock is a under its kind · source · author head, evidence marked ▌ and keeping its
-// lines, a comment marked │ and wrapped.
+// tagPills are tags in tagItems order, each a pill no wider than the detail.
+func (m Model) tagPills(tags []string) []string {
+	pills := tagItems(tags)
+	for i, tag := range pills {
+		pills[i] = m.pill(icons.Tag, tag, m.detailWidth())
+	}
+
+	return pills
+}
+
+// annotationBlock is a under its head, evidence's body after ▌ and keeping its lines, a comment's
+// after │ and wrapped.
 func (m Model) annotationBlock(a timeline.Annotation) []string {
 	prefix := m.annotationPrefix(a)
-	var lines []string
+	lines := []string{m.fit(expandedIndent + m.annotationHead(a))}
 	switch a.Kind {
 	case timeline.AnnotationEvidence:
-		lines = append(lines, m.fit(prefix+annotationHead(a)))
 		for line := range strings.SplitSeq(printable(a.Body), "\n") {
 			lines = append(lines, m.cut(prefix, line))
 		}
 	case timeline.AnnotationComment:
-		lines = append(lines, m.fit(prefix+m.styles.comment.Render(annotationHead(a))))
 		lines = append(lines, m.wrapped(prefix, printable(a.Body), m.styles.comment)...)
 	}
 
@@ -170,17 +185,26 @@ func (m Model) annotationPrefix(a timeline.Annotation) string {
 // annotationIndent is the detail's indent, then mark and a space.
 func annotationIndent(mark string) string { return expandedIndent + mark + " " }
 
-// annotationHead is a's kind, then its source and author where it has them, · between them.
-func annotationHead(a timeline.Annotation) string {
-	parts := []string{string(a.Kind)}
-	if a.Source != nil {
-		parts = append(parts, *a.Source)
-	}
-	if a.Author != nil {
-		parts = append(parts, oneLine(*a.Author))
+// annotationHead is a's kind after its icon, then its source pill and author where it has them, two
+// spaces between them; a comment's words are italic and its pill roman.
+func (m Model) annotationHead(a timeline.Annotation) string {
+	words := lipgloss.NewStyle()
+	kind := icons.Evidence
+	if a.Kind == timeline.AnnotationComment {
+		words, kind = m.styles.comment, icons.Comment
 	}
 
-	return strings.Join(parts, " · ")
+	head := words.Render(m.icon(kind) + " " + string(a.Kind))
+	author := ""
+	if a.Author != nil {
+		author = words.Render("  " + m.icon(icons.Author) + " " + oneLine(*a.Author))
+	}
+	if a.Source != nil {
+		room := m.detailWidth() - lipgloss.Width(head) - 2 - lipgloss.Width(author)
+		head += words.Render("  ") + m.pill(icons.Source, *a.Source, room)
+	}
+
+	return head + author
 }
 
 // wrapped is text broken between words to fit the window after prefix, each line after prefix in style.
@@ -198,7 +222,7 @@ func (m Model) wrapped(prefix, text string, style lipgloss.Style) []string {
 // splitting only an item wider than that on its own, each line after the indent. A split item ends
 // its line, so its tail never reads as part of the next item.
 func (m Model) packed(items []string, sep string) []string {
-	limit := max(m.width-lipgloss.Width(expandedIndent), 1)
+	limit := max(m.detailWidth(), 1)
 	var lines []string
 	lastItemSplit := false
 	for _, item := range items {
@@ -224,8 +248,8 @@ func (m Model) cut(prefix, line string) string {
 	return ansi.Truncate(prefix+line, m.width, "…→")
 }
 
-// attachmentLines are attachments, each after prefix as ▣ and its caption, an image sent to the
-// terminal with its placeholder cells above.
+// attachmentLines are attachments, each after prefix as the attachment icon and its caption, an
+// image sent to the terminal with its placeholder cells above.
 func (m Model) attachmentLines(attachments []timeline.Attachment, prefix string) []string {
 	var lines []string
 	for _, a := range attachments {
@@ -238,7 +262,7 @@ func (m Model) attachmentLines(attachments []timeline.Attachment, prefix string)
 				lines = append(lines, m.fit(prefix+cells))
 			}
 		}
-		lines = append(lines, m.fit(prefix+"▣ "+caption.String()))
+		lines = append(lines, m.fit(prefix+m.icon(icons.Attachment)+" "+caption.String()))
 	}
 
 	return lines

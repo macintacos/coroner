@@ -54,22 +54,22 @@ for its source column:
 ```text
 inc-7314-all                                           times in America/New_York
 110 events · Tue Nov 10 → Tue Nov 24 · INC-7314 · PD-88412 · +6 refs · 7 timeli…
-  ledger-db              19:12:15 autovacuum on tax_adjustments c…            #7
-  checkout               19:14:40 Status page: Investigating, ele…  ⇄1        #7
-  customer-impact        19:14:40 Status page: Investigating        ⇄1        #4
-  checkout               19:16    Marcus suspects edge TLS: Cloud…  ▌1 │1 ⇄1  #8
-  edge-tls               19:16    Suspect the rotation: TLS hands…  ⇄1        #3
-  checkout               19:18:20 Cloudflare: edge 5xx on checkou…  │1 ▣1 ⇄1  #9
-  edge-tls               19:18:20 Edge 5xx up 14x: 520 and 502, n…  ▌1 ▣1 ⇄1  #4
-  edge-tls               19:19    No handshake errors in the orig…            #5
-  ledger-db              19:19:42 Checkpoint took 48 s (wrote 1.9…  ▌1 │1     #8
-  customer-impact        19:20    ↦30m 140 tickets tagged checkou…  │1 ▣1     #5
-  checkout               19:22    Decision: roll the edge cert ba…           #10
-  edge-tls               19:24:50 ↦6m Cert rollback propagating t…  ⇄1        #6
-  checkout              ~19:25    Someone on the bridge mentions …  │1       #11
-  ledger-db             ~19:26:00 Replication lag on db-ledger-2 …  ▣1        #9
-  checkout               19:31:05 Edge cert rollback complete; ed…  ⇄1       #12
-› checkout               19:33    checkout-api pods healthy, but …           #13
+  ledger-db              19:12:15 autovacuum on tax_adjustment…               #7
+  checkout               19:14:40 Status page: Investigating,…   🔀1          #7
+  customer-impact        19:14:40 Status page: Investigating     🔀1          #4
+  checkout               19:16    Marcus suspects edge TLS: Cl…  🧾1 💬1 🔀1  #8
+  edge-tls               19:16    Suspect the rotation: TLS ha…  🔀1          #3
+  checkout               19:18:20 Cloudflare: edge 5xx on chec…  💬1 📎1 🔀1  #9
+  edge-tls               19:18:20 Edge 5xx up 14x: 520 and 502…  🧾1 📎1 🔀1  #4
+  edge-tls               19:19    No handshake errors in the o…               #5
+  ledger-db              19:19:42 Checkpoint took 48 s (wrote…   🧾1 💬1      #8
+  customer-impact        19:20    ↦30m 140 tickets tagged chec…  💬1 📎1      #5
+  checkout               19:22    Decision: roll the edge cert…              #10
+  edge-tls               19:24:50 ↦6m Cert rollback propagatin…  🔀1          #6
+  checkout              ~19:25    Someone on the bridge mentio…  💬1         #11
+  ledger-db             ~19:26:00 Replication lag on db-ledger…  📎1          #9
+  checkout               19:31:05 Edge cert rollback complete;…  🔀1         #12
+› checkout               19:33    checkout-api pods healthy, b…              #13
 
 enter expand • s/t/f filter • / search • @ jump • l link • ? keys • q quit
 ```
@@ -102,10 +102,10 @@ mongo-outage  Primary election storm                   times in America/New_York
 mongo-outage  Primary election storm                   times in America/New_York
 5 events · Thu Sep 10 → Sat Sep 12 · 1 timeline annotation (i)
   ── Thu 2026-09-10 ────────────────────────────────────────────────────────────
-›  23:14:07 Primary stepped down                                 mongod ▌1 │1 #2
+›  23:14:07 Primary stepped down                              mongod  🧾1 💬1 #2
   ── Fri 2026-09-11 · 46m · nothing recorded ───────────────────────────────────
-  ~00:01    Pager fires for db-2                                 slack        #1
-┆  00:10    ↦30m Replica lag above 30s                           mongod       #4
+  ~00:01    Pager fires for db-2                              slack           #1
+┆  00:10    ↦30m Replica lag above 30s                        mongod          #4
    00:42:30 Deploy rolled back                                                #3
   ── Sat 2026-09-12 ────────────────────────────────────────────────────────────
    all day  Postmortem drafted                                                #5
@@ -132,18 +132,23 @@ Each row reads, left to right:
 
 - the timeline's short name, when several are shown;
 - the time;
-- the text on one line, led by an interval's length, as `↦30m`, and the event's `cause:`
-  tag;
-- the source;
-- the badges: `▌n` evidence, `│n` comments, `▣n` attachments and `⇄n` links, where the
+- the text on one line, led by an interval's length, as `↦30m`;
+- the event's `cause:` tags, each a pill of its value, as `root`, in up to a third of the
+  text's room, with `+N` for any that don't fit;
+- the source, a pill, as `slack`;
+- the badges: `🧾n` evidence, `💬n` comments, `📎n` attachments and `🔀n` links, where the
   event has any;
 - `#seq`, the event's seq: a counter its timeline gives each event as it is added, so seqs
   can run out of order.
 
-Below 60 columns a row drops its source. A row whose text would get fewer than 25 cells
-drops its source, then its badges, before its text shrinks. The viewer cuts text too long
-for its row with `…`. The cursor row starts with `›` and is highlighted, and a row after a
-short silence starts with `┆` ([Spot the gaps and the days](#spot-the-gaps-and-the-days)).
+A pill is its text in reverse video, so it reads as a chip even with `NO_COLOR`; in the
+detail it also carries its icon. The source column narrows, and drops below 60 columns or
+when it would hold too little of the name, to keep the text at least half the room the
+timeline column leaves. A row whose text would get fewer than 25 cells drops its badges
+before its text shrinks. The viewer cuts text too long for its row with `…`. The cursor
+row starts with `›` and is highlighted in reverse video, and its pills turn back to normal
+video. A row after a short silence starts with `┆`
+([Spot the gaps and the days](#spot-the-gaps-and-the-days)).
 
 The time column holds at most 9 cells, and the zone is named only in the header:
 
@@ -247,40 +252,42 @@ day, or when no time passes between them. `b` hides or shows it.
 an expanded event shows, in order:
 
 - its whole text, wrapped on word boundaries;
-- a meta line: its source, `added by` its author, its URL, `until` its end time and its
-  length, its `#seq`, and its exact time with the date, milliseconds and the offset it was
-  recorded in, where it has them;
-- its tags, `cause:` and `phase:` first;
-- its links, each with how it relates (`⇢ led to`, `⇠ led from`, `≡ same as`,
-  `⇠ copied from`, `⇢ copied to`), the other event's timeline and seq, and its text;
-- its annotations, oldest first, each under a `kind · source · author` head: a comment,
-  marked `│`, wrapped and in italic, and evidence, marked `▌`, keeping its lines and
-  indentation, a line too wide for the screen cut and ending in `…→`;
-- its attachments, each as `▣ name · size`.
+- a meta line: its source pill, `👤` its author, `🔗` its URL, `until` its end time and
+  its length, its `#seq`, and its exact time with the date, milliseconds and the offset it
+  was recorded in, where it has them, two spaces apart;
+- its tags, each a pill, `cause:` and `phase:` first;
+- its links, each a pill holding how it relates (`⇢ led to`, `⇠ led from`, `≡ same as`,
+  `⇠ copied from`, `⇢ copied to`) and the other event's timeline and seq, then that
+  event's text;
+- its annotations, oldest first, each under a head of its kind's icon and kind, its source
+  pill and `👤` its author: a comment, marked `│`, wrapped and in italic, and evidence,
+  marked `▌`, keeping its lines and indentation, a line too wide for the screen cut and
+  ending in `…→`;
+- its attachments, each as `📎 name · size`.
 
 ```text
-›  20:18:30 ↦1h36m cause:root pg_stat_statements: the top…  slack   ▌1 │1 ▣1 #22
+›  20:18:30 ↦1h36m pg_stat_statements: the to…  root    slack    🧾1 💬1 📎1 #22
     pg_stat_statements: the top query is the tax_adjustments lookup by order_id,
     a seq scan over 11M rows
-    slack · added by deshawn
-    https://example.slack.com/archives/C07INC7314/p1732065510112
-    until 21:54:30.112 EST (1h36m) · #22 · 2026-11-19 20:18:30.112 EST
-    cause:root  phase:triage  db  query
-    ▌ evidence · db-ledger-2/postgres · priya
+     📡 slack   👤 deshawn
+    🔗 https://example.slack.com/archives/C07INC7314/p1732065510112
+    until 21:54:30.112 EST (1h36m)  #22  2026-11-19 20:18:30.112 EST
+     🔖 cause:root   🔖 phase:triage   🔖 db   🔖 query
+    🧾 evidence   📡 db-ledger-2/postgres   👤 priya
     ▌  calls  | total_exec_time | mean_exec_time | query
     ▌  48211  | 171840331.2     | 3564.4         | SELECT id, line_item_id, am…→
-    │ comment · claude
+    💬 comment  👤 claude
     │ Seq-scan cost tracks the table's growth, about 1.1M rows an hour since the
     │ 10:05 promotion, which matches the p99 slope in checkout-p99.png from
     │ 19:03.
-    ▣ p99.png · 184 KB
+    📎 p99.png · 184 KB
 ```
 
 A control character or escape sequence stored in text, a URL or a name shows as text, such
 as `\x1b`, and never reaches the terminal.
 
 Image attachments show inline in kitty, Ghostty and iTerm2 3.7 or later, outside a
-multiplexer such as tmux, with color on. Elsewhere its `▣ name · size` line names the
+multiplexer such as tmux, with color on. Elsewhere its `📎 name · size` line names the
 file, and [`coroner attachment export`](../reference/cli/coroner_attachment_export.md)
 copies it out.
 
@@ -303,7 +310,7 @@ Overview
   inc-7314-checkout  Checkout 5xx storm during the Early Access email blast
     INC-7314 · PD-88412 · https://example.slack.com/archives/C07INC7314
     https://status.example.com/incidents/7314
-    │ comment · deshawn
+    💬 comment  👤 deshawn
     │ Root cause: ledger-service v4.12.0 (PR #4471) added a tax_adjustments
     │ lookup by order_id to every checkout, and the index it needed (migration
     │ 0194, PR #4502) never shipped.
@@ -317,25 +324,25 @@ every other hint; `?` always lists it.
 
 `l` follows the cursor event's link: the cursor lands on the event at its other end and
 expands it. In the demo, checkout #22 is the same finding as ledger-db #16, so its row
-counts `⇄1` and its detail names the other event:
+counts `🔀1` and its detail names the other event:
 
 ```text
 inc-7314-checkout  Checkout 5xx storm during the Ear…  times in America/New_York
 46 events · Tue Nov 17 → Tue Nov 24 · INC-7314 · PD-88412 · +2 refs · 4 timelin…
   ── 28m · nothing recorded ────────────────────────────────────────────────────
-›  20:18:30 cause:root pg_stat_statements: the top q…  slack        ▌2 │3 ⇄1 #22
+›  20:18:30 pg_stat_statements: the top quer…  root    slack     🧾2 💬3 🔀1 #22
     pg_stat_statements: the top query is the tax_adjustments lookup by order_id,
     a seq scan over 11M rows
-    slack · added by deshawn · #22 · 2026-11-19 20:18:30 EST
-    cause:root  phase:triage  db  query
-    ≡ same as     ledger-db#16  pg_stat_statements on db-ledger-2: the tax_adju…
-    ▌ evidence · db-ledger-2/postgres · priya
+     📡 slack   👤 deshawn  #22  2026-11-19 20:18:30 EST
+     🔖 cause:root   🔖 phase:triage   🔖 db   🔖 query
+     🔀 ≡ same as ledger-db#16   pg_stat_statements on db-ledger-2: the tax_adj…
+    🧾 evidence   📡 db-ledger-2/postgres   👤 priya
     ▌  calls  | total_exec_time | mean_exec_time | query
     ▌ --------+-----------------+----------------+----------------------------…→
     ▌  48211  | 171840331.2     | 3564.4         | SELECT id, line_item_id, am…→
     ▌  51007  | 8120004.9       | 159.2          | INSERT INTO tax_adjustments…→
     ▌  96002  | 2210440.1       | 23.0           | SELECT * FROM ledger_entrie…→
-    ▌ evidence · db-ledger-2/postgres · priya
+    🧾 evidence   📡 db-ledger-2/postgres   👤 priya
     ▌ ledger=> EXPLAIN (ANALYZE, BUFFERS) SELECT id, line_item_id, amount_mino…→
     ▌ ledger->   FROM tax_adjustments WHERE order_id = 'ord_01JD4X9K2M7Q' ORDE…→
 
@@ -350,15 +357,15 @@ back:
 68 events · Mon Nov 16 → Tue Nov 24 · INC-7314 · PD-88412 · +3 refs · 5 timelin…
     │ 10:05 promotion, which matches the p99 slope in checkout-p99.png from
     │ 19:03.
-    │ comment · priya
+    💬 comment  👤 priya
     │ Confirmed on db-ledger-1 too (replica now): same plan.
-› ledger-db   20:18:30 cause:root pg_stat_statements…  db-ledger-2… ▌1 ⇄1    #16
+› ledger-db   20:18:30 pg_stat_statements on db-ledger-…  root   🧾1 🔀1     #16
     pg_stat_statements on db-ledger-2: the tax_adjustments lookup is 71% of
     total time
-    db-ledger-2/postgres · added by deshawn · #16 · 2026-11-19 20:18:30 EST
-    cause:root  query
-    ≡ same as     checkout#22  pg_stat_statements: the top query is the tax_adj…
-    ▌ evidence · db-ledger-2/postgres · priya
+     📡 db-ledger-2/postgres   👤 deshawn  #16  2026-11-19 20:18:30 EST
+     🔖 cause:root   🔖 query
+     🔀 ≡ same as checkout#22   pg_stat_statements: the top query is the tax_ad…
+    🧾 evidence   📡 db-ledger-2/postgres   👤 priya
     ▌  rank | pct_total | mean_ms | query
     ▌ ------+-----------+---------+-------------------------------------------…→
     ▌     1 |      71.3 |  3564.4 | SELECT ... FROM tax_adjustments WHERE orde…→
@@ -424,8 +431,8 @@ inc-7314-checkout  Checkout 5xx storm during the Ear…  times in America/New_Yo
     ▌  Planning Time: 0.211 ms
     ▌  Execution Time: 3911.290 ms
     ▌ (11 rows)
-    ▌ ▣ explain-analyze.txt · 1 KB
-    │ comment · deshawn
+    ▌ 📎 explain-analyze.txt · 1 KB
+    💬 comment  👤 deshawn
     │ 11M rows, no index on order_id. Every checkout reads it twice: once for
 match 1 of 1
 enter expand • s/t/f filter • n/N match • @ jump • l link • ? keys • q quit

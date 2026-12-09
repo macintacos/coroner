@@ -2,15 +2,15 @@
 68 events · Mon Nov 16 → Tue Nov 24 · INC-7314 · PD-88412 · +3 refs · 5 timelin…
     │ 10:05 promotion, which matches the p99 slope in checkout-p99.png from     
     │ 19:03.                                                                    
-    │ comment · priya                                                           
+    💬 comment  👤 priya                                                        
     │ Confirmed on db-ledger-1 too (replica now): same plan.                    
-› ledger-db   20:18:30 cause:root pg_stat_statements…  db-ledger-2… ▌1 ⇄1    #16
+› ledger-db   20:18:30 pg_stat_statements on db-ledger-…  root   🧾1 🔀1     #16
     pg_stat_statements on db-ledger-2: the tax_adjustments lookup is 71% of     
     total time                                                                  
-    db-ledger-2/postgres · added by deshawn · #16 · 2026-11-19 20:18:30 EST     
-    cause:root  query                                                           
-    ≡ same as     checkout#22  pg_stat_statements: the top query is the tax_adj…
-    ▌ evidence · db-ledger-2/postgres · priya                                   
+     📡 db-ledger-2/postgres   👤 deshawn  #16  2026-11-19 20:18:30 EST         
+     🔖 cause:root   🔖 query                                                   
+     🔀 ≡ same as checkout#22   pg_stat_statements: the top query is the tax_ad…
+    🧾 evidence   📡 db-ledger-2/postgres   👤 priya                            
     ▌  rank | pct_total | mean_ms | query                                       
     ▌ ------+-----------+---------+-------------------------------------------…→
     ▌     1 |      71.3 |  3564.4 | SELECT ... FROM tax_adjustments WHERE orde…→

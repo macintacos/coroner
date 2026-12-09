@@ -39,7 +39,8 @@ theme supplies every shade.
 - The viewer's styles: `newStyles()` in
   [`internal/viewer/render.go`](../internal/viewer/render.go), which assigns the slots to
   a loud gap's rule line, the shorter gaps' `┆` and the strip's silence dots, the evidence
-  mark and an overlay's timelines; words take the default foreground.
+  mark and an overlay's timelines; words take the default foreground. A pill's chip is
+  reverse video of the default colours, with no slot as its ground.
 - The picker's list styles, `listStyles()`, and the help and prompt styles the picker and
   the viewer share, `helpStyles()` and `promptStyles()`, in
   [`internal/viewer/picker.go`](../internal/viewer/picker.go).
@@ -72,9 +73,16 @@ terminal uses the user's own font.
 
 ## Icons
 
+`internal/icons` holds every icon the forms' fields, a form frame's timeline mark and the
+viewer draw, each kind with a Nerd Font glyph and an emoji: `Set.Icon` and `Set.Caps`, the
+pill's rounded caps, in [`internal/icons/icons.go`](../internal/icons/icons.go).
+
 - The forms' field icons: `FieldIcon()` in
-  [`internal/cli/clikit/form.go`](../internal/cli/clikit/form.go).
-- The timeline mark in a form's frame: `FormFrame.edges()` in
+  [`internal/cli/clikit/form.go`](../internal/cli/clikit/form.go) maps a field to its
+  kind.
+- The timeline mark in a form's frame: `FormFrame.Edges()` in
   [`internal/cli/clikit/add_form.go`](../internal/cli/clikit/add_form.go).
-- The suggestions mark: `SuggestionsLabel` in
-  [`internal/cli/clikit/form_match.go`](../internal/cli/clikit/form_match.go).
+- The viewer takes its set through `viewer.Options.Icons`.
+- Still literals: the suggestions mark, `SuggestionsLabel` in
+  [`internal/cli/clikit/form_match.go`](../internal/cli/clikit/form_match.go), and the
+  emoji in form titles.
