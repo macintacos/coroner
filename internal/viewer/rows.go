@@ -14,8 +14,10 @@ import (
 )
 
 const (
-	maxTimelineWidth = 16
-	maxNameWidth     = 32
+	// minTimelineCap is the least the timeline column's cap falls to; otherwise the cap is a quarter
+	// of the window.
+	minTimelineCap = 16
+	maxNameWidth   = 32
 	// timeWidth is the ~ slot, then a clock to the second.
 	timeWidth = 9
 	// minSourceScreen is the narrowest window that keeps the source column.
@@ -25,7 +27,7 @@ const (
 )
 
 // widths are what the event list's columns need, measured over every event of the timelines, so a
-// filter never moves them.
+// filter never moves them; timeline is also capped by the window.
 type widths struct {
 	timeline, seq, source, badges int
 }
@@ -36,36 +38,36 @@ type columns struct {
 	timeline, source, badges, seq, text int
 }
 
-// timelineWidth is the timeline column's width, or 0 for a single timeline, which has none: the
-// widest name up to maxTimelineWidth, widened up to maxNameWidth until no two cut names match,
-// since without color only the name tells rows apart.
-func timelineWidth(timelines []timeline.Timeline) int {
-	if len(timelines) < 2 {
+// timelineWidth is the timeline column's width in a window that many columns wide, or 0 for a single
+// name, which needs none: the widest of names up to a quarter of the window but at least
+// minTimelineCap, widened up to maxNameWidth until no two cut names match, since without color
+// only the name tells rows apart.
+func timelineWidth(names []string, window int) int {
+	if len(names) < 2 {
 		return 0
 	}
 
 	widest := 0
-	for _, t := range timelines {
-		widest = max(widest, lipgloss.Width(t.Name))
+	for _, n := range names {
+		widest = max(widest, lipgloss.Width(n))
 	}
-	width := min(widest, maxTimelineWidth)
-	for width < min(widest, maxNameWidth) && !distinctNames(timelines, width) {
+	width := min(widest, max(minTimelineCap, window/4))
+	for width < min(widest, maxNameWidth) && !distinctNames(names, width) {
 		width++
 	}
 
 	return width
 }
 
-// distinctNames reports whether every one of timelines' names differs from the others when cut to
-// width.
-func distinctNames(timelines []timeline.Timeline, width int) bool {
-	seen := make(map[string]bool, len(timelines))
-	for _, t := range timelines {
-		name := ansi.Truncate(t.Name, width, "…")
-		if seen[name] {
+// distinctNames reports whether every one of names differs from the others when cut to width.
+func distinctNames(names []string, width int) bool {
+	seen := make(map[string]bool, len(names))
+	for _, n := range names {
+		cut := ansi.Truncate(n, width, "…")
+		if seen[cut] {
 			return false
 		}
-		seen[name] = true
+		seen[cut] = true
 	}
 
 	return true
@@ -224,15 +226,15 @@ func (m Model) badges(e timeline.Event, evidence lipgloss.Style) string {
 	return strings.Join(parts, " ")
 }
 
-// timelineCell is e's timeline name padded to the timeline column, or "" when there is no timeline
-// column, and the timeline's style.
+// timelineCell is e's timeline's short name, cut and padded to the timeline column, or "" when there
+// is no timeline column, and the timeline's style.
 func (m Model) timelineCell(e timeline.Event) (string, lipgloss.Style) {
 	if m.widths.timeline == 0 {
 		return "", lipgloss.Style{}
 	}
 
 	i := m.timelineIndex[e.TimelineID]
-	name := pad(ansi.Truncate(m.snapshot.Timelines[i].Name, m.widths.timeline, "…"), m.widths.timeline)
+	name := pad(ansi.Truncate(m.shortNames[i], m.widths.timeline, "…"), m.widths.timeline)
 
 	return name, m.styles.timelineStyles[i%len(m.styles.timelineStyles)]
 }

@@ -64,12 +64,17 @@ coroner timeline export -t mongo-failover -t checkout-latency --format html -o o
 The SVG export shows one timeline, and exits with an error when given more.
 
 To read an overlay in the terminal before sharing it, view the same timelines. The viewer
-starts each event's row with its timeline's name, tinted with a color for that timeline,
-and its filters and time jump cover every timeline:
+starts each event's row with its timeline's
+[short name](read-an-incident-in-the-viewer.md#view-several-timelines-as-one), tinted with
+a color for that timeline, and its filters and time jump cover every timeline:
 
 ```sh
 coroner timeline view -t mongo-failover -t checkout-latency
 ```
+
+An overlay saved with
+[`coroner overlay create`](../reference/cli/coroner_overlay_create.md) opens with
+`--overlay <name>` in place of the `-t` flags.
 
 ## GitHub and GitLab
 

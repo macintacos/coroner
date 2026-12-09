@@ -94,6 +94,8 @@ type Model struct {
 	seq int
 	// timelineIndex holds where each of the snapshot's timelines is in its Timelines, by id.
 	timelineIndex map[string]int
+	// shortNames holds each of the snapshot's timelines' short name, in its Timelines' order.
+	shortNames []string
 	// annotations holds the snapshot's annotations by event id.
 	annotations map[string][]timeline.Annotation
 	// attachments holds the snapshot's attachments by the id of their event or annotation.
@@ -484,9 +486,12 @@ func (m Model) show(snapshot Snapshot, match Match) Model {
 
 	m.snapshot, m.match, m.pending = snapshot, match, match
 	m.timelineIndex = map[string]int{}
+	names := make([]string, len(snapshot.Timelines))
 	for i, t := range snapshot.Timelines {
 		m.timelineIndex[t.ID] = i
+		names[i] = t.Name
 	}
+	m.shortNames = shortNames(names)
 	m.annotations = map[string][]timeline.Annotation{}
 	for _, a := range snapshot.Annotations {
 		if a.EventID != nil {
@@ -515,7 +520,7 @@ func (m Model) show(snapshot Snapshot, match Match) Model {
 func (m Model) render() Model {
 	m.cursor = max(min(m.cursor, len(m.snapshot.Events)-1), 0)
 	m.widths = m.measure(m.snapshot.measured())
-	m.widths.timeline = timelineWidth(m.snapshot.Timelines)
+	m.widths.timeline = timelineWidth(m.shortNames, m.width)
 	m.columns = m.widths.fit(m.width)
 	m.lines, m.blocks = m.bodyLines()
 	if m.strip == nil || m.strip.width != m.width {

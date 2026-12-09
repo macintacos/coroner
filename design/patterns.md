@@ -126,9 +126,10 @@ view were picked.
   reads longer than one of minutes. Silences of 20 minutes or more are labelled with their
   length (`28m`, `3d`).
 - Row 3: a bracket under the events whose row shows in the list, and `▲` under the cursor
-  with its time and `timeline#seq`. The cursor label goes after the bracket's right end,
-  else before its left end, so both ends stay readable; only when neither side has room
-  does it go over the bracket, after `▲`, else before it, else cut to the window.
+  with its time and the timeline's short name and `#seq`. The cursor label goes after the
+  bracket's right end, else before its left end, so both ends stay readable; only when
+  neither side has room does it go over the bracket, after `▲`, else before it, else cut
+  to the window.
 - The strip shows the events loaded, so under a filter it shows the matches
   ([EXC-2546](https://linear.app/macintacos/issue/EXC-2546/add-a-time-strip-along-the-bottom-edge)).
 - Lanes show only while the list keeps at least 15 rows and there are at most 8 timelines;
@@ -198,6 +199,13 @@ view were picked.
 ### Several timelines
 
 - Each row starts with a `▍` in its timeline's colour, then the timeline's short name.
+- A short name is the timeline's name less the longest prefix, ending at a `-`, that it
+  shares with another timeline in the view, so `inc-7314-checkout` reads `checkout` and
+  `ledger-v4.12-rollout`, which shares none, stays whole. Names whose short forms would
+  match stay whole.
+- The timeline column is as wide as the widest short name, up to a quarter of the width
+  but at least 16 cells (16 at 60 columns, 20 at 80, 30 at 120), widened up to 32 while
+  two cut names match. A longer name is cut with `…`.
 - A numbered legend with each timeline's count is the header's third line
   ([EXC-2563](https://linear.app/macintacos/issue/EXC-2563/tell-timelines-apart-when-viewing-several)).
 - Colours go to timelines in legend order: blue, magenta, cyan, green, yellow, then round

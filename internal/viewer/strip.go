@@ -238,7 +238,7 @@ func (m Model) onScreen() (int, int) {
 	return max(first, 0), last
 }
 
-// cursorLabel is the cursor event's day and time, then its timeline#seq.
+// cursorLabel is the cursor event's day and time, then its timeline's short name#seq.
 func (m Model) cursorLabel() string {
 	e := m.snapshot.Events[m.cursor]
 	r := timetext.Read(e, m.opts.Location)
@@ -251,7 +251,7 @@ func (m Model) cursorLabel() string {
 		when += " " + r.Start.Offset
 	}
 
-	name := oneLine(m.snapshot.Timelines[m.timelineIndex[e.TimelineID]].Name)
+	name := oneLine(m.shortNames[m.timelineIndex[e.TimelineID]])
 
 	return when + " " + name + seqText(e)
 }

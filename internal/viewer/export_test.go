@@ -61,6 +61,11 @@ func ColorProfile(term Terminal) colorprofile.Profile {
 	return colorProfile(term)
 }
 
+// ShortNames is shortNames, for specs to pin the rule on names alone.
+func ShortNames(names []string) []string {
+	return shortNames(names)
+}
+
 // StripOf is the strip m holds, for specs to tell a rebuilt one from a kept one.
 func StripOf(m Model) any { return m.strip }
 

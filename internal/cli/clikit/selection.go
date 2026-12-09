@@ -107,9 +107,9 @@ func RuleOf(cmd *cobra.Command) TimelineRule {
 }
 
 // ReadTimelineInput returns the timelines flags and args name under rule, or usage when -t or
-// --overlay is empty (A-9), --overlay is given with -t, a positional name is given with -t, or
-// a one-timeline command is given several -t values. It does no I/O, so a timeline's name and
-// its id are two values.
+// --overlay is empty (A-9), --overlay is given with -t, a positional name is given with -t or
+// --overlay, or a one-timeline command is given several -t values. It does no I/O, so a
+// timeline's name and its id are two values.
 func ReadTimelineInput(flags *pflag.FlagSet, args []string, rule TimelineRule) (TimelineInput, error) {
 	in := TimelineInput{Rule: rule}
 	if flags.Lookup("timeline") == nil {
@@ -126,10 +126,14 @@ func ReadTimelineInput(flags *pflag.FlagSet, args []string, rule TimelineRule) (
 		return TimelineInput{}, err
 	}
 	if rule.Positional && len(args) == 1 {
-		if len(in.Names) > 0 {
+		if len(in.Names) > 0 || in.Overlay != nil {
+			other := "-t"
+			if in.Overlay != nil {
+				other = "--overlay"
+			}
 			return TimelineInput{}, &Error{
 				Kind:    KindUsage,
-				Message: "pass either a timeline name or id, or -t",
+				Message: "pass either a timeline name or id, or " + other,
 				Hint:    "Run '" + rule.Command + " --help' for usage.",
 			}
 		}
@@ -209,7 +213,7 @@ type Selection struct {
 // SelectTimelines returns the timelines the first layer that names any selects: --overlay's, in
 // the overlay's order; the positional name; -t's names, each once in the order named; then,
 // unless in's rule is guard, a non-empty CORONER_TIMELINE, then the current timeline.
-// ReadTimelineInput refuses -t beside --overlay or the positional name. A layer
+// ReadTimelineInput refuses any two of --overlay, the positional name and -t together. A layer
 // naming a missing timeline is timeline_not_found rather than falling through to the next, so a
 // typo never acts on another timeline.
 func SelectTimelines(
@@ -299,10 +303,15 @@ func (sel Selection) checkFormat(f Format) error {
 		return nil
 	}
 	if f == FormatJSON {
+		hint := "Pass -t once, or list the timelines' events with 'coroner event list -t <timeline>... --json'."
+		if sel.By == selectedByOverlay {
+			hint = "Pass one -t in place of --overlay, or list the overlay's events with 'coroner event list --overlay <name> --json'."
+		}
+
 		return &Error{
 			Kind:    KindUsage,
 			Message: fmt.Sprintf("--format json prints one timeline, and %s selects %d", sel.By.Setting(), len(sel.Timelines)),
-			Hint:    "Pass -t once, or list the timelines' events with 'coroner event list -t <timeline>... --json'.",
+			Hint:    hint,
 		}
 	}
 

@@ -9,8 +9,9 @@ Save sets of timelines to read together
 ### Synopsis
 
 An overlay is several timelines read together as one chronology. Save one under a name with
-'coroner overlay create', then pass --overlay <name> to event list and timeline export instead
-of repeating -t. An overlay is kept in this database only: exports never carry it.
+'coroner overlay create', then pass --overlay <name> to event list, timeline export and
+timeline view instead of repeating -t. An overlay is kept in this database only: exports
+never carry it.
 
 ```
 coroner overlay [flags]
