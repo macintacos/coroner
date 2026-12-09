@@ -318,11 +318,11 @@ func (m Model) stripView() string {
 		return strings.Join([]string{m.strip.days, m.strip.counts, m.markerRow()}, "\n")
 	}
 
-	cells := m.columns.timelineCells()
-	edge := strings.Repeat("─", cells)
+	gutterWidth := m.columns.timelineCells()
+	edge := strings.Repeat("─", gutterWidth)
 	// A label at the axis's first column takes its leading space from the gutter.
 	if strings.IndexFunc(m.strip.days, unicode.IsLetter) == 0 {
-		edge = strings.Repeat("─", cells-1) + " "
+		edge = strings.Repeat("─", gutterWidth-1) + " "
 	}
 	rows := []string{m.fit(edge + m.strip.days)}
 	for i := range m.strip.lanes {
@@ -331,7 +331,7 @@ func (m Model) stripView() string {
 		}
 	}
 
-	gutter := strings.Repeat(" ", cells)
+	gutter := strings.Repeat(" ", gutterWidth)
 
 	return strings.Join(append(rows, gutter+m.markerRow()), "\n")
 }
