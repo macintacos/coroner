@@ -1,0 +1,14 @@
+-- +goose Up
+CREATE TABLE tax_adjustments (
+    id            text        PRIMARY KEY,
+    order_id      text        NOT NULL,
+    line_item_id  text        NOT NULL,
+    amount_minor  bigint      NOT NULL,
+    currency      char(3)     NOT NULL,
+    reason        text        NOT NULL,
+    created_at    timestamptz NOT NULL DEFAULT now()
+);
+-- Index on (order_id, created_at) lands in 0194 so this migration stays fast to review.
+
+-- +goose Down
+DROP TABLE tax_adjustments;

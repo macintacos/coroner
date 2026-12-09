@@ -1,0 +1,11 @@
+{
+  "incident_number": 88412,
+  "title": "checkout-api 5xx rate > 2%",
+  "urgency": "high",
+  "service": {"summary": "checkout-api (prod)"},
+  "escalation_policy": {"summary": "Payments primary"},
+  "created_at": "2026-11-20T00:09:31Z",
+  "assignments": [{"assignee": {"summary": "Priya Raman"}, "at": "2026-11-20T00:09:31Z"}],
+  "acknowledgements": [{"acknowledger": {"summary": "Priya Raman"}, "at": "2026-11-20T00:11:02Z"}],
+  "resolved_at": "2026-11-20T01:36:05Z"
+}
