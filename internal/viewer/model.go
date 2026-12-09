@@ -103,10 +103,13 @@ type Model struct {
 	images   inlineImages
 	// lines are the event list's lines and blocks[i] where event i's sit in them, rebuilt only
 	// when the snapshot, width or expanded events change.
-	lines         []string
-	blocks        []block
-	widths        widths
-	columns       columns
+	lines   []string
+	blocks  []block
+	widths  widths
+	columns columns
+	// strip is the time strip for the snapshot at the window's width, rebuilt only when either changes.
+	strip         *strip
+	stripHidden   bool
 	cursor        int
 	prompt        prompt
 	input         textinput.Model
@@ -226,6 +229,9 @@ func (m Model) listKey(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
 	case key.Matches(msg, m.keys.help):
 		m.showHelp = true
 		return m, nil
+	case key.Matches(msg, m.keys.strip):
+		m.stripHidden = !m.stripHidden
+		return m.placeImages()
 	case key.Matches(msg, m.keys.expand):
 		if len(m.snapshot.Events) > 0 {
 			id := m.snapshot.Events[m.cursor].ID
@@ -500,16 +506,21 @@ func (m Model) show(snapshot Snapshot, match Match) Model {
 		m.cursor = i
 	}
 
+	m.strip = nil
 	return m.render()
 }
 
-// render keeps the cursor on an event and rebuilds the event list's lines.
+// render keeps the cursor on an event, rebuilds the event list's columns and lines, and rebuilds
+// the strip only when the snapshot or the width changed since it was built.
 func (m Model) render() Model {
 	m.cursor = max(min(m.cursor, len(m.snapshot.Events)-1), 0)
 	m.widths = m.measure(m.snapshot.measured())
 	m.widths.timeline = timelineWidth(m.snapshot.Timelines)
 	m.columns = m.widths.fit(m.width)
 	m.lines, m.blocks = m.bodyLines()
+	if m.strip == nil || m.strip.width != m.width {
+		m.strip = newStrip(m.snapshot.Events, m.opts.Location, m.width, m.styles.gap.UnsetBold())
+	}
 
 	return m.scroll()
 }
@@ -551,7 +562,12 @@ func (m Model) scroll() Model {
 
 // bodyHeight is how many lines the event list gets in the window.
 func (m Model) bodyHeight() int {
-	return max(m.height-lipgloss.Height(m.header())-lipgloss.Height(m.footer()), 1)
+	stripHeight := 0
+	if m.stripShows() {
+		stripHeight = stripRows
+	}
+
+	return max(m.height-lipgloss.Height(m.header())-lipgloss.Height(m.footer())-stripHeight, 1)
 }
 
 // readImages queues each image attachment on an expanded event or its annotations that has not
@@ -640,7 +656,7 @@ func raw(sequence string) tea.Cmd {
 }
 
 // placeImages rebuilds the event list and places each image sent to the terminal again whose
-// grid the window or cell size changed.
+// grid changed, as a resize or the strip's rows change it.
 func (m Model) placeImages() (Model, tea.Cmd) {
 	var places string
 	m.images, places = m.images.place(m.snapshot.Attachments, m.gridFor)
@@ -654,14 +670,20 @@ func (m Model) gridFor(a timeline.Attachment, img graphics.Image) graphics.Grid 
 	return graphics.Fit(img, bounds, m.images.cell)
 }
 
-// View draws the header, the event list or the key help, the message line and the short help.
+// View draws the header, the event list or the key help, the time strip when it shows, the message
+// line and the short help.
 func (m Model) View() tea.View {
 	body := m.body.View()
 	if m.showHelp {
 		body = m.keyHelp()
 	}
 
-	v := tea.NewView(strings.Join([]string{m.header(), body, m.footer()}, "\n"))
+	parts := []string{m.header(), body}
+	if m.stripShows() {
+		parts = append(parts, m.stripView())
+	}
+
+	v := tea.NewView(strings.Join(append(parts, m.footer()), "\n"))
 	v.AltScreen = true
 	return v
 }

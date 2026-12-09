@@ -78,7 +78,8 @@ var _ = Describe("timelineLoader", func() {
 	shownSeqs := func(m tea.Model) []int64 {
 		GinkgoHelper()
 		var seqs []int64
-		for _, match := range regexp.MustCompile(`#(\d+)\b`).FindAllStringSubmatch(m.View().Content, -1) {
+		// A row's #seq follows a space; the strip's cursor label glues it to the timeline's name, so it is skipped.
+		for _, match := range regexp.MustCompile(`(?:^|\s)#(\d+)\b`).FindAllStringSubmatch(m.View().Content, -1) {
 			seq, err := strconv.ParseInt(match[1], 10, 64)
 			Expect(err).NotTo(HaveOccurred())
 			seqs = append(seqs, seq)

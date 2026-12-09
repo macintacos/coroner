@@ -15,7 +15,9 @@ import (
 
 const (
 	// gapThreshold is the shortest silence between events that gets its own row.
-	gapThreshold  = 5 * time.Minute
+	gapThreshold = 5 * time.Minute
+	// loudGap is the shortest silence the viewer calls loud, which the strip labels with its length.
+	loudGap       = 20 * time.Minute
 	maxTitleWidth = 32
 	indent        = "  "
 )
