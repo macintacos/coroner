@@ -20,30 +20,81 @@ type linkView struct {
 	far      timeline.LinkEnd
 }
 
-// relation is how a link of kind reads from its from end when outgoing, otherwise from its to end.
-func relation(kind timeline.LinkKind, outgoing bool) string {
+// relationGlyph is the mark a link of kind shows from its from end when outgoing, otherwise from
+// its to end, or "" for an unknown kind.
+func relationGlyph(kind timeline.LinkKind, outgoing bool) string {
 	switch kind {
 	case timeline.LinkSameAs:
-		return "≡ same as"
+		return "≡"
 	case timeline.LinkLedTo:
 		if outgoing {
-			return "⇢ led to"
+			return "⇢"
 		}
-		return "⇠ led from"
+		return "⇠"
 	case timeline.LinkCopiedFrom:
 		if outgoing {
-			return "⇠ copied from"
+			return "⇠"
 		}
-		return "⇢ copied to"
+		return "⇢"
 	}
 
-	return string(kind)
+	return ""
+}
+
+// relation is how a link of kind reads from its from end when outgoing, otherwise from its to end:
+// its glyph and its words.
+func relation(kind timeline.LinkKind, outgoing bool) string {
+	words := string(kind)
+	switch kind {
+	case timeline.LinkSameAs:
+		words = "same as"
+	case timeline.LinkLedTo:
+		words = "led from"
+		if outgoing {
+			words = "led to"
+		}
+	case timeline.LinkCopiedFrom:
+		words = "copied to"
+		if outgoing {
+			words = "copied from"
+		}
+	}
+	if glyph := relationGlyph(kind, outgoing); glyph != "" {
+		return glyph + " " + words
+	}
+
+	return words
 }
 
 // linkLabel is v's relation and its target, the far timeline's short name and #seq. The detail and
 // the hidden-by-filter status line name a link through it.
 func (m Model) linkLabel(v linkView) (string, string) {
 	return relation(v.kind, v.outgoing), m.farName(v.far) + seqRef(v.far.Seq)
+}
+
+// copyTexts name e's copies on its row: on a folded row ≡ and each folded copy's timeline, and on a
+// copy alone on its row each of its links to its own copies, as the detail names them.
+func (m Model) copyTexts(e timeline.Event) []string {
+	var texts []string
+	for _, o := range m.list.folded[e.ID] {
+		texts = append(texts, relationGlyph(timeline.LinkSameAs, true)+" "+m.shortNames[m.timelineIndex[o.TimelineID]])
+	}
+	if len(texts) > 0 {
+		return texts
+	}
+
+	set, ok := m.copies.set[e.ID]
+	if !ok {
+		return nil
+	}
+	for _, v := range m.links[e.ID] {
+		if farSet, ok := m.copies.set[v.far.EventID]; ok && farSet == set && copyKind(v.kind) {
+			_, target := m.linkLabel(v)
+			texts = append(texts, relationGlyph(v.kind, v.outgoing)+" "+target)
+		}
+	}
+
+	return texts
 }
 
 // farName is far's timeline's short name, among the open timelines when it is not one of them.
@@ -93,11 +144,11 @@ func (m Model) linkLines(e timeline.Event) []string {
 
 // followCursor follows the cursor event's link, or, when it has several, expands it and asks which.
 func (m Model) followCursor() (tea.Model, tea.Cmd) {
-	if len(m.snapshot.Events) == 0 {
+	if len(m.list.rows) == 0 {
 		return m, nil
 	}
 
-	id := m.snapshot.Events[m.cursor].ID
+	id := m.list.rows[m.cursor].ID
 	views := m.links[id]
 	switch len(views) {
 	case 0:
@@ -115,11 +166,11 @@ func (m Model) followCursor() (tea.Model, tea.Cmd) {
 
 // followNumber follows the cursor event's link numbered value in its detail.
 func (m Model) followNumber(value string) (Model, tea.Cmd) {
-	if value == "" || len(m.snapshot.Events) == 0 {
+	if value == "" || len(m.list.rows) == 0 {
 		return m, nil
 	}
 
-	views := m.links[m.snapshot.Events[m.cursor].ID]
+	views := m.links[m.list.rows[m.cursor].ID]
 	n, err := strconv.Atoi(value)
 	if err != nil || n < 1 || n > len(views) {
 		return m.say(statusMessage{text: "Type a link's number, 1 to " + strconv.Itoa(len(views)) + ".", failed: true}), nil
@@ -136,14 +187,16 @@ func (m Model) follow(v linkView) (Model, tea.Cmd) {
 		return m.say(statusMessage{text: target + " isn't open here. To see it too, run: " + m.openCommand(v.far.TimelineName)}), nil
 	}
 
-	i := m.eventIndex(v.far.EventID)
-	if i < 0 {
+	i, ok := m.list.row[v.far.EventID]
+	if !ok {
 		_, target := m.linkLabel(v)
 		return m.say(statusMessage{text: target + " is hidden by the filter."}), nil
 	}
 
-	m.back = append(slices.Clip(m.back), m.snapshot.Events[m.cursor].ID)
-	m.expanded[v.far.EventID] = true
+	if i != m.cursor {
+		m.back = append(slices.Clip(m.back), m.list.rows[m.cursor].ID)
+	}
+	m.expanded[m.list.rows[i].ID] = true
 	return m.render().landOn(i).readImages()
 }
 
@@ -155,16 +208,16 @@ func (m Model) goBack() Model {
 
 	id := m.back[len(m.back)-1]
 	m.back = m.back[:len(m.back)-1]
-	i := m.eventIndex(id)
-	if i < 0 {
+	i, ok := m.list.row[id]
+	if !ok {
 		return m.say(statusMessage{text: "The event l left isn't shown now."})
 	}
 
 	return m.landOn(i)
 }
 
-// landOn moves the cursor to event i, its row on screen: from below, scroll would keep an event
-// taller than the list at its bottom, hiding its row.
+// landOn moves the cursor to row i: from below, scroll would keep a row taller than the list at
+// its bottom, hiding its first line.
 func (m Model) landOn(i int) Model {
 	m = m.moveTo(i)
 	if top := m.blocks[m.cursor].top; m.body.YOffset() > top {
@@ -172,11 +225,6 @@ func (m Model) landOn(i int) Model {
 	}
 
 	return m.scroll()
-}
-
-// eventIndex is where the event with id is in the snapshot's events, or -1.
-func (m Model) eventIndex(id string) int {
-	return slices.IndexFunc(m.snapshot.Events, func(e timeline.Event) bool { return e.ID == id })
 }
 
 // openCommand is the command that opens the open timelines and the one named name.

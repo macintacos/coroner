@@ -23,9 +23,12 @@
    `timeline` rule `Load` checks; a valid one no event carries loads, and the did-you-mean
    then checks it against the new snapshot's names. Search looks through the loaded
    snapshot, the listed events' text and their annotations' bodies, with no store query,
-   and never hides or reorders events. The picker's `/` narrows its timeline rows in
-   memory, which filters no events. The legend's counts tally the loaded snapshot's events
-   by timeline, which filters and queries nothing.
+   and never hides or reorders events. Folding copies presents the loaded events and never
+   drops one, unlike a filter: `=` changes only how many rows show them; search, jump and
+   `l` land a folded copy on its row; and the legend still counts every event. The
+   picker's `/` narrows its timeline rows in memory, which filters no events. The legend's
+   counts tally the loaded snapshot's events by timeline, which filters and queries
+   nothing.
 3. **Order and gaps come from the domain:** events arrive in `timeline.CompareEvents`
    order, and the list's gaps and the strip's silences come from `timeline.Gaps`. Never
    compute either in the view. Day headings come from `timetext`'s `Reading.Day`, the day
@@ -36,9 +39,10 @@
    terminal's theme picks shades for.
 5. **The screen is pinned by goldens:** `testdata/*.golden` hold `View()` in
    America/New_York, with a fixed clock and escape sequences stripped, at 80×20, or at
-   80×24 for the strip's `strip*.golden`, or at 120×24 for `pills.golden`, or at 60×20 and
-   80×24 for `icons-*.golden`, the INC-7314 checkout screen in each set. Rewrite them only
-   with `go test ./internal/viewer -update`, and read the diff before committing it.
+   80×24 for the strip's `strip*.golden`, or at 120×24 for `pills.golden`,
+   `overlay-folded.golden` and `overlay-unfolded.golden`, or at 60×20 and 80×24 for
+   `icons-*.golden`, the INC-7314 checkout screen in each set. Rewrite them only with
+   `go test ./internal/viewer -update`, and read the diff before committing it.
 6. **Images leave only through `tea.Raw`, and only once the terminal has answered:** the
    renderer drops escape sequences in `View()`. `graphics.Transmit` and `graphics.Place`
    go out through `tea.Raw`, and the image then shows through `graphics.Cells`,
@@ -73,7 +77,9 @@
    its ends, read in `Load`'s transaction, and `linkLabel` in `internal/viewer/links.go`
    is the only place a link's relation and its target's short name become text. The detail
    and the status line name a link through it, except the status line for a target whose
-   timeline is not open, which names it in full, as `-t` takes it.
+   timeline is not open, which names it in full, as `-t` takes it. A copy's mark on its
+   row reads through `linkLabel` too; a folded row's pills name the other members'
+   timelines by short name, as the timeline column does.
 10. **Icons come from `internal/icons`:** the viewer draws every icon through
     `Options.Icons`, the `icons.Set` its caller picks, never a literal emoji or glyph. It
     draws a pill only through `pill`, or `label` for a row's pills without an icon, in

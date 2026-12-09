@@ -120,17 +120,18 @@ type block struct {
 	newDay bool
 }
 
-// bodyLines returns the event list's lines, and each event's block in them.
+// bodyLines returns the event list's lines, and each row's block in them; an open row shows the
+// detail of its event, then of each copy folded into it.
 func (m Model) bodyLines() ([]string, []block) {
-	events := m.snapshot.Events
-	if len(events) == 0 {
+	rows := m.list.rows
+	if len(rows) == 0 {
 		return m.emptyLines(), nil
 	}
 
-	lines := make([]string, 0, len(events))
-	blocks := make([]block, len(events))
+	lines := make([]string, 0, len(rows))
+	blocks := make([]block, len(rows))
 	day := ""
-	for i, e := range events {
+	for i, e := range rows {
 		top := len(lines)
 		newDay := ""
 		if eventDay := timetext.Read(e, m.opts.Location).Day; eventDay != day {
@@ -141,6 +142,11 @@ func (m Model) bodyLines() ([]string, []block) {
 		lines = append(lines, m.row(e, i == m.cursor))
 		if m.expanded[e.ID] {
 			lines = append(lines, m.detailLines(e)...)
+			for _, c := range m.list.folded[e.ID] {
+				t := m.timelineIndex[c.TimelineID]
+				lines = append(lines, m.fit(expandedIndent+m.bar(t)+m.shortNames[t]+" "+seqText(c)))
+				lines = append(lines, m.detailLines(c)...)
+			}
 		}
 		blocks[i] = block{top: top, row: row, bottom: len(lines) - 1, newDay: newDay != ""}
 	}

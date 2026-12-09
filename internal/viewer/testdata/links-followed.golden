@@ -3,7 +3,7 @@
 1▍checkout 46   2▍ledger-db 22
     💬 comment  👤 priya                                                        
     │ Confirmed on db-ledger-1 too (replica now): same plan.                    
-› ▍ledger-db   20:18:30 pg_stat_statements on db-ledger…  root   🧾1 🔀1     #16
+› ▍ledger-db   20:18:30 pg_stat_statements…   ≡ checkout#22  +1  🧾1 🔀1     #16
     pg_stat_statements on db-ledger-2: the tax_adjustments lookup is 71% of     
     total time                                                                  
     inc-7314-ledger-db  ledger Postgres saturation and Patroni failover         
@@ -17,4 +17,4 @@
     ▌     2 |       3.4 |   159.2 | INSERT INTO tax_adjustments ...             
     ▌     3 |       0.9 |    23.0 | SELECT * FROM ledger_entries WHERE account…→
 
-enter expand • s/t/f filter • / search • @ jump • bksp back • ? keys • q quit
+enter expand • = fold • s/t/f filter • / search • @ jump • ? keys • q quit

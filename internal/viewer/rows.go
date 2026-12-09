@@ -206,12 +206,18 @@ func timeCell(e timeline.Event, loc *time.Location) string {
 }
 
 // textCell is the text column of e's row: an interval's length, then its text on one line, cut and
-// padded so that e's cause pills, in a third of the column, end at its right edge. A search match
-// is marked in the text with p's match style, never in a pill.
+// padded so that e's pills, its copies then its causes, in a third of the column, or a half with
+// copies, end at its right edge. A search match is marked in the text with p's match style, never
+// in a pill.
 func (m Model) textCell(e timeline.Event, p paint) string {
 	width := m.columns.text
-	causes := m.causePills(e, width/3, p)
-	width -= lipgloss.Width(causes)
+	copies := m.copyTexts(e)
+	room := width / 3
+	if len(copies) > 0 {
+		room = width / 2
+	}
+	pills := m.rowPills(append(copies, causeValues(e.Tags)...), room, p)
+	width -= lipgloss.Width(pills)
 
 	var b strings.Builder
 	if e.EndedAt != nil {
@@ -223,7 +229,19 @@ func (m Model) textCell(e timeline.Event, p paint) string {
 		text = highlight(text, m.search.query, p.match)
 	}
 
-	return p.words.Render(pad(text, width)) + causes
+	return p.words.Render(pad(text, width)) + pills
+}
+
+// causeValues are the values of tags' cause: tags, in order.
+func causeValues(tags []string) []string {
+	var values []string
+	for _, tag := range tags {
+		if v, ok := strings.CutPrefix(tag, "cause:"); ok && v != "" {
+			values = append(values, v)
+		}
+	}
+
+	return values
 }
 
 // cutWords is s cut with … to width cells, with no space left before the ….
@@ -235,16 +253,10 @@ func cutWords(s string, width int) string {
 	return strings.TrimRight(ansi.Truncate(s, width-1, ""), " ") + "…"
 }
 
-// causePills are e's non-empty cause: tags' values as pills with no icon, a space before each, in at
-// most room cells: those that fit whole, then +N for the N left out. When not even the first fits
-// whole with its +N, it is cut inside its chip to leave room for the +N.
-func (m Model) causePills(e timeline.Event, room int, p paint) string {
-	var values []string
-	for _, tag := range e.Tags {
-		if v, ok := strings.CutPrefix(tag, "cause:"); ok && v != "" {
-			values = append(values, v)
-		}
-	}
+// rowPills are values as pills with no icon, a space before each, in at most room cells: those
+// that fit whole, then +N for the N left out. When not even the first fits whole with its +N, it
+// is cut inside its chip to leave room for the +N.
+func (m Model) rowPills(values []string, room int, p paint) string {
 	if len(values) == 0 {
 		return ""
 	}

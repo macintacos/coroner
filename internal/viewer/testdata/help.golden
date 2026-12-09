@@ -4,17 +4,17 @@ Keys
 
 ↑/k    up                   enter expand             s      filter by source
 ↓/j    down                 E     expand all         t      filter by tag   
-pgup   page up              i     overview           f      filter by text  
-pgdn   page down            @     jump to time       x      clear filters   
-ctrl+u half page up         /     search             tab    accept          
-ctrl+d half page down       n     next match         ?      keys            
-g/home first                N     previous match     q      quit            
-G/end  last                 esc   clear              ctrl+c interrupt       
-[      previous loud gap    l     follow link                               
-]      next loud gap        bksp  go back                                   
-{      previous day         o     open attachment                           
-}      next day             b     strip                                     
+pgup   page up              =     fold copies        f      filter by text  
+pgdn   page down            i     overview           x      clear filters   
+ctrl+u half page up         @     jump to time       tab    accept          
+ctrl+d half page down       /     search             ?      keys            
+g/home first                n     next match         q      quit            
+G/end  last                 N     previous match     ctrl+c interrupt       
+[      previous loud gap    esc   clear                                     
+]      next loud gap        l     follow link                               
+{      previous day         bksp  go back                                   
+}      next day             o     open attachment                           
+                            b     strip                                     
                             r     refresh                                   
-
 
 esc close • q quit

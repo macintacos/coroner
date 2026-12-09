@@ -111,8 +111,9 @@ view were picked.
 - Header line 1: one timeline's name, its title cut with `…` so the zone always shows, and
   `times in <zone>`; with several timelines, the overlay's name or `<n> timelines`, and
   the zone.
-- Header line 2, joined by ` · ` and cut from the right: the event count, then each filter
-  as `source: a or b · tag: x and y · text: "…"`; the span, as `Tue Nov 17 → Tue Nov 24`,
+- Header line 2, joined by ` · ` and cut from the right: the event count, then
+  `n copies folded` while copies fold, then each filter as
+  `source: a or b · tag: x and y · text: "…"`; the span, as `Tue Nov 17 → Tue Nov 24`,
   from the days the list files the first and last events under, over every event; the
   first two distinct refs and `+n refs`; and `n timeline annotations (i)` when there are
   any.
@@ -141,7 +142,9 @@ view were picked.
   source, tag and text filter keys share one `s/t/f filter` hint. From a submitted search
   until esc or a blank search clears it, `n/N match` stands in for `/ search`. After
   `@ jump` the bar shows `l link`, or `bksp back` in its place while there is a way back;
-  at 80 columns there is room for only one.
+  at 80 columns there is room for only one. With copies loaded, `=` follows `enter`, named
+  for what it will do, `= unfold` or `= fold`; then at 80 columns there is room for
+  neither `l link` nor `bksp back`.
 - A bar too wide for the window drops the hint before its last two until it fits, so
   `i overview` goes first and the list's `? keys • q quit` last.
 - The time zone shows once, in the header.
@@ -194,6 +197,9 @@ view were picked.
   `+N` for the N left out. A pill is cut inside its chip only when not even the first fits
   with its `+N`, and then leaves room for it, as `r… +1`. Its other tags show in the
   detail.
+- A row names its copies before its `cause:` pills, in at most half the text cell:
+  `≡ <short name>` for each other member on a folded row, and `≡ ledger-db#16` or
+  `⇠ checkout#19` for each direct twin on a copy shown alone.
 - A text cut that lands after a space drops the space before its `…`.
 - The gutter's second cell holds `◆` on a row the search matches, and is blank otherwise.
 
@@ -204,6 +210,9 @@ view were picked.
   head, `🧾 evidence  [📡 source]  👤 author`, then each attachment as `📎 name · size`,
   numbered when the event has several, and ending in the hint `o open`, or `o export`
   where `o` shows the export command instead.
+- A folded row's detail then shows each folded copy under its own head, the timeline's
+  `▍`, its short name and `#seq` at the detail indent, with its own annotations, tags and
+  attachments; a copy's attachments carry no `o` hint.
 - The meta line holds, with several timelines open, the event's timeline in full and its
   title first; then the source pill, `👤 author`, `🔗 URL`, the end time and length, the
   seq and the exact time with milliseconds and own offset, where the event has them,
@@ -253,16 +262,17 @@ view were picked.
 
 ### Search
 
-- A match is an event whose text, or the body of one of its annotations, holds the query,
-  ASCII letters folded. Search reads the events listed and never hides or reorders one.
+- A match is a row whose event, or a copy folded into it, holds the query in its text or
+  the body of one of its annotations, ASCII letters folded. Search reads the events listed
+  and never hides or reorders one.
 - A matched row carries `◆` in the gutter's second cell. In a matched event's detail,
   every line the query shows on carries `◆` in the same cell, so matches line up in one
   lane.
 - Each place the query shows, on an unselected row or a detail line, is underlined. The
   cursor row keeps its `◆` but no underline, since it is in reverse video. With `NO_COLOR`
   the underline goes, and the `◆` lane alone says where the query shows.
-- When enter, `n` or `N` lands on an event whose annotation holds the query, the event's
-  detail opens, and the list scrolls so the first marked detail line shows.
+- When enter, `n` or `N` lands on a row whose annotation or folded copy holds the query,
+  the row's detail opens, and the list scrolls so the first marked detail line shows.
 - The status line says `match 2 of 5`, adding `, wrapped to the first` or
   `, wrapped to the last` on a wrap. A query nothing matches says `no match for "…"`, and
   `n` or `N` with no search says `press / to search`.
@@ -323,9 +333,10 @@ picker's bubbles list keys that `Pick()` sets in `internal/viewer/picker.go`; th
 `/` searches and the picker's `/` filters. `x` clears every filter, and tab takes a
 prompt's current match or the status line's did-you-mean. On the list, ctrl+d and ctrl+u
 move half a page, `]` and `[` go to the next and previous loud gap, `}` and `{` to the
-next and previous day, and `E` expands or collapses every event. `?` describes every key
-in whole words and lists esc once, described as `clear`. `o` opens the cursor event's
-attachment; it stays out of the short key bar and `?` lists it as `o  open attachment`.
+next and previous day, and `E` expands or collapses every event. With several timelines
+open, `=` folds or unfolds copies. `?` describes every key in whole words and lists esc
+once, described as `clear`. `o` opens the cursor event's attachment; it stays out of the
+short key bar and `?` lists it as `o  open attachment`.
 
 Esc on the list clears the search first, then, with no search open, every filter
 (EXC-2551, EXC-2552).
@@ -336,7 +347,6 @@ With several timelines open, the list also takes these:
 | -- | -- | -- | -- |
 | `1`–`9` | list | show that timeline alone | [EXC-2565](https://linear.app/macintacos/issue/EXC-2565/show-one-timeline-alone-in-a-combined-view) |
 | `0` | list | show every timeline | [EXC-2565](https://linear.app/macintacos/issue/EXC-2565/show-one-timeline-alone-in-a-combined-view) |
-| `=` | list | fold or unfold copies | [EXC-2564](https://linear.app/macintacos/issue/EXC-2564/fold-copies-across-timelines-into-one-row) |
 
 ### Picker
 

@@ -6,7 +6,7 @@ type keyMap struct {
 	up, down, pageUp, pageDown, top, bottom key.Binding
 	halfPageUp, halfPageDown                key.Binding
 	nextGap, previousGap, nextDay           key.Binding
-	previousDay, expandAll                  key.Binding
+	previousDay, expandAll, fold            key.Binding
 	expand, source, tag, contains, jump     key.Binding
 	search, nextMatch, previousMatch, clear key.Binding
 	clearFilters                            key.Binding
@@ -32,6 +32,7 @@ func newKeyMap() keyMap {
 		nextDay:       key.NewBinding(key.WithKeys("}"), key.WithHelp("}", "next day")),
 		previousDay:   key.NewBinding(key.WithKeys("{"), key.WithHelp("{", "previous day")),
 		expandAll:     key.NewBinding(key.WithKeys("E"), key.WithHelp("E", "expand all")),
+		fold:          key.NewBinding(key.WithKeys("="), key.WithHelp("=", "unfold")),
 		expand:        key.NewBinding(key.WithKeys("enter"), key.WithHelp("enter", "expand")),
 		source:        key.NewBinding(key.WithKeys("s"), key.WithHelp("s", "source")),
 		tag:           key.NewBinding(key.WithKeys("t"), key.WithHelp("t", "tag")),
@@ -82,10 +83,10 @@ func (k keyMap) OverviewHelp() []key.Binding {
 }
 
 // bar is the key bar, with searchHint as its search hint; modeKeys enables one of l and backspace,
-// and keyBar drops i first where the bar does not fit.
+// and = only when copies are loaded, and keyBar drops i first where the bar does not fit.
 func (k keyMap) bar(searchHint key.Binding) []key.Binding {
 	filters := key.NewBinding(key.WithKeys("s", "t", "f"), key.WithHelp("s/t/f", "filter"))
-	return []key.Binding{k.expand, filters, searchHint, k.jump, k.link, k.back, k.overview, k.help, k.quit}
+	return []key.Binding{k.expand, k.fold, filters, searchHint, k.jump, k.link, k.back, k.overview, k.help, k.quit}
 }
 
 // FullHelp spells out the descriptions ShortHelp keeps to one word so the line fits 80 columns.
@@ -101,10 +102,12 @@ func (k keyMap) FullHelp() [][]key.Binding {
 	link.SetHelp(link.Help().Key, "follow link")
 	back.SetHelp(back.Help().Key, "go back")
 	open.SetHelp(open.Help().Key, "open attachment")
+	fold := k.fold
+	fold.SetHelp(fold.Help().Key, "fold copies")
 
 	return [][]key.Binding{
 		{k.up, k.down, k.pageUp, k.pageDown, k.halfPageUp, k.halfPageDown, k.top, k.bottom, k.previousGap, k.nextGap, k.previousDay, k.nextDay},
-		{k.expand, k.expandAll, k.overview, jump, k.search, k.nextMatch, k.previousMatch, k.clear, link, back, open, k.strip, k.refresh},
+		{k.expand, k.expandAll, fold, k.overview, jump, k.search, k.nextMatch, k.previousMatch, k.clear, link, back, open, k.strip, k.refresh},
 		{source, tag, contains, k.clearFilters, k.accept, k.help, k.quit, k.interrupt},
 	}
 }

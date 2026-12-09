@@ -8,6 +8,8 @@ import (
 	tea "charm.land/bubbletea/v2"
 	"charm.land/lipgloss/v2"
 	"github.com/charmbracelet/colorprofile"
+
+	"github.com/macintacos/coroner/internal/timeline"
 )
 
 // Styles returns the styles newStyles and the list, help and prompt style builders set, keyed by
@@ -71,8 +73,27 @@ func ShortNames(names []string) []string {
 	return shortNames(names)
 }
 
+// Fold is the rows the list shows for s, folded, for specs and the benchmark to read.
+func Fold(s Snapshot) []timeline.Event {
+	timelineIndex := make(map[string]int, len(s.Timelines))
+	for i, t := range s.Timelines {
+		timelineIndex[t.ID] = i
+	}
+	return findCopies(s.allEvents(), s.Links, timelineIndex).fold(s.Events).rows
+}
+
 // StripOf is the strip m holds, for specs to tell a rebuilt one from a kept one.
 func StripOf(m Model) any { return m.strip }
+
+// DetailsOf is the detail cache m holds, for specs to tell a rebuilt one from a kept one.
+func DetailsOf(m tea.Model) any {
+	v, ok := m.(Model)
+	if !ok {
+		panic("DetailsOf takes the viewer's Model")
+	}
+
+	return v.details
+}
 
 // DetailLines are the wrapped lines m's detail cache holds for id, or nil when it holds none.
 func DetailLines(m Model, id string) []string {

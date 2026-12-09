@@ -240,7 +240,7 @@ func (m Model) onScreen() (int, int) {
 
 // cursorLabel is the cursor event's day and time, then its timeline's short name#seq.
 func (m Model) cursorLabel() string {
-	e := m.snapshot.Events[m.cursor]
+	e := m.list.rows[m.cursor]
 	r := timetext.Read(e, m.opts.Location)
 	when := ""
 	if r.Approximate {

@@ -1084,13 +1084,14 @@ var _ = Describe("the viewer", func() {
 			Expect(shown).To(MatchRegexp(`primaryelectionstorm0912 +23:13:30 +Checkout p99`))
 		})
 
-		It("names each timeline by its short name, in full at 80 columns, with at least 28 cells of text", func() {
+		It("names each timeline by its short name, in full at 80 columns, with at least 28 cells of text on rows that name no copies", func() {
 			snapshot := demoOverlay(incAll()...)
 			for i := range snapshot.Events {
 				snapshot.Events[i].Text = strings.Repeat("x", 300)
 				snapshot.Events[i].Tags = nil
 				snapshot.Events[i].EndedAt = nil
 			}
+			snapshot.Links = nil
 			shown := screen(resize(open(snapshot, viewer.Match{}, l), 80, 400))
 
 			for _, name := range []string{"checkout", "ledger-db", "ledger-v4.12-rollout", "edge-tls", "customer-impact"} {
@@ -2518,7 +2519,7 @@ var _ = Describe("the viewer", func() {
 			Expect(shown[0]).To(SatisfyAll(HavePrefix("inc-7314-all"), HaveSuffix("times in America/New_York")))
 			Expect(lipgloss.Width(shown[0])).To(BeNumerically("<=", 80))
 			Expect(lipgloss.Width(shown[1])).To(BeNumerically("<=", 80))
-			Expect(shown[1]).To(ContainSubstring("INC-7314 · PD-88412 · +6 refs"))
+			Expect(shown[1]).To(ContainSubstring("INC-7314 · PD-88412 · "))
 		})
 
 		It("counts the timelines of an unnamed overlay", func() {

@@ -40,8 +40,6 @@ Open items first, then the log, newest first.
 - **Key list at 60 columns.** The full help takes 76 columns; at 60 bubbles' help cuts its
   third column (filters, tab, `?`, `q`, ctrl+c) with `…`. Whether it scrolls, as the
   overview does, or stacks its columns is undecided.
-- **Folded copies ([EXC-2564](https://linear.app/macintacos/issue/EXC-2564)).** Copies at
-  the same instant fold into one row, and `=` unfolds them.
 - **One timeline alone ([EXC-2565](https://linear.app/macintacos/issue/EXC-2565)).** `1`
   to `9` show one timeline with its own gaps, and `0` shows them all again.
 - **Strip lanes ([EXC-2566](https://linear.app/macintacos/issue/EXC-2566)).** With several
@@ -53,6 +51,43 @@ Open items first, then the log, newest first.
   through [the command checklist](../docs/contributing/command-checklist.md), and docs
   pages that show this output under a `console` prompt change with it.
 - **Docs site.** `zensical.toml` takes its palette from the export's tokens.
+
+## 2026-12-08: copies folded
+
+Settled while folding copies across timelines into one row
+([EXC-2564](https://linear.app/macintacos/issue/EXC-2564/fold-copies-across-timelines-into-one-row)).
+The conventions are in `patterns.md` § [Screen](patterns.md#screen), §
+[Rows](patterns.md#rows), § [Detail](patterns.md#detail), § [Keys](patterns.md#keys) and §
+[Search](patterns.md#search).
+
+- **Folded by default:** events at the same instant joined by `same_as` or `copied_from`
+  across timelines, chains included, show as one row; `=` unfolds them. Chosen over
+  unfolded by default, which lists 12 of inc-7314-all's 110 rows twice.
+- **Representative:** the row shows the original of a `copied_from`, else the member whose
+  timeline comes first in the legend, and its pills name the others. Folding presents the
+  loaded snapshot and never drops an event. A set can hold two events of one timeline when
+  a chain runs through a third, since each link joins two timelines; the fold keeps such a
+  set whole, and its row's pill may name its own timeline, accepted as rare.
+- **Header:** `98 events · 12 copies folded`, joined by ` · ` as the rest of the line is.
+  Chosen over the mockup's `98 events, 12 copies folded`. At 80 columns the line cuts
+  `+6 refs`, which shows again unfolded and at 120.
+- **Row pills:** through `label`, without an icon, in half the text cell on a row that
+  names copies. At 120 columns `≡ customer-impact` reads whole; at 80 the text keeps about
+  12–14 cells and the pill is cut inside its chip, `≡ customer…`. Chosen over a third of
+  the cell, which cut it to `≡ cus…` even at 120, and over keeping the text's minimum,
+  which left no room at 80. `enter` shows both in full.
+- **Marks:** a copy shown alone, unfolded or with its twin filtered out, names its direct
+  twins only, as `≡ ledger-db#16` or `⇠ checkout#19`, not every member of a chain.
+- **Key bar:** `=` sits after `enter`, so in an overlay with copies `l link`, and
+  `bksp back` after a follow, yield at 80 columns; they return at 120. Views with no
+  copies are unchanged.
+- **Expanded folded row:** each member shows under its own head, the timeline's `▍`, its
+  short name and `#seq` at the detail indent, with its own annotations and tags; `▍` is
+  its only colour.
+- **`l` on a folded row:** follows the row event's own links, and a link to its own folded
+  copy lands back on the row, leaving no back step; unfold to follow a copy's. `o` opens
+  the row event's own attachments, and a folded copy's show without the `o` hint; unfold
+  to open a copy's. A folded row's badges are its own event's.
 
 ## 2026-12-08: Nerd Font glyphs
 
