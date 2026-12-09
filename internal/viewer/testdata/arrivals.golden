@@ -8,13 +8,13 @@ mongo-outage  Primary election storm                   times in America/New_York
 ┆  00:10    ↦30m Replica lag above 30s                      mongod            #4
    00:42:30 Deploy rolled back                                                #3
   ── Sat 2026-09-12 ────────────────────────────────────────────────────────────
-   all day  Postmortem drafted                                                #5
-                                                                                
-                                                                                
-                                                                                
-                                                                                
-                                                                                
-                                                                                
-                                                                                
+╭─ #2 · 2026-09-10 23:14:07 EDT ───────────────────────────────────────────────╮
+│    Primary stepped down                                                      │
+│     📡 mongod   #2  2026-09-10 23:14:07 EDT                                  │
+│     🔖 phase:detect   🔖 election                                            │
+│    🧾 evidence   📡 mongod   👤 julian                                       │
+│    ▌ replSetStepDown called                                                  │
+│    ▌ term 12 -> 13                                                           │
+╰─ 2 annotations · ↓ more ─────────────────────────────────────────────────────╯
 1 new event                                                                     
-enter expand • s/t/f filter • / search • @ jump • l link • ? keys • q quit
+J/K detail • s/t/f filter • / search • @ jump • l link • ? keys • q quit

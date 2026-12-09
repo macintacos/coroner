@@ -275,6 +275,7 @@ func (m Model) modeKeys() []key.Binding {
 	keys.link.SetEnabled(len(m.back) == 0)
 	keys.back.SetEnabled(len(m.back) > 0)
 	keys.all.SetEnabled(keys.all.Enabled() && len(m.pending.Timelines) > 0)
+	keys.detailDown.SetEnabled(!m.paneFits())
 
 	// = shows only when it changes the list, named for what it will do.
 	keys.fold.SetEnabled(m.foldable)
@@ -302,12 +303,12 @@ func (m Model) keyBar(bar []key.Binding) string {
 	return h.ShortHelpView(bar)
 }
 
-// keyHelp lists every key, filling the space the event list takes.
+// keyHelp lists every key, filling the space the event list and the pane take.
 func (m Model) keyHelp() string {
 	h := m.help
 	h.SetWidth(m.width)
 	lines := strings.Split("Keys\n\n"+h.FullHelpView(m.keys.FullHelp()), "\n")
-	height := m.body.Height()
+	height := m.bodyHeight()
 	for len(lines) < height {
 		lines = append(lines, "")
 	}

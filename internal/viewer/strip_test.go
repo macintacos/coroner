@@ -425,7 +425,8 @@ var _ = Describe("The time strip", func() {
 
 	It("ends the bracket at the last event whose row shows, not at rules below it", func() {
 		m, _ := press(resize(open(demo(), viewer.Match{}, l), 80, 24), "G", "k", "k", "k", "k", "k", "k", "k", "k")
-		list := lines(m)[2 : 2+listRows(m)]
+		top, _ := paneEdges(m)
+		list := lines(m)[2:top]
 		Expect(list[len(list)-1]).To(MatchRegexp(`^\s+──`))
 
 		var seq string
@@ -570,8 +571,8 @@ var _ = Describe("The time strip", func() {
 			return s
 		}
 
-		It("gives each of inc-7314-all's five timelines a named lane at 120×30, so lanes read without colour", func() {
-			m := openAll(120, 30)
+		It("gives each of inc-7314-all's five timelines a named lane under a 120-column list, so lanes read without colour", func() {
+			m := openAll(listWide(120), 30)
 			at := marker(m)
 			Expect(at).To(BeNumerically(">", len(shorts)))
 			for i, name := range shorts {
@@ -611,12 +612,12 @@ var _ = Describe("The time strip", func() {
 			Expect(lines(m)).To(HaveLen(30))
 
 			built := stripOf(m)
-			m, _ = press(m, "enter")
+			m, _ = press(m, "b", "b")
 			Expect(stripOf(m)).To(BeIdenticalTo(built))
 		})
 
 		It("marks the cursor's column in every lane", func() {
-			m := jump(openAll(120, 30), "Nov 19 20:18")
+			m := jump(openAll(listWide(120), 30), "Nov 19 20:18")
 			c, bars := markerColumn(m), 0
 			for _, name := range shorts {
 				r := runeAt(laneLine(m, name), c)

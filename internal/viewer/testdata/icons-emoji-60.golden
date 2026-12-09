@@ -1,20 +1,20 @@
 inc-7314-checkout  Checkout 5xx …  times in America/New_York
 46 events · 4 timeline annotations (i)
+┆  19:41:09 5xx jumps to 31%: ledger write…  🧾1 💬1 🔀1 #16
+   19:42    Upgraded to SEV-1 and paged DB…              #17
+   19:44    DeShawn takes incident command…  💬1         #18
+   19:47:30 Status page: checkout failing…   🔀1         #19
+   19:49    ⚠️ Stripe webhooks backing up…               #20
+   19:50    Zendesk: 140 tickets tagged ch…              #21
   ── 28m · nothing recorded ────────────────────────────────
 ›  20:18:30 pg_stat_statements: the…  root   🧾2 💬3 🔀1 #22
-    pg_stat_statements: the top query is the tax_adjustments
-    lookup by order_id, a seq scan over 11M rows            
-     📡 slack   👤 deshawn  #22  2026-11-19 20:18:30 EST    
-     🔖 cause:root   🔖 phase:triage   🔖 db   🔖 query     
-     🔀 ≡ same as ledger-db#16   pg_stat_statements on db-l…
-    🧾 evidence   📡 db-ledger-2/postgres   👤 priya        
-    ▌  calls  | total_exec_time | mean_exec_time | query    
-    ▌ --------+-----------------+----------------+--------…→
-    ▌  48211  | 171840331.2     | 3564.4         | SELECT …→
-    ▌  51007  | 8120004.9       | 159.2          | INSERT …→
-    ▌  96002  | 2210440.1       | 23.0           | SELECT …→
-    🧾 evidence   📡 db-ledger-2/postgres   👤 priya        
-    ▌ ledger=> EXPLAIN (ANALYZE, BUFFERS) SELECT id, line_…→
-    ▌ ledger->   FROM tax_adjustments WHERE order_id = 'or…→
+╭─ #22 · 2026-11-19 20:18:30 EST ──────────────────────────╮
+│    pg_stat_statements: the top query is the              │
+│    tax_adjustments lookup by order_id, a seq scan over   │
+│    11M rows                                              │
+│     📡 slack   👤 deshawn  #22  2026-11-19 20:18:30 EST  │
+│     🔖 cause:root   🔖 phase:triage   🔖 db   🔖 query   │
+│     🔀 ≡ same as ledger-db#16   pg_stat_statements on d… │
+╰─ 5 annotations · 1 link · 1 file · ↓ more ───────────────╯
 
-enter expand • s/t/f filter • / search • ? keys • q quit
+J/K detail • s/t/f filter • / search • ? keys • q quit

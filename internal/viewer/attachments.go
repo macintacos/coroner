@@ -127,8 +127,7 @@ func exportCommand(a timeline.Attachment, name string) string {
 	return "coroner attachment export " + shellQuote(a.ID) + " -o " + shellQuote(name)
 }
 
-// openCursor opens the cursor event's attachment, or, when it has several, expands it and asks
-// which.
+// openCursor opens the cursor event's attachment, or, when it has several, asks which.
 func (m Model) openCursor() (tea.Model, tea.Cmd) {
 	if len(m.list.rows) == 0 {
 		return m, nil
@@ -143,11 +142,7 @@ func (m Model) openCursor() (tea.Model, tea.Cmd) {
 		return m.open(attachments[0])
 	}
 
-	m.expanded[id] = true
-	m, read := m.render().readImages()
-	next, focus := m.openPrompt(attachmentPrompt, "")
-
-	return next, tea.Batch(read, focus)
+	return m.openPrompt(attachmentPrompt, "")
 }
 
 // openNumber opens the cursor event's attachment numbered value in its detail.

@@ -1,20 +1,20 @@
 inc-7314-checkout  Checkout 5xx storm during the Ear…  times in America/New_York
 46 events · Tue Nov 17 → Tue Nov 24 · 4 timeline annotations (i)
-    ▌ ------------------------------------------------------------------------…→
-    ▌  Limit  (cost=412883.21..412883.34 rows=50 width=71) (actual time=3911.2…→
-    ▌    Buffers: shared hit=18233 read=171044                                  
-    ▌    ->  Sort  (cost=412883.21..412883.36 rows=58 width=71) (actual time=3…→
-    ▌          Sort Key: created_at DESC                                        
-    ▌          Sort Method: quicksort  Memory: 25kB                             
-    ▌          ->  Seq Scan on tax_adjustments  (cost=0.00..412881.50 rows=58 …→
-    ▌                Filter: (order_id = 'ord_01JD4X9K2M7Q'::text)              
- ◆  ▌                Rows Removed by Filter: 11048213                           
-    ▌                Buffers: shared hit=18233 read=171044                      
-    ▌  Planning Time: 0.211 ms                                                  
-    ▌  Execution Time: 3911.290 ms                                              
-    ▌ (11 rows)                                                                 
-    ▌ 📎 explain-analyze.txt · 1 KB  o open                                     
-    💬 comment  👤 deshawn                                                      
-    │ 11M rows, no index on order_id. Every checkout reads it twice: once for   
+┆  19:41:09 5xx jumps to 31%: ledger writes fail wi…   checkou…  🧾1 💬1 🔀1 #16
+   19:42    Upgraded to SEV-1 and paged DB on-call…    slack                 #17
+   19:44    DeShawn takes incident command; Priya m…   slack     💬1         #18
+   19:47:30 Status page: checkout failing for most…    statusp…  🔀1         #19
+   19:49    ⚠️ Stripe webhooks backing up — 2,100 r…   stripe                #20
+   19:50    Zendesk: 140 tickets tagged checkout-fa…   zendesk               #21
+  ── 28m · nothing recorded ────────────────────────────────────────────────────
+›◆ 20:18:30 pg_stat_statements: the top quer…  root    slack     🧾2 💬3 🔀1 #22
+╭─ #22 · 2026-11-19 20:18:30 EST ──────────────────────────────────────────────╮
+│    ▌          Sort Method: quicksort  Memory: 25kB                           │
+│    ▌          ->  Seq Scan on tax_adjustments  (cost=0.00..412881.50 rows=…→ │
+│    ▌                Filter: (order_id = 'ord_01JD4X9K2M7Q'::text)            │
+│ ◆  ▌                Rows Removed by Filter: 11048213                         │
+│    ▌                Buffers: shared hit=18233 read=171044                    │
+│    ▌  Planning Time: 0.211 ms                                                │
+╰─ 5 annotations · 1 link · 1 file · ↓ more ───────────────────────────────────╯
 match 1 of 1                                                                    
-enter expand • s/t/f filter • n/N match • @ jump • l link • ? keys • q quit
+J/K detail • s/t/f filter • n/N match • @ jump • l link • ? keys • q quit

@@ -10,8 +10,9 @@ type keyMap struct {
 	up, down, pageUp, pageDown, top, bottom key.Binding
 	halfPageUp, halfPageDown                key.Binding
 	nextGap, previousGap, nextDay           key.Binding
-	previousDay, expandAll, fold            key.Binding
-	expand, source, tag, contains, jump     key.Binding
+	previousDay, fold                       key.Binding
+	detailDown, detailUp                    key.Binding
+	source, tag, contains, jump             key.Binding
 	search, nextMatch, previousMatch, clear key.Binding
 	clearFilters, solo, all                 key.Binding
 	link, back, open, accept                key.Binding
@@ -35,9 +36,9 @@ func newKeyMap() keyMap {
 		previousGap:   key.NewBinding(key.WithKeys("["), key.WithHelp("[", "previous loud gap")),
 		nextDay:       key.NewBinding(key.WithKeys("}"), key.WithHelp("}", "next day")),
 		previousDay:   key.NewBinding(key.WithKeys("{"), key.WithHelp("{", "previous day")),
-		expandAll:     key.NewBinding(key.WithKeys("E"), key.WithHelp("E", "expand all")),
 		fold:          key.NewBinding(key.WithKeys("="), key.WithHelp("=", "unfold")),
-		expand:        key.NewBinding(key.WithKeys("enter"), key.WithHelp("enter", "expand")),
+		detailDown:    key.NewBinding(key.WithKeys("J"), key.WithHelp("J", "detail down")),
+		detailUp:      key.NewBinding(key.WithKeys("K"), key.WithHelp("K", "detail up")),
 		source:        key.NewBinding(key.WithKeys("s"), key.WithHelp("s", "source")),
 		tag:           key.NewBinding(key.WithKeys("t"), key.WithHelp("t", "tag")),
 		contains:      key.NewBinding(key.WithKeys("f"), key.WithHelp("f", "text")),
@@ -90,11 +91,18 @@ func (k keyMap) OverviewHelp() []key.Binding {
 
 // bar is the key bar, with searchHint as its search hint. numbered, called from show, enables 1–n
 // and 0 only with several timelines open; modeKeys enables one of l and backspace, 0 only while a
-// timeline is hidden, and = only when folding changes the rows; keyBar drops i first where the bar
-// does not fit.
+// timeline is hidden, = only when folding changes the rows, and J/K only while the pane's lines do
+// not fit; keyBar drops i first where the bar does not fit.
 func (k keyMap) bar(searchHint key.Binding) []key.Binding {
 	filters := key.NewBinding(key.WithKeys("s", "t", "f"), key.WithHelp("s/t/f", "filter"))
-	return []key.Binding{k.expand, k.solo, k.all, k.fold, filters, searchHint, k.jump, k.link, k.back, k.overview, k.help, k.quit}
+	return []key.Binding{k.detail(), k.solo, k.all, k.fold, filters, searchHint, k.jump, k.link, k.back, k.overview, k.help, k.quit}
+}
+
+// detail is J and K as one hint, on while J is.
+func (k keyMap) detail() key.Binding {
+	b := key.NewBinding(key.WithKeys("J", "K"), key.WithHelp("J/K", "detail"))
+	b.SetEnabled(k.detailDown.Enabled())
+	return b
 }
 
 // numbered is k with the timeline keys taking 1 to n, and on only when n > 1.
@@ -129,10 +137,13 @@ func (k keyMap) FullHelp() [][]key.Binding {
 	solo, all := k.solo, k.all
 	solo.SetHelp(solo.Help().Key, "show one timeline")
 	all.SetHelp(all.Help().Key, "show every timeline")
+	detail := k.detail()
+	detail.SetHelp(detail.Help().Key, "scroll detail")
+	detail.SetEnabled(true)
 
 	return [][]key.Binding{
 		{k.up, k.down, k.pageUp, k.pageDown, k.halfPageUp, k.halfPageDown, k.top, k.bottom, k.previousGap, k.nextGap, k.previousDay, k.nextDay},
-		{k.expand, k.expandAll, fold, k.overview, jump, k.search, k.nextMatch, k.previousMatch, k.clear, link, back, open, k.strip, k.refresh},
+		{detail, fold, k.overview, jump, k.search, k.nextMatch, k.previousMatch, k.clear, link, back, open, k.strip, k.refresh},
 		{source, tag, contains, solo, all, k.clearFilters, k.accept, k.help, k.quit, k.interrupt},
 	}
 }

@@ -375,11 +375,10 @@ func (m Model) markerRow() string {
 	return ansi.Truncate(strings.TrimRight(string(cells), " "), width, "…")
 }
 
-// onScreen is the first and last event whose row is not below the event list's window and some
-// line of whose block is in it.
+// onScreen is the first and last event whose row is in the event list's window.
 func (m Model) onScreen() (int, int) {
 	top, bottom := m.body.YOffset(), m.body.YOffset()+m.body.Height()
-	shows := func(b block) bool { return b.row < bottom && b.bottom >= top }
+	shows := func(b block) bool { return b.row < bottom && b.row >= top }
 	first, last := slices.IndexFunc(m.blocks, shows), m.cursor
 	for i, b := range slices.Backward(m.blocks) {
 		if shows(b) {

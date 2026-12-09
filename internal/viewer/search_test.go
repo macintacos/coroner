@@ -70,18 +70,11 @@ var _ = Describe("searching", func() {
 		Expect(screen(m)).NotTo(ContainSubstring("match"))
 	})
 
-	It("opens an event whose annotation holds the query", func() {
+	It("shows the annotation that holds the query in the pane", func() {
 		m, _ := search(open(fixture(), viewer.Match{}, l), "timeout")
 
 		Expect(cursorLine(m)).To(HaveSuffix("#2"))
 		Expect(screen(m)).To(ContainSubstring("The heartbeat timeout looks too tight"))
-	})
-
-	It("leaves closed an event whose own text holds the query", func() {
-		m, _ := search(open(fixture(), viewer.Match{}, l), "rolled")
-
-		Expect(cursorLine(m)).To(HaveSuffix("#3"))
-		Expect(strings.Count(screen(m), "Deploy rolled back")).To(Equal(1))
 	})
 
 	It("never matches an annotation on the whole timeline", func() {
@@ -121,18 +114,18 @@ var _ = Describe("searching", func() {
 	It("shows n/N in the key bar while a search is open", func() {
 		m := open(fixture(), viewer.Match{}, l)
 		shown := lines(m)
-		Expect(shown[len(shown)-1]).To(HavePrefix("enter expand • s/t/f filter • / search • @ jump • l link • ? keys • q quit"))
+		Expect(shown[len(shown)-1]).To(HavePrefix("J/K detail • s/t/f filter • / search • @ jump • l link • ? keys • q quit"))
 
 		m, _ = search(m, "ed")
 		shown = lines(m)
-		Expect(shown[len(shown)-1]).To(HavePrefix("enter expand • s/t/f filter • n/N match • @ jump • l link • ? keys • q quit"))
+		Expect(shown[len(shown)-1]).To(HavePrefix("J/K detail • s/t/f filter • n/N match • @ jump • l link • ? keys • q quit"))
 	})
 
 	It("shows n/N and backspace in the key bar while a search is open after following a link", func() {
 		m, _ := press(resize(open(chained(), viewer.Match{}, l), 120, 20), "l")
 		m, _ = search(m, "e")
 		shown := lines(m)
-		Expect(shown[len(shown)-1]).To(HavePrefix("enter expand • 1–2 solo • s/t/f filter • n/N match • @ jump • bksp back • i overview • ? keys • q quit"))
+		Expect(shown[len(shown)-1]).To(HavePrefix("1–2 solo • s/t/f filter • n/N match • @ jump • bksp back • i overview • ? keys • q quit"))
 	})
 
 	It("keeps the search across a reload", func() {
@@ -173,9 +166,9 @@ var _ = Describe("searching", func() {
 
 		m, _ = search(m, "rows removed")
 
-		// #22 is taller than the list, so its row scrolls off to show the matched line.
+		// #22 is taller than the pane, so the pane scrolls to show the matched line.
 		Expect(status(m)).To(Equal("match 1 of 1"))
-		Expect(screen(m)).To(MatchRegexp(`(?m)^ ◆  ▌ +Rows Removed by Filter: 11048213`))
+		Expect(screen(m)).To(MatchRegexp(`(?m)^│ ◆  ▌ +Rows Removed by Filter: 11048213`))
 		matchGolden("search", screen(m))
 		Expect(lines(m)[1]).To(Equal(count))
 		Expect(lines(m)[1]).To(ContainSubstring("46 events"))
@@ -183,14 +176,14 @@ var _ = Describe("searching", func() {
 
 		m, _ = press(m, "n")
 		Expect(status(m)).To(Equal("match 1 of 1, wrapped to the first"))
-		Expect(screen(m)).To(MatchRegexp(`(?m)^ ◆  ▌ +Rows Removed by Filter: 11048213`))
+		Expect(screen(m)).To(MatchRegexp(`(?m)^│ ◆  ▌ +Rows Removed by Filter: 11048213`))
 	})
 
 	It("lands on #22 for rows removed on inc-7314-checkout, with its row and match both on screen", func() {
 		m, _ := search(resize(open(demoOverlay("inc-7314-checkout"), viewer.Match{}, l), 80, 40), "rows removed")
 
 		Expect(cursorLine(m)).To(HaveSuffix("#22"))
-		Expect(screen(m)).To(MatchRegexp(`(?m)^ ◆  ▌ +Rows Removed by Filter: 11048213`))
+		Expect(screen(m)).To(MatchRegexp(`(?m)^│ ◆  ▌ +Rows Removed by Filter: 11048213`))
 
 		m, _ = press(m, "n")
 		Expect(cursorLine(m)).To(HaveSuffix("#22"))
@@ -224,7 +217,7 @@ var _ = Describe("searching", func() {
 			Expect(row(m, "#3")).To(HavePrefix("›◆"))
 			Expect(row(m, "#1")).To(MatchRegexp(`^. [^◆]`))
 			Expect(row(m, "#4")).To(MatchRegexp(`^. [^◆]`))
-			Expect(screen(m)).To(MatchRegexp(`(?m)^ ◆  ▌ replSetStepDown called`))
+			Expect(screen(m)).To(MatchRegexp(`(?m)^│ ◆  Deploy rolled back`))
 		})
 
 		It("underlines the query on unselected rows and detail lines, but not on the cursor row", func() {
@@ -234,7 +227,7 @@ var _ = Describe("searching", func() {
 			underlined := "\x1b[4;4me\x1b[m\x1b[4;4md\x1b[m"
 
 			Expect(shown).To(ContainSubstring("Postmortem draft" + underlined))
-			Expect(shown).To(ContainSubstring("replSetStepDown call" + underlined))
+			Expect(shown).To(ContainSubstring("Deploy roll" + underlined))
 			Expect(regexp.MustCompile(`.*#3.*`).FindString(shown)).NotTo(MatchRegexp(`\x1b\[([0-9;]*;)?4(;[0-9;]*)?m`))
 		})
 
@@ -247,14 +240,14 @@ var _ = Describe("searching", func() {
 
 		It("scrolls an annotation's match into view", func() {
 			m, _ := search(resize(open(buried(), viewer.Match{}, l), 80, 20), "needle")
-			Expect(screen(m)).To(MatchRegexp(`(?m)^ ◆  ▌ the needle`))
+			Expect(screen(m)).To(MatchRegexp(`(?m)^│ ◆  ▌ the needle`))
 		})
 
 		It("keeps to the window at 60 columns", func() {
 			m, _ := search(resize(open(buried(), viewer.Match{}, l), 60, 20), "needle")
 			shown := lines(m)
 
-			Expect(screen(m)).To(MatchRegexp(`(?m)^ ◆  ▌ the needle`))
+			Expect(screen(m)).To(MatchRegexp(`(?m)^│ ◆  ▌ the needle`))
 			for _, line := range shown {
 				Expect(lipgloss.Width(line)).To(BeNumerically("<=", 60), line)
 			}

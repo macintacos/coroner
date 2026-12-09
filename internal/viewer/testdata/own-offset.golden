@@ -8,13 +8,13 @@ mongo-outage  Primary election storm                   times in America/New_York
    02:--    E13                                                              #13
   ── 3h20m · nothing recorded ──────────────────────────────────────────────────
    19:50    ↦30m E11                                                         #11
-                                                                                
-                                                                                
-                                                                                
-                                                                                
-                                                                                
-                                                                                
-                                                                                
-                                                                                
+╭─ #2 · 2026-09-11 ────────────────────────────────────────────────────────────╮
+│    E2                                                                        │
+│    until 2026-09-12 (1d00h)  #2  2026-09-11                                  │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+╰──────────────────────────────────────────────────────────────────────────────╯
 
-enter expand • s/t/f filter • / search • @ jump • l link • ? keys • q quit
+s/t/f filter • / search • @ jump • l link • i overview • ? keys • q quit

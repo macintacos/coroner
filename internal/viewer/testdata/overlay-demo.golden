@@ -1,13 +1,6 @@
 inc-7314-all                                           times in America/New_York
 98 events · 12 copies folded · 7 timeline annotations (i)
 1▍checkout 46   2▍ledger-db 22   3▍ledger-v… 17   4▍edge-tls 9   5▍customer… 16
-  ▍checkout               19:11:02 Priya acked PD-88412                       #3
-  ▍checkout               19:12    Opened #inc-7314 and declar…               #5
-  ▍ledger-db              19:12:15 autovacuum on tax_adjustmen…               #7
-  ▍checkout               19:14:40 Status page:…   ≡ customer…   🔀1          #7
-  ▍checkout               19:16    Marcus suspect…  ≡ edge-tls   🧾1 💬1 🔀1  #8
-  ▍checkout               19:18:20 Cloudflare: ed…  ≡ edge-tls   💬1 📎1 🔀1  #9
-  ▍edge-tls               19:19    No handshake errors in the…                #5
   ▍ledger-db              19:19:42 Checkpoint took 48 s (wrote…  🧾1 💬1      #8
   ▍customer-impact        19:20    ↦30m 140 tickets tagged che…  💬1 📎1      #5
   ▍checkout               19:22    Decision: roll the edge cer…              #10
@@ -16,5 +9,12 @@ inc-7314-all                                           times in America/New_York
   ▍ledger-db             ~19:26:00 Replication lag on db-ledge…  📎1          #9
   ▍checkout               19:31:05 Edge cert rollback complete…  🔀1         #12
 › ▍checkout               19:33    checkout-api pods healthy,…               #13
+╭─ #13 · 2026-11-19 19:33 EST ─────────────────────────────────────────────────╮
+│    checkout-api pods healthy, but ledger calls time out at the 3 s deadline  │
+│    inc-7314-checkout  Checkout 5xx storm during the Early Access email blast │
+│     📡 slack   👤 priya  #13  2026-11-19 19:33 EST                           │
+│     🔖 phase:triage   🔖 hypothesis   🔖 ledger                              │
+│                                                                              │
+╰──────────────────────────────────────────────────────────────────────────────╯
 
-enter expand • 1–5 solo • = unfold • s/t/f filter • / search • ? keys • q quit
+1–5 solo • = unfold • s/t/f filter • / search • @ jump • ? keys • q quit

@@ -134,16 +134,29 @@ func newOn(term viewer.Terminal, snapshot viewer.Snapshot, b *blobs) viewer.Mode
 	return viewer.OnTerminal(term, viewer.New(optionsFor(snapshot, b)))
 }
 
-// answered is m sized 80 by 20, once the terminal has answered the queries Init sends.
+// answered is m sized 80 by 40, tall enough for the pane to show an event's attachments, once
+// the terminal has answered the queries Init sends.
 func answered(m tea.Model) tea.Model {
-	m, _ = m.Update(tea.WindowSizeMsg{Width: 80, Height: 20})
-	m, _ = m.Update(uv.PrimaryDeviceAttributesEvent{62, 22})
+	m, _ = answeredReading(m)
 	return m
+}
+
+// answeredReading is answered, with the command its first size gave: the read of the pane's
+// first image, if any.
+func answeredReading(m tea.Model) (tea.Model, tea.Cmd) {
+	m, cmd := m.Update(tea.WindowSizeMsg{Width: 80, Height: 40})
+	m, _ = m.Update(uv.PrimaryDeviceAttributesEvent{62, 22})
+	return m, cmd
 }
 
 // openWith is the viewer on a terminal showing images through protocol, once answered.
 func openWith(snapshot viewer.Snapshot, b *blobs, protocol graphics.Protocol) tea.Model {
 	return answered(newOn(viewer.Terminal{Graphics: protocol}, snapshot, b))
+}
+
+// openReading is openWith, with the command its first size gave.
+func openReading(snapshot viewer.Snapshot, b *blobs, protocol graphics.Protocol) (tea.Model, tea.Cmd) {
+	return answeredReading(newOn(viewer.Terminal{Graphics: protocol}, snapshot, b))
 }
 
 // drainMsgs hands m every message cmd produces, and then those of the commands m returns, and
@@ -189,40 +202,22 @@ var _ = Describe("the viewer's attachments", func() {
 	})
 
 	It("shows a placeholder for each attachment, with an image's size in pixels once read", func() {
-		m, cmd := press(openWith(withAttachments(), b, graphics.None), "enter")
+		m, cmd := openReading(withAttachments(), b, graphics.None)
 		m, _ = drainMsgs(m, cmd)
 
 		matchGolden("attachments", screen(m))
 	})
 
 	It("names an image's size in bytes alone while it is being read", func() {
-		m, _ := press(openWith(withAttachments(), b, graphics.None), "enter")
+		m, _ := openReading(withAttachments(), b, graphics.None)
 
 		Expect(screen(m)).To(ContainSubstring("📎 p99.png · 184 KB"))
 	})
 
 	It("reads each image once, and never a file that is not an image", func() {
-		m, cmd := press(openWith(withAttachments(), b, graphics.None), "enter")
+		m, cmd := openReading(withAttachments(), b, graphics.None)
 		m, _ = drainMsgs(m, cmd)
-		m, cmd = press(m, "enter", "enter")
-		drainMsgs(m, cmd)
-
-		Expect(b.reads()).To(ConsistOf(pngSHA, grafanaSHA))
-	})
-
-	It("reads the images of an event l expands to ask which of its links to follow", func() {
-		s := withAttachments()
-		from := s.Events[0]
-		for i, to := range s.Events[1:3] {
-			s.Links = append(s.Links, timeline.LinkEnds{
-				Link: timeline.Link{ID: "l" + strconv.Itoa(i), FromEventID: from.ID, ToEventID: to.ID, Kind: timeline.LinkLedTo},
-				From: timeline.LinkEnd{EventID: from.ID, TimelineID: from.TimelineID, TimelineName: s.Timelines[0].Name, Seq: from.Seq},
-				To:   timeline.LinkEnd{EventID: to.ID, TimelineID: to.TimelineID, TimelineName: s.Timelines[0].Name, Seq: to.Seq},
-			})
-		}
-		m, cmd := press(openWith(s, b, graphics.None), "l")
-		m, _ = drainMsgs(m, cmd)
-		m, cmd = press(m, "esc")
+		m, cmd = press(m, "j", "k")
 		drainMsgs(m, cmd)
 
 		Expect(b.reads()).To(ConsistOf(pngSHA, grafanaSHA))
@@ -231,14 +226,14 @@ var _ = Describe("the viewer's attachments", func() {
 	It("never reads an image in a format it cannot decode", func() {
 		webp := withAttachments()
 		webp.Attachments[0].MIME = "image/webp"
-		m, cmd := press(openWith(webp, b, graphics.None), "enter")
+		m, cmd := openReading(webp, b, graphics.None)
 		drainMsgs(m, cmd)
 
 		Expect(b.reads()).To(ConsistOf(grafanaSHA))
 	})
 
-	It("reads an expanded event's images one at a time", func() {
-		_, cmd := press(openWith(withAttachments(), b, graphics.None), "enter")
+	It("reads the pane event's images one at a time", func() {
+		_, cmd := openReading(withAttachments(), b, graphics.None)
 		Expect(cmd()).To(BeAssignableToTypeOf(viewer.ImageMsg{}))
 	})
 
@@ -250,8 +245,8 @@ var _ = Describe("the viewer's attachments", func() {
 			Filename: "pager.png", MIME: "image/png", SHA256: logSHA, Size: 3_000,
 		}
 		b.content[logSHA] = pngOf(8, 8)
-		m, first := press(openWith(s, b, graphics.None), "enter")
-		m, second := press(m, "j", "enter")
+		m, first := openReading(s, b, graphics.None)
+		m, second := press(m, "j")
 		Expect(second).To(BeNil())
 
 		m, _ = drainMsgs(m, first)
@@ -264,7 +259,7 @@ var _ = Describe("the viewer's attachments", func() {
 		var logged bytes.Buffer
 		opts := optionsFor(withAttachments(), b)
 		opts.Log = slog.New(slog.NewTextHandler(&logged, &slog.HandlerOptions{Level: slog.LevelDebug}))
-		m, cmd := press(answered(viewer.New(opts)), "enter")
+		m, cmd := answeredReading(viewer.New(opts))
 		drainMsgs(m, cmd)
 
 		Expect(logged.String()).To(SatisfyAll(ContainSubstring("attachment image not shown"), ContainSubstring(pngSHA)))
@@ -337,12 +332,12 @@ var _ = Describe("the viewer's attachments", func() {
 		))
 	})
 
-	It("reads the images an expanded event gains when the timeline is read again", func() {
+	It("reads the images the pane's event gains when the timeline is read again", func() {
 		logOnly := withAttachments()
 		logOnly.Attachments = logOnly.Attachments[1:2]
 		opts := optionsFor(logOnly, b)
 		opts.Load = (&loader{next: withAttachments()}).load
-		m, cmd := press(answered(viewer.New(opts)), "enter")
+		m, cmd := answeredReading(viewer.New(opts))
 		m, _ = drainMsgs(m, cmd)
 		m, cmd = press(m, "r")
 		drainMsgs(m, cmd)
@@ -352,7 +347,7 @@ var _ = Describe("the viewer's attachments", func() {
 
 	It("shows the placeholder for an image it cannot read, and keeps running", func() {
 		delete(b.content, pngSHA)
-		m, cmd := press(openWith(withAttachments(), b, graphics.None), "enter")
+		m, cmd := openReading(withAttachments(), b, graphics.None)
 		m, msgs := drainMsgs(m, cmd)
 
 		Expect(screen(m)).To(ContainSubstring("📎 p99.png · 184 KB"))
@@ -360,7 +355,7 @@ var _ = Describe("the viewer's attachments", func() {
 	})
 
 	It("sends nothing to the terminal but its screen when it cannot show images", func() {
-		m, cmd := press(openWith(withAttachments(), b, graphics.None), "enter")
+		m, cmd := openReading(withAttachments(), b, graphics.None)
 		_, msgs := drainMsgs(m, cmd)
 
 		Expect(raws(msgs)).To(BeEmpty())
@@ -373,9 +368,8 @@ var _ = Describe("the viewer's attachments", func() {
 		})
 
 		It("holds every image until the terminal has answered its attributes", func() {
-			m, _ := newOn(viewer.Terminal{Graphics: graphics.Kitty}, withAttachments(), b).
+			m, cmd := newOn(viewer.Terminal{Graphics: graphics.Kitty}, withAttachments(), b).
 				Update(tea.WindowSizeMsg{Width: 80, Height: 20})
-			m, cmd := press(m, "enter")
 			m, msgs := drainMsgs(m, cmd)
 			Expect(raws(msgs)).To(BeEmpty())
 
@@ -385,7 +379,7 @@ var _ = Describe("the viewer's attachments", func() {
 		})
 
 		It("sends each image it reads, then draws it through placeholder cells with its caption", func() {
-			m, cmd := press(openWith(withAttachments(), b, graphics.Kitty), "enter")
+			m, cmd := openReading(withAttachments(), b, graphics.Kitty)
 			m, msgs := drainMsgs(m, cmd)
 
 			Expect(raws(msgs)).To(ContainSubstring("\x1b_Ga=t,f=100,t=d,i=1,q=2;"))
@@ -393,29 +387,29 @@ var _ = Describe("the viewer's attachments", func() {
 			matchGolden("attachments-kitty", screen(m))
 		})
 
-		It("sizes an event's image to the window: as wide as it fits, or half as tall as the list", func() {
-			m, cmd := press(openWith(withAttachments(), b, graphics.Kitty), "enter")
+		It("sizes an event's image to the pane: as wide as it fits, or half as tall as the pane", func() {
+			m, cmd := openReading(withAttachments(), b, graphics.Kitty)
 			_, msgs := drainMsgs(m, cmd)
 
-			Expect(raws(msgs)).To(ContainSubstring("a=p,U=1,i=2,p=1,c=22,r=8,q=2"))
+			Expect(raws(msgs)).To(ContainSubstring("a=p,U=1,i=2,p=1,c=19,r=7,q=2"))
 		})
 
 		It("sends nothing for an image it cannot read, and shows its placeholder", func() {
 			delete(b.content, pngSHA)
 			delete(b.content, grafanaSHA)
-			m, cmd := press(openWith(withAttachments(), b, graphics.Kitty), "enter")
+			m, cmd := openReading(withAttachments(), b, graphics.Kitty)
 			m, msgs := drainMsgs(m, cmd)
 
 			Expect(raws(msgs)).To(BeEmpty())
 			Expect(screen(m)).To(ContainSubstring("📎 p99.png · 184 KB"))
 		})
 
-		It("keeps every line of an expanded event within reach of the movement keys", func() {
-			m, cmd := press(openWith(withAttachments(), b, graphics.Kitty), "enter")
+		It("keeps every line of the pane's event within reach of J", func() {
+			m, cmd := openReading(withAttachments(), b, graphics.Kitty)
 			m, _ = drainMsgs(m, cmd)
 			seen := []string{screen(m)}
-			for _, k := range []string{"j", "k", "G", "g"} {
-				m, _ = press(m, k)
+			for range 40 {
+				m, _ = press(m, "J")
 				seen = append(seen, screen(m))
 			}
 
@@ -426,12 +420,12 @@ var _ = Describe("the viewer's attachments", func() {
 		})
 
 		It("places the images again at the new size when the window resizes", func() {
-			m, cmd := press(openWith(withAttachments(), b, graphics.Kitty), "enter")
+			m, cmd := openReading(withAttachments(), b, graphics.Kitty)
 			m, _ = drainMsgs(m, cmd)
 			m, cmd = m.Update(tea.WindowSizeMsg{Width: 20, Height: 20})
 			_, msgs := drainMsgs(m, cmd)
 
-			Expect(raws(msgs)).To(ContainSubstring("a=p,U=1,i=2,p=1,c=16,r=6,q=2"))
+			Expect(raws(msgs)).To(ContainSubstring("a=p,U=1,i=2,p=1,c=8,r=3,q=2"))
 		})
 
 		It("sizes the images for the strip the new size draws when a resize brings lanes", func() {
@@ -444,7 +438,7 @@ var _ = Describe("the viewer's attachments", func() {
 				})
 			}
 			slices.SortFunc(s.Events, timeline.CompareEvents)
-			m, cmd := press(openWith(s, b, graphics.Kitty), "enter")
+			m, cmd := openReading(s, b, graphics.Kitty)
 			m, _ = drainMsgs(m, cmd)
 			m, cmd = m.Update(tea.WindowSizeMsg{Width: 80, Height: 26})
 			m, _ = drainMsgs(m, cmd)
@@ -452,11 +446,11 @@ var _ = Describe("the viewer's attachments", func() {
 			m, cmd = m.Update(tea.WindowSizeMsg{Width: 80, Height: 27})
 			_, msgs := drainMsgs(m, cmd)
 
-			Expect(raws(msgs)).To(ContainSubstring(",r=7,"))
+			Expect(raws(msgs)).To(ContainSubstring(",r=2,"))
 		})
 
 		It("places the images again when the terminal reports its cell size", func() {
-			m, cmd := press(openWith(withAttachments(), b, graphics.Kitty), "enter")
+			m, cmd := openReading(withAttachments(), b, graphics.Kitty)
 			m, _ = drainMsgs(m, cmd)
 			m, cmd = m.Update(uv.CellSizeEvent{Width: 19, Height: 39})
 			_, msgs := drainMsgs(m, cmd)
@@ -469,9 +463,7 @@ var _ = Describe("the viewer's attachments", func() {
 		m := newOn(viewer.Terminal{Graphics: graphics.Kitty, NoColor: true}, withAttachments(), b)
 		Expect(m.Init()).To(BeNil())
 
-		next, _ := m.Update(tea.WindowSizeMsg{Width: 80, Height: 20})
-		next, _ = next.Update(uv.PrimaryDeviceAttributesEvent{62, 22})
-		next, cmd := press(next, "enter")
+		next, cmd := answeredReading(m)
 		next, msgs := drainMsgs(next, cmd)
 
 		Expect(raws(msgs)).To(BeEmpty())
@@ -494,11 +486,12 @@ func said(m tea.Model) string {
 	return strings.Join(strings.Fields(screen(m)), " ")
 }
 
-// attachmentLine is the first line of m's screen showing an attachment.
+// attachmentLine is the first line of m's screen showing an attachment, without the pane's frame
+// after it.
 func attachmentLine(m tea.Model) string {
 	for line := range strings.Lines(screen(m)) {
 		if strings.Contains(line, "📎 ") {
-			return strings.TrimRight(line, " \n")
+			return strings.TrimRight(strings.TrimSuffix(strings.TrimRight(line, " \n"), "│"), " ")
 		}
 	}
 
@@ -535,7 +528,7 @@ var _ = Describe("opening an attachment", func() {
 	}
 
 	sized := func(opts viewer.Options, width int) tea.Model {
-		m, _ := answered(viewer.New(opts)).Update(tea.WindowSizeMsg{Width: width, Height: 20})
+		m, _ := answered(viewer.New(opts)).Update(tea.WindowSizeMsg{Width: width, Height: 40})
 		return m
 	}
 
@@ -677,7 +670,7 @@ var _ = Describe("opening an attachment", func() {
 	It("hints and shows the export command where no app can open files", func() {
 		opts := viewOf(onlyAttachment("explain-analyze.txt", "text/plain"))
 		opts.Open = nil
-		m, _ := press(sized(opts, 80), "enter")
+		m := sized(opts, 80)
 		Expect(attachmentLine(m)).To(HaveSuffix("o export"))
 
 		m, cmd := press(m, "o")
@@ -688,8 +681,8 @@ var _ = Describe("opening an attachment", func() {
 	It("keeps the hint whole at 60 columns, cutting a long caption before it", func() {
 		s := onlyAttachment("checkout-api-latency-p99-by-region-2026-11-19.png", "image/png")
 		b.content[onlySHA] = pngOf(1280, 720)
-		m, cmd := press(sized(viewOf(s), 60), "enter")
-		m, _ = drainMsgs(m, cmd)
+		m, cmd := answeredReading(viewer.New(viewOf(s)))
+		m, _ = drainMsgs(resize(m, 60, 40), cmd)
 
 		line := attachmentLine(m)
 		Expect(line).To(SatisfyAll(HaveSuffix("…  o open"), ContainSubstring("checkout-api-latency")))

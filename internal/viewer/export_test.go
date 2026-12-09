@@ -104,6 +104,9 @@ func DetailLines(m Model, id string) []string {
 	return m.details.lines[id]
 }
 
+// DetailCacheLen is how many events and annotations m's detail cache holds lines for.
+func DetailCacheLen(m Model) int { return len(m.details.lines) }
+
 // ImageMsg is the message a read of an image attachment gives.
 type ImageMsg = imageMsg
 

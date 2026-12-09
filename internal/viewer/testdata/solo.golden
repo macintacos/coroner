@@ -1,13 +1,6 @@
 inc-7314-all                                           times in America/New_York
 46 events · timeline: checkout · 7 timeline annotations (i)
 1▍checkout 46   2▯ledger-db 22   3▯ledger-v… 17   4▯edge-tls 9   5▯customer… 16
-  ▍checkout               19:18:20 Cloudflare: e…  ≡ edge-tls…   💬1 📎1 🔀1  #9
-  ▍checkout               19:22    Decision: roll the edge cer…              #10
-  ▍checkout              ~19:25    Someone on the bridge menti…  💬1         #11
-┆ ▍checkout               19:31:05 Edge cert rollback complete…  🔀1         #12
-  ▍checkout               19:33    checkout-api pods healthy,…               #13
-  ▍checkout               19:33:12 checkout-api: ledger.Client…  🧾1         #14
-  ▍checkout               19:36    checkout-api p99 at 4.8 s;…   💬1 📎2     #15
 ┆ ▍checkout               19:41:09 5xx jumps to 31%: ledger wr…  🧾1 💬1 🔀1 #16
   ▍checkout               19:42    Upgraded to SEV-1 and paged…              #17
   ▍checkout               19:44    DeShawn takes incident comm…  💬1         #18
@@ -16,5 +9,12 @@ inc-7314-all                                           times in America/New_York
   ▍checkout               19:50    Zendesk: 140 tickets tagged…              #21
   ── 28m · nothing in checkout ─────────────────────────────────────────────────
 › ▍checkout               20:18:30 pg_stat_state…  ≡ ledge…  +1  🧾2 💬3 🔀1 #22
+╭─ #22 · 2026-11-19 20:18:30 EST ──────────────────────────────────────────────╮
+│    pg_stat_statements: the top query is the tax_adjustments lookup by        │
+│    order_id, a seq scan over 11M rows                                        │
+│    inc-7314-checkout  Checkout 5xx storm during the Early Access email blast │
+│     📡 slack   👤 deshawn  #22  2026-11-19 20:18:30 EST                      │
+│     🔖 cause:root   🔖 phase:triage   🔖 db   🔖 query                       │
+╰─ 5 annotations · 1 link · 1 file · ↓ more ───────────────────────────────────╯
 
-enter expand • 1–5 solo • 0 all • s/t/f filter • / search • ? keys • q quit
+J/K detail • 1–5 solo • 0 all • s/t/f filter • / search • ? keys • q quit
