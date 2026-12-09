@@ -4,11 +4,11 @@ import (
 	"image/color"
 	"strings"
 	"time"
-	"unicode"
 
 	"charm.land/lipgloss/v2"
 	"github.com/charmbracelet/x/ansi"
 
+	"github.com/macintacos/coroner/internal/graphics"
 	"github.com/macintacos/coroner/internal/timeline"
 	"github.com/macintacos/coroner/internal/timetext"
 )
@@ -51,7 +51,7 @@ func newStyles() styles {
 }
 
 // block is where an event's lines sit in the event list: the rules above it, its row and its
-// annotations.
+// detail.
 type block struct {
 	top, row, bottom int
 }
@@ -83,8 +83,7 @@ func (m Model) bodyLines() ([]string, []block) {
 		row := len(lines)
 		lines = append(lines, m.row(e, i == m.cursor))
 		if m.expanded[e.ID] {
-			lines = append(lines, m.attachmentLines(m.attachments[e.ID], expandedIndent)...)
-			lines = append(lines, m.annotationLines(e.ID)...)
+			lines = append(lines, m.detailLines(e)...)
 		}
 		blocks[i] = block{top: top, row: row, bottom: len(lines) - 1}
 	}
@@ -100,17 +99,16 @@ func (m Model) emptyMessage() string {
 	return "No events yet. Add one with: coroner event add <text>"
 }
 
-// printable is s with escape sequences dropped whole, line endings made \n, tabs made four spaces
-// and every other control character dropped, so stored text cannot move the cursor or send the
-// terminal a sequence.
+// printable is s with CRLF made LF, tabs made four spaces, and every other control character,
+// escape sequences included, shown as text by graphics.Visible, so stored text can never move
+// the cursor or send the terminal a sequence.
 func printable(s string) string {
-	s = strings.ReplaceAll(strings.ReplaceAll(ansi.Strip(s), "\r\n", "\n"), "\t", "    ")
-	return strings.Map(func(r rune) rune {
-		if r != '\n' && unicode.IsControl(r) {
-			return -1
-		}
-		return r
-	}, s)
+	lines := strings.Split(strings.ReplaceAll(strings.ReplaceAll(s, "\r\n", "\n"), "\t", "    "), "\n")
+	for i, line := range lines {
+		lines[i] = graphics.Visible(line)
+	}
+
+	return strings.Join(lines, "\n")
 }
 
 // oneLine is s printable, with each run of white space made one space.

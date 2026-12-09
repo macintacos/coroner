@@ -34,7 +34,17 @@
    its main screen, and an image sent there never shows on the alternate one. An image
    attachment's bytes are read through `Options.Image` in a command, one at a time across
    every expanded event, never while rendering, and the viewer decodes them for its own
-   protocol in that command. An attachment that cannot be read or shown is its placeholder
-   text, never an error. Only `internal/graphics` decides which terminals and which
-   attachments show images; `Terminal` turns them off without color, so a caller never
-   repeats that rule.
+   protocol in that command. An attachment that cannot be read or shown is its
+   `▣ name · size` line, never an error. Only `internal/graphics` decides which terminals
+   and which attachments show images; `Terminal` turns them off without color, so a caller
+   never repeats that rule.
+7. **Stored text is shown, never sent:** every stored free-text string — event and
+   annotation text, URLs, authors, timeline titles, refs, attachment filenames — reaches
+   the screen through `printable`, `oneLine` or `graphics.Caption.String()`, which show
+   controls and escape sequences as Go escapes (`\x1b`, `\u009b`) through
+   `graphics.Visible`, the mapping `clikit.WriteEscaped` uses too. Never write one
+   unescaped. Timeline names, source names and tags are grammar-checked and need no
+   escaping.
+8. **The detail wraps once per width:** `detailCache` holds expanded events' and
+   annotations' wrapped lines, rebuilt when the snapshot or the width changes. Never wrap
+   in `View()` or on a cursor move.

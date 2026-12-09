@@ -69,5 +69,14 @@ func ShortNames(names []string) []string {
 // StripOf is the strip m holds, for specs to tell a rebuilt one from a kept one.
 func StripOf(m Model) any { return m.strip }
 
+// DetailLines are the wrapped lines m's detail cache holds for id, or nil when it holds none.
+func DetailLines(m Model, id string) []string {
+	if m.details == nil {
+		return nil
+	}
+
+	return m.details.lines[id]
+}
+
 // ImageMsg is the message a read of an image attachment gives.
 type ImageMsg = imageMsg

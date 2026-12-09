@@ -134,9 +134,10 @@ The time column holds at most 9 cells, and the zone is named only in the header:
 - An interval shows its start, and its length starts its text, as `↦30m`.
 
 Milliseconds, an event's own offset, a part's date, its end time and its tags other than
-`cause:` are not on the row; `coroner event view <seq>` shows them, the offset as the time
-was typed. [Timestamps and time zones](../explanation/timestamps-and-timezones.md)
-explains how an event's time is kept.
+`cause:` are not on the row; expanding the event shows them, as does
+`coroner event view <seq>`.
+[Timestamps and time zones](../explanation/timestamps-and-timezones.md) explains how an
+event's time is kept.
 
 ## Spot the gaps and the days
 
@@ -183,23 +184,44 @@ row. A timeline with fewer than two events, or with no time between them, shows 
 
 ## Expand an event
 
-`enter` expands the event under the cursor, and `enter` again collapses it. An expanded
-event shows its attachments, then its annotations oldest first: evidence marked
-`▌ evidence`, comments `│ comment` with their text in italic, each head followed by
-`(from <source>, by <author>)` where it has them, and each annotation's attachments under
-it:
+`enter` expands the event under the cursor, and `enter` again collapses it. Under the row,
+an expanded event shows, in order:
+
+- its whole text, wrapped on word boundaries;
+- a meta line: its source, `added by` its author, its URL, `until` its end time and its
+  length, its `#seq`, and its exact time with the date, milliseconds and the offset it was
+  recorded in, where it has them;
+- its tags, `cause:` and `phase:` first;
+- its annotations, oldest first, each under a `kind · source · author` head: a comment,
+  marked `│`, wrapped and in italic, and evidence, marked `▌`, keeping its lines and
+  indentation, a line too wide for the screen cut and ending in `…→`;
+- its attachments, each as `▣ name · size`.
 
 ```text
-›  23:14:07 Primary stepped down                                 mongod ▌1 │1 #2
-      ▌ evidence  replSetStepDown called  (from mongod, by julian)
-      ▌           term 12 -> 13
-      │ comment   The heartbeat timeout looks too tight  (by julian)
+›  20:18:30 ↦1h36m cause:root pg_stat_statements: the top…  slack   ▌1 │1 ▣1 #22
+    pg_stat_statements: the top query is the tax_adjustments lookup by order_id,
+    a seq scan over 11M rows
+    slack · added by deshawn
+    https://example.slack.com/archives/C07INC7314/p1732065510112
+    until 21:54:30.112 EST (1h36m) · #22 · 2026-11-19 20:18:30.112 EST
+    cause:root  phase:triage  db  query
+    ▌ evidence · db-ledger-2/postgres · priya
+    ▌  calls  | total_exec_time | mean_exec_time | query
+    ▌  48211  | 171840331.2     | 3564.4         | SELECT id, line_item_id, am…→
+    │ comment · claude
+    │ Seq-scan cost tracks the table's growth, about 1.1M rows an hour since the
+    │ 10:05 promotion, which matches the p99 slope in checkout-p99.png from
+    │ 19:03.
+    ▣ p99.png · 184 KB
 ```
 
+A control character or escape sequence stored in text, a URL or a name shows as text, such
+as `\x1b`, and never reaches the terminal.
+
 Image attachments show inline in kitty, Ghostty and iTerm2 3.7 or later, outside a
-multiplexer such as tmux, with color on. Elsewhere a placeholder names the file, and
-[`coroner attachment export`](../reference/cli/coroner_attachment_export.md) copies it
-out.
+multiplexer such as tmux, with color on. Elsewhere its `▣ name · size` line names the
+file, and [`coroner attachment export`](../reference/cli/coroner_attachment_export.md)
+copies it out.
 
 When an expanded event is taller than the screen, `↑` and `↓` scroll it a line at a time
 before moving to the next event. The viewer shows only annotations on events, not

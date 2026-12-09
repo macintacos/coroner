@@ -100,7 +100,7 @@ type Model struct {
 	annotations map[string][]timeline.Annotation
 	// attachments holds the snapshot's attachments by the id of their event or annotation.
 	attachments map[string][]timeline.Attachment
-	// expanded holds the ids of the events whose annotations and attachments show.
+	// expanded holds the ids of the events whose detail shows.
 	expanded map[string]bool
 	images   inlineImages
 	// lines are the event list's lines and blocks[i] where event i's sit in them, rebuilt only
@@ -110,7 +110,11 @@ type Model struct {
 	widths  widths
 	columns columns
 	// strip is the time strip for the snapshot at the window's width, rebuilt only when either changes.
-	strip         *strip
+	strip *strip
+	// details holds expanded events' and their annotations' wrapped lines at the window's width;
+	// Model copies share it and bodyLines fills it, so render replaces it on a new width and show
+	// drops it with the snapshot.
+	details       *detailCache
 	stripHidden   bool
 	cursor        int
 	prompt        prompt
@@ -512,16 +516,20 @@ func (m Model) show(snapshot Snapshot, match Match) Model {
 	}
 
 	m.strip = nil
+	m.details = nil
 	return m.render()
 }
 
 // render keeps the cursor on an event, rebuilds the event list's columns and lines, and rebuilds
-// the strip only when the snapshot or the width changed since it was built.
+// the strip and the detail cache only when the snapshot or the width changed since they were built.
 func (m Model) render() Model {
 	m.cursor = max(min(m.cursor, len(m.snapshot.Events)-1), 0)
 	m.widths = m.measure(m.snapshot.measured())
 	m.widths.timeline = timelineWidth(m.shortNames, m.width)
 	m.columns = m.widths.fit(m.width)
+	if m.details == nil || m.details.width != m.width {
+		m.details = newDetailCache(m.width)
+	}
 	m.lines, m.blocks = m.bodyLines()
 	if m.strip == nil || m.strip.width != m.width {
 		m.strip = newStrip(m.snapshot.Events, m.opts.Location, m.width, m.styles.gap.UnsetBold())
@@ -548,8 +556,8 @@ func (m Model) moveTo(i int) Model {
 }
 
 // scroll sizes the event list to the window and scrolls it so the cursor event, the rules above
-// it and its annotations and attachments show, or, for an event taller than the list, so the list
-// shows nothing but its lines.
+// it and its detail show, or, for an event taller than the list, so the list shows nothing but its
+// lines.
 func (m Model) scroll() Model {
 	m.body.SetWidth(m.width)
 	m.body.SetHeight(m.bodyHeight())
@@ -588,17 +596,17 @@ func (m Model) readImages() (Model, tea.Cmd) {
 }
 
 // expandedAttachments are the attachments on each expanded event and its annotations, in the order
-// they show.
+// they show; keep in sync with detailLines.
 func (m Model) expandedAttachments() []timeline.Attachment {
 	var owned []timeline.Attachment
 	for _, e := range m.snapshot.Events {
 		if !m.expanded[e.ID] {
 			continue
 		}
-		owned = append(owned, m.attachments[e.ID]...)
 		for _, a := range m.annotations[e.ID] {
 			owned = append(owned, m.attachments[a.ID]...)
 		}
+		owned = append(owned, m.attachments[e.ID]...)
 	}
 
 	return owned

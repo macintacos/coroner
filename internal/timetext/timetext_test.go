@@ -270,4 +270,20 @@ var _ = Describe("timetext", func() {
 		Entry(nil, "E15", newYork, reading("2026-11-01", edtPart("2026-11-01", "01:30:00"), nil, false, timeline.PrecisionSecond)),
 		Entry(nil, "E16", newYork, reading("2026-11-01", part("2026-11-01", "01:30:00", "EST", "-05:00"), new(part("2026-11-01", "01:45:00", "EST", "-05:00")), false, timeline.PrecisionSecond)),
 	)
+
+	DescribeTable("ReadExact reads an event in New York in the offset it was recorded in",
+		func(e timeline.Event, want timetext.Reading) {
+			Expect(timetext.ReadExact(e, newYork())).To(Equal(want))
+		},
+		Entry("a second recorded at +01:00", event("2026-11-20T13:12:00Z", new(3600), timeline.PrecisionSecond, false, ""),
+			reading("2026-11-20", own("2026-11-20", "14:12:00", "+01:00"), nil, false, timeline.PrecisionSecond)),
+		Entry("a millisecond with no offset", event("2026-11-20T00:04:58.112Z", nil, timeline.PrecisionMillisecond, false, ""),
+			reading("2026-11-19", part("2026-11-19", "19:04:58.112", "EST", "-05:00"), nil, false, timeline.PrecisionMillisecond)),
+		Entry("a second recorded at the zone's offset", event("2026-11-20T13:12:00Z", new(est), timeline.PrecisionSecond, false, ""),
+			reading("2026-11-20", part("2026-11-20", "08:12:00", "EST", "-05:00"), nil, false, timeline.PrecisionSecond)),
+		Entry("an interval recorded at +01:00", event("2026-11-20T13:12:00Z", new(3600), timeline.PrecisionSecond, false, "2026-11-20T13:20:00Z"),
+			reading("2026-11-20", own("2026-11-20", "14:12:00", "+01:00"), new(own("2026-11-20", "14:20:00", "+01:00")), false, timeline.PrecisionSecond)),
+		Entry("an hour at +05:30", event("2026-09-11T04:30:00Z", new(ist), timeline.PrecisionHour, false, ""),
+			reading("2026-09-11", own("2026-09-11", "10:--", "+05:30"), nil, false, timeline.PrecisionHour)),
+	)
 })

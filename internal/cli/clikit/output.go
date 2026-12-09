@@ -13,6 +13,8 @@ import (
 
 	"github.com/spf13/cobra"
 	"github.com/spf13/pflag"
+
+	"github.com/macintacos/coroner/internal/graphics"
 )
 
 // Format is an output format --format names.
@@ -167,25 +169,9 @@ func (o Output) Rows(rows [][]string) error {
 	return table.Flush()
 }
 
-// WriteEscaped writes field to b with tab, LF and CR as \t, \n and \r, and every other C0
-// control, DEL and C1 control as a Go escape.
+// WriteEscaped writes field to b as graphics.Visible shows it.
 func WriteEscaped(b *strings.Builder, field string) {
-	for _, r := range field {
-		switch {
-		case r == '\t':
-			b.WriteString(`\t`)
-		case r == '\n':
-			b.WriteString(`\n`)
-		case r == '\r':
-			b.WriteString(`\r`)
-		case r < 0x20 || r == 0x7f:
-			fmt.Fprintf(b, `\x%02x`, r)
-		case r >= 0x80 && r <= 0x9f:
-			fmt.Fprintf(b, `\u%04x`, r)
-		default:
-			b.WriteRune(r)
-		}
-	}
+	b.WriteString(graphics.Visible(field))
 }
 
 // WriteJSON writes v as one JSON document, indented when pretty.

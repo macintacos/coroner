@@ -98,9 +98,9 @@ var _ = Describe("the timeline picker", func() {
 		Entry("dates a last event whose own-offset date is not the day it falls on",
 			viewer.TimelineRow{Timeline: timeline.Timeline{Name: "x"}, EventCount: 1, Last: &ownOffsetEvents()[2]},
 			viewer.PickerColumns{Marker: " ", Name: "x", Events: "1 event", Last: "last 2026-09-11 Sep 12 02:-- +05:30", Title: "-", Refs: "-"}),
-		Entry("keeps a title on one line with no control characters",
+		Entry("keeps a title on one line with its control characters shown as text",
 			viewer.TimelineRow{Timeline: timeline.Timeline{Name: "x", Title: "Primary\n\tstepped\x1b[2J down"}},
-			viewer.PickerColumns{Marker: " ", Name: "x", Events: "0 events", Last: "-", Title: "Primary stepped down", Refs: "-"}),
+			viewer.PickerColumns{Marker: " ", Name: "x", Events: "0 events", Last: "-", Title: `Primary stepped\x1b[2J down`, Refs: "-"}),
 	)
 
 	Describe("its screen", func() {

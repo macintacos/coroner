@@ -37,7 +37,25 @@ type Part struct {
 // window that does not line up in zone reads, end included, in e's own offset; an unknown
 // precision reads as the second.
 func Read(e timeline.Event, zone *time.Location) Reading {
+	return read(e, zone, Location(e, zone))
+}
+
+// ReadExact returns e's time as Read does, but in the offset e was recorded in whenever zone's
+// differs from it at e's instant, so a reader sees the time in the offset it was given in; an
+// event recorded with no offset reads where Read reads it.
+func ReadExact(e timeline.Event, zone *time.Location) Reading {
 	loc := Location(e, zone)
+	if e.OccurredOffset != nil {
+		if _, offset := e.OccurredAt.In(zone).Zone(); offset != *e.OccurredOffset {
+			loc = ownOffset(e)
+		}
+	}
+
+	return read(e, zone, loc)
+}
+
+// read is e's time on loc's wall clock, filed under the day its instant falls on in zone.
+func read(e timeline.Event, zone, loc *time.Location) Reading {
 	inOwnOffset := loc != zone
 	start := part(e.OccurredAt.In(loc), e.Precision, inOwnOffset)
 	r := Reading{

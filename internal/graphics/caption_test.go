@@ -22,10 +22,23 @@ var _ = DescribeTable("Caption.Placeholder",
 		"[file: trace.har · 2 MB]"),
 	Entry("a filename carrying an escape sequence",
 		graphics.Caption{Filename: "p99\x1b[2J.png", Size: 10},
-		"[file: p99.png · 10 B]"),
+		`[file: p99\x1b[2J.png · 10 B]`),
 	Entry("a filename carrying control characters",
 		graphics.Caption{Filename: "p99\a.png\n", Size: 10},
-		"[file: p99.png · 10 B]"),
+		`[file: p99\x07.png\n · 10 B]`),
+)
+
+var _ = DescribeTable("Visible shows every control character as text",
+	func(s, want string) {
+		Expect(graphics.Visible(s)).To(Equal(want))
+	},
+	Entry("a CSI sequence", "\x1b[2J", `\x1b[2J`),
+	Entry("an OSC sequence", "\x1b]52;c;aGk=\x07", `\x1b]52;c;aGk=\x07`),
+	Entry("a C0 control", "a\bb", `a\x08b`),
+	Entry("a C1 control", "\u009b31m", `\u009b31m`),
+	Entry("DEL", "a\x7f", `a\x7f`),
+	Entry("tab, LF and CR", "a\tb\nc\rd", `a\tb\nc\rd`),
+	Entry("plain text", "café 🔥", "café 🔥"),
 )
 
 var _ = DescribeTable("ByteSize rounds a size into the largest unit it reaches, in steps of 1000",

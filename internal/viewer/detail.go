@@ -1,102 +1,240 @@
 package viewer
 
 import (
-	"fmt"
+	"cmp"
+	"slices"
 	"strings"
 
 	"charm.land/lipgloss/v2"
+	"github.com/charmbracelet/x/ansi"
 
 	"github.com/macintacos/coroner/internal/graphics"
 	"github.com/macintacos/coroner/internal/timeline"
+	"github.com/macintacos/coroner/internal/timetext"
 )
 
-// expandedIndent is where an expanded event's attachments and annotations start.
-const expandedIndent = indent + "    "
+// expandedIndent is where an expanded event's detail starts.
+const expandedIndent = indent + "  "
 
-// annotationLines are the annotations on the event with eventID, evidence marked ▌ and comments │,
-// each followed by its attachments.
-func (m Model) annotationLines(eventID string) []string {
-	annotations := m.annotations[eventID]
-	if len(annotations) == 0 {
-		return []string{m.fit(expandedIndent + "No annotations.")}
+// detailCache holds the wrapped lines of expanded events and of their annotations at one window
+// width, by event or annotation id.
+type detailCache struct {
+	width int
+	lines map[string][]string
+}
+
+func newDetailCache(width int) *detailCache {
+	return &detailCache{width: width, lines: map[string][]string{}}
+}
+
+// of returns id's lines, building them with build the first time they are asked for. The result is
+// clipped, so appending to it never writes into the cache.
+func (c *detailCache) of(id string, build func() []string) []string {
+	lines, ok := c.lines[id]
+	if !ok {
+		lines = build()
+		c.lines[id] = lines
 	}
 
-	var lines []string
-	for _, a := range annotations {
-		mark, label, markStyle, textStyle := "▌", "evidence", m.styles.evidence, lipgloss.NewStyle()
-		if a.Kind == timeline.AnnotationComment {
-			mark, label, markStyle, textStyle = "│", "comment", m.styles.comment, m.styles.comment
-		}
+	return slices.Clip(lines)
+}
 
-		styledMark := markStyle.Render(mark)
-		head := styledMark + textStyle.Render(annotationHead(label))
-		under := expandedIndent + annotationIndent(styledMark)
-		body := strings.Split(printable(a.Body), "\n")
-		lines = append(lines, m.fit(expandedIndent+head+textStyle.Render(body[0])+attribution(a)))
-		for _, line := range body[1:] {
-			lines = append(lines, m.fit(under+textStyle.Render(line)))
+// detailLines are expanded e under its row: its text wrapped, its meta line, its tags, each annotation
+// with its attachments, then e's own attachments.
+func (m Model) detailLines(e timeline.Event) []string {
+	lines := m.details.of(e.ID, func() []string { return m.eventBlock(e) })
+	for _, a := range m.annotations[e.ID] {
+		lines = append(lines, m.details.of(a.ID, func() []string { return m.annotationBlock(a) })...)
+		lines = append(lines, m.attachmentLines(m.attachments[a.ID], m.annotationPrefix(a))...)
+	}
+
+	return append(lines, m.attachmentLines(m.attachments[e.ID], expandedIndent)...)
+}
+
+// eventBlock is e's text wrapped, its meta line and its tags, each after the detail's indent.
+func (m Model) eventBlock(e timeline.Event) []string {
+	lines := m.wrapped(expandedIndent, printable(e.Text), lipgloss.NewStyle())
+	lines = append(lines, m.packed(expandedIndent, m.metaItems(e), " · ")...)
+
+	return append(lines, m.packed(expandedIndent, tagItems(e.Tags), "  ")...)
+}
+
+// metaItems are e's source, author, URL, end and length, seq and exact time, each only where e has it.
+func (m Model) metaItems(e timeline.Event) []string {
+	r := timetext.ReadExact(e, m.opts.Location)
+	var items []string
+	if s := sourceText(e); s != "" {
+		items = append(items, s)
+	}
+	if e.Author != nil {
+		items = append(items, "added by "+oneLine(*e.Author))
+	}
+	if e.URL != nil {
+		items = append(items, oneLine(*e.URL))
+	}
+	if e.EndedAt != nil {
+		end := partText(*r.End, r.Start.Date)
+		items = append(items, "until "+end+" ("+intervalLength(e.EndedAt.Sub(e.OccurredAt))+")")
+	}
+
+	start := partText(r.Start, "")
+	if r.Approximate {
+		start = "~" + start
+	}
+
+	return append(items, seqText(e), start)
+}
+
+// partText is p's date where it differs from after or p is a day, then its clock and zone label,
+// which a day leaves out.
+func partText(p timetext.Part, after string) string {
+	var parts []string
+	if p.Date != after || p.Clock == "" {
+		parts = append(parts, p.Date)
+	}
+	if p.Clock != "" {
+		zone := p.Abbreviation
+		if p.OwnOffset {
+			zone = p.Offset
 		}
-		lines = append(lines, m.attachmentLines(m.attachments[a.ID], under)...)
+		parts = append(parts, p.Clock, zone)
+	}
+
+	return strings.Join(parts, " ")
+}
+
+// tagItems are tags with cause: tags first, then phase: tags, then the rest, each group in stored order.
+func tagItems(tags []string) []string {
+	rank := func(tag string) int {
+		switch {
+		case strings.HasPrefix(tag, "cause:"):
+			return 0
+		case strings.HasPrefix(tag, "phase:"):
+			return 1
+		}
+		return 2
+	}
+	sorted := slices.Clone(tags)
+	slices.SortStableFunc(sorted, func(a, b string) int { return cmp.Compare(rank(a), rank(b)) })
+
+	return sorted
+}
+
+// annotationBlock is a under its kind · source · author head, evidence marked ▌ and keeping its
+// lines, a comment marked │ and wrapped.
+func (m Model) annotationBlock(a timeline.Annotation) []string {
+	prefix := m.annotationPrefix(a)
+	var lines []string
+	switch a.Kind {
+	case timeline.AnnotationEvidence:
+		lines = append(lines, m.fit(prefix+annotationHead(a)))
+		for line := range strings.SplitSeq(printable(a.Body), "\n") {
+			lines = append(lines, m.cut(prefix, line))
+		}
+	case timeline.AnnotationComment:
+		lines = append(lines, m.fit(prefix+m.styles.comment.Render(annotationHead(a))))
+		lines = append(lines, m.wrapped(prefix, printable(a.Body), m.styles.comment)...)
 	}
 
 	return lines
 }
 
-// annotationHead is the space after an annotation's mark, then its kind, padded to where its body
-// starts.
-func annotationHead(label string) string { return fmt.Sprintf(" %-8s  ", label) }
+// annotationPrefix starts each of a's lines: the detail's indent, then ▌ for evidence or │ for a comment.
+func (m Model) annotationPrefix(a timeline.Annotation) string {
+	var mark string
+	switch a.Kind {
+	case timeline.AnnotationEvidence:
+		mark = m.styles.evidence.Render("▌")
+	case timeline.AnnotationComment:
+		mark = m.styles.comment.Render("│")
+	}
 
-// annotationIndent is what starts an annotation's lines under its head: its mark, then blanks to
-// where its body starts, which is as far for every kind.
-func annotationIndent(mark string) string {
-	return mark + strings.Repeat(" ", lipgloss.Width(annotationHead("")))
+	return annotationIndent(mark)
 }
 
-// attachmentLines are attachments, each after prefix: an image sent to the terminal as its
-// placeholder cells over its caption, anything else as its placeholder text.
+// annotationIndent is the detail's indent, then mark and a space.
+func annotationIndent(mark string) string { return expandedIndent + mark + " " }
+
+// annotationHead is a's kind, then its source and author where it has them, · between them.
+func annotationHead(a timeline.Annotation) string {
+	parts := []string{string(a.Kind)}
+	if a.Source != nil {
+		parts = append(parts, *a.Source)
+	}
+	if a.Author != nil {
+		parts = append(parts, oneLine(*a.Author))
+	}
+
+	return strings.Join(parts, " · ")
+}
+
+// wrapped is text broken between words to fit the window after prefix, each line after prefix in style.
+func (m Model) wrapped(prefix, text string, style lipgloss.Style) []string {
+	limit := max(m.width-lipgloss.Width(prefix), 1)
+	var lines []string
+	for line := range strings.SplitSeq(ansi.Wrap(text, limit, ""), "\n") {
+		lines = append(lines, prefix+style.Render(line))
+	}
+
+	return lines
+}
+
+// packed puts items on lines that fit the window after prefix, sep between them, splitting only an
+// item wider than that on its own, each line after prefix. A split item ends its line, so its tail
+// never reads as part of the next item.
+func (m Model) packed(prefix string, items []string, sep string) []string {
+	limit := max(m.width-lipgloss.Width(prefix), 1)
+	var lines []string
+	lastItemSplit := false
+	for _, item := range items {
+		last := len(lines) - 1
+		if last >= 0 && !lastItemSplit && lipgloss.Width(lines[last]+sep+item) <= limit {
+			lines[last] += sep + item
+			continue
+		}
+		parts := strings.Split(ansi.Hardwrap(item, limit, true), "\n")
+		lastItemSplit = len(parts) > 1
+		lines = append(lines, parts...)
+	}
+
+	for i, line := range lines {
+		lines[i] = prefix + line
+	}
+
+	return lines
+}
+
+// cut is prefix and line cut to the window's width, ending in …→ where it was cut.
+func (m Model) cut(prefix, line string) string {
+	return ansi.Truncate(prefix+line, m.width, "…→")
+}
+
+// attachmentLines are attachments, each after prefix as ▣ and its caption, an image sent to the
+// terminal with its placeholder cells above.
 func (m Model) attachmentLines(attachments []timeline.Attachment, prefix string) []string {
 	var lines []string
 	for _, a := range attachments {
 		shown := m.images.shown[a.ID]
 		caption := graphics.Caption{
-			Filename: a.Filename, Size: a.Size, Width: shown.img.Width, Height: shown.img.Height, Image: graphics.IsImage(a.MIME),
+			Filename: a.Filename, Size: a.Size, Width: shown.img.Width, Height: shown.img.Height,
 		}
-		if shown.state != imageSent {
-			lines = append(lines, m.fit(prefix+caption.Placeholder()))
-			continue
+		if shown.state == imageSent {
+			for _, cells := range graphics.Cells(shown.id, shown.grid) {
+				lines = append(lines, m.fit(prefix+cells))
+			}
 		}
-
-		for _, cells := range graphics.Cells(shown.id, shown.grid) {
-			lines = append(lines, m.fit(prefix+cells))
-		}
-		lines = append(lines, m.fit(prefix+caption.String()))
+		lines = append(lines, m.fit(prefix+"▣ "+caption.String()))
 	}
 
 	return lines
 }
 
-// attachmentIndentWidth is how far in a's lines start: under its event, or under its
-// annotation's head, whose one-cell mark is any kind's.
+// attachmentIndentWidth is how far in a's lines start: under its event, or under its annotation's
+// mark and a space.
 func attachmentIndentWidth(a timeline.Attachment) int {
-	width := lipgloss.Width(expandedIndent)
 	if a.Owner.AnnotationID != nil {
-		width += lipgloss.Width(annotationIndent("▌"))
+		return lipgloss.Width(annotationIndent("▌"))
 	}
 
-	return width
-}
-
-func attribution(a timeline.Annotation) string {
-	var by []string
-	if a.Source != nil {
-		by = append(by, "from "+*a.Source)
-	}
-	if a.Author != nil {
-		by = append(by, "by "+oneLine(*a.Author))
-	}
-	if len(by) == 0 {
-		return ""
-	}
-
-	return "  (" + strings.Join(by, ", ") + ")"
+	return lipgloss.Width(expandedIndent)
 }

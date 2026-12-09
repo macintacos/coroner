@@ -162,8 +162,10 @@ view were picked.
   `kind · source · author`, then each attachment as `▣ name · size`.
 - The meta line holds the source · added by author · URL · end time and length · seq · the
   exact time with milliseconds and own offset, where the event has them.
+- The meta line and the tags pack whole items to the width. An item wider than the line
+  splits on its own and ends its line.
 - A comment wraps. Evidence keeps its lines and indentation, and a line cut at the edge
-  ends in `→`, so nothing is lost silently.
+  ends in `…→`, so nothing is lost silently.
 - A comment's head and text read in italic; evidence stays roman.
 
 ### Gaps
@@ -216,8 +218,10 @@ view were picked.
 ### Untrusted text
 
 - Event text, evidence, URLs, refs, names and attachment names never reach the terminal
-  raw: control characters and escape sequences show as visible text. Line breaks and tabs
-  are the exception, since the detail keeps evidence's line breaks and indentation.
+  raw: control characters and escape sequences show as visible text, in the form
+  `event list` prints them: `\t`, `\n`, `\r`, `\xNN` for other C0 controls and DEL, and
+  `\uNNNN` for C1. Line breaks and tabs are the exception, since the detail keeps
+  evidence's line breaks and indentation.
 
 ### Keys
 

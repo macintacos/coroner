@@ -1,0 +1,20 @@
+inc-7314-checkout  Checkout failures times in America/New_Y…
+2 events
+  ── Thu 2026-11-19 ────────────────────────────────────────
+›  20:18:30 ↦1h36m cause:root pg_stat…  slack   ▌1 │1 ▣1 #22
+    pg_stat_statements: the top query is the tax_adjustments
+    lookup by order_id, a seq scan over 11M rows            
+    slack · added by deshawn                                
+    https://example.slack.com/archives/C07INC7314/p173206551
+    0112                                                    
+    until 21:54:30.112 EST (1h36m) · #22                    
+    2026-11-19 20:18:30.112 EST                             
+    cause:root  phase:triage  db  query                     
+    ▌ evidence · db-ledger-2/postgres · priya               
+    ▌  calls  | total_exec_time | mean_exec_time | query    
+    ▌  48211  | 171840331.2     | 3564.4         | SELECT …→
+    │ comment · claude                                      
+    │ Seq-scan cost tracks the table's growth, about 1.1M   
+    │ rows an hour since the 10:05 promotion, which matches 
+
+enter expand • s source • t tag • / text • @ jump • ? keys • q quit
