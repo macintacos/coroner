@@ -19,7 +19,7 @@ inc-7314-all                                           times in America/New_York
 │     🔀 ≡ same as ledger-db#16   pg_stat_statements on db-ledger-2: the tax_… │
 │    🧾 evidence   📡 db-ledger-2/postgres   👤 priya                          │
 ╰─ 5 annotations · 1 link · 1 file · ↓ more ───────────────────────────────────╯
-                       Nov 10 Nov 13 Nov 18                       Nov 20  Nov 23
+────────────────────── Nov 10 Nov 13 Nov 18 ───────────────────── Nov 20  Nov 23
 ▍checkout                       •       •  •••••••••• ••••••━•••••••           •
 ▍ledger-db                      •       •━━ •••••━••━━━━••   •       • •
 ▍ledger-v4.12-rollout  • • •• •    • •  •             │                  •••   •

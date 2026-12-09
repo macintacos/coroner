@@ -253,6 +253,25 @@ var _ = Describe("The time strip", func() {
 		l = &loader{next: fixture()}
 	})
 
+	It("draws its top edge as a rule across the window with the days set into it", func() {
+		labels := regexp.MustCompile(` ?[A-Z][a-z]{2} [0-9]{1,2} ?`)
+		for _, size := range [][2]int{{80, 24}, {120, 36}} {
+			m := resize(open(demo(), viewer.Match{}, l), size[0], size[1])
+			edge := lines(m)[marker(m)-2]
+			Expect(lipgloss.Width(edge)).To(Equal(size[0]), edge)
+			Expect(labels.ReplaceAllString(edge, "")).To(MatchRegexp(`^─+$`), edge)
+		}
+
+		stacked := resize(open(fixture(), viewer.Match{}, l), 80, 24)
+		Expect(lines(stacked)[marker(stacked)-3]).To(HavePrefix("╰"))
+		Expect(lines(stacked)[marker(stacked)-2]).To(MatchRegexp(`^Sep 10 ─+ Sep 11 ─+$`))
+
+		lanes := resize(open(overlay(), viewer.Match{}, l), 80, 24)
+		edge := lines(lanes)[marker(lanes)-len(laneLines(lanes))-1]
+		Expect(edge).To(MatchRegexp(`^─+ Sep 10 ─+$`))
+		Expect(lipgloss.Width(edge)).To(Equal(80))
+	})
+
 	openDemo := func() tea.Model {
 		l.next = demo()
 		return resize(open(l.next, viewer.Match{}, l), 120, 36)
@@ -327,7 +346,7 @@ var _ = Describe("The time strip", func() {
 
 	It("labels the last day, dropping an earlier label it would cover", func() {
 		m := resize(open(demo(), viewer.Match{}, l), 48, 24)
-		Expect(lines(m)[marker(m)-2]).To(MatchRegexp(`^Nov 19 +Nov 23$`))
+		Expect(lines(m)[marker(m)-2]).To(MatchRegexp(`^Nov 19 ─+ Nov 23$`))
 	})
 
 	It("moves the bracket with the page", func() {
@@ -412,7 +431,8 @@ var _ = Describe("The time strip", func() {
 		m := resize(open(snapshot, viewer.Match{}, l), 80, 24)
 		days := lines(m)[marker(m)-2]
 		Expect(days).To(HavePrefix("Sep 10 "))
-		Expect(strings.Index(days, "Sep 12")).To(Equal(80-len("Sep 12")), days)
+		Expect(days).To(HaveSuffix(" Sep 12"))
+		Expect(lipgloss.Width(days)).To(Equal(80))
 	})
 
 	It("labels the cursor with the weekday of its time in the event's own offset", func() {

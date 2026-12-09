@@ -17,7 +17,7 @@ inc-7314-checkout  Checkout 5xx storm during the Early Access email blast       
    19:50    Zendesk: 140 tickets tagged c…              #21 │    ▌ ledger=> EXPLAIN (ANALYZE, BUFFERS) SELECT id, li…→ │
   ── 28m · nothing recorded ─────────────────────────────── │    ▌ ledger->   FROM tax_adjustments WHERE order_id = …→ │
 ›  20:18:30 pg_stat_statements: th…  root   🧾2 💬3 🔀1 #22 ╰─ 5 annotations · 1 link · 1 file · ↓ more ───────────────╯
-Nov 19                                                                                         Nov 20             Nov 23
+Nov 19 ─────────────────────────────────────────────────────────────────────────────────────── Nov 20 ─────────── Nov 23
 ▆····8h····▃ ▃▃▃ █▃▃ ▃▃ ▃ ▃▃  ▃▃▃▃  ▃▃▃ ▃▃▃··28m··▃  ▃ ▃ ▃▃ ▃▃ ▃  ▃   ▃ ▃   ▃  ▃··21m··▃   ▆   ▃···3h····▃·····3d······▆
                      ╰────────────────────────────▲ Thu 20:18:30 inc-7314-checkout#22
 
