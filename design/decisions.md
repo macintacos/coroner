@@ -36,16 +36,71 @@ Open items first, then the log, newest first.
 - **Keys on the export page.** `viewer.js` gains `j`/`k`, `/`, `?` and `esc`, shows each
   control's key on the control, hides the hints behind a setting and on touch screens.
 - **Strip under a filter.** The strip under a filter still labels the matches' silences,
-  which the list no longer shows; whether it should follow the list is undecided.
+  which the list no longer shows; whether it should follow the list is undecided. Filed as
+  [EXC-2574](https://linear.app/macintacos/issue/EXC-2574/decide-whether-the-strip-follows-the-list-under-a-filter).
 - **Key list at 60 columns.** The full help takes 76 columns; at 60 bubbles' help cuts its
   third column (filters, tab, `?`, `q`, ctrl+c) with `…`. Whether it scrolls, as the
-  overview does, or stacks its columns is undecided.
+  overview does, or stacks its columns is undecided. Filed as
+  [EXC-2573](https://linear.app/macintacos/issue/EXC-2573/fit-the-full-key-list-at-60-columns).
 - **Command output.** On a colour terminal, `Output.Notify()` in
   `internal/cli/clikit/output.go` marks each change with ✓ and each next command with →,
   and `WriteError()` in `internal/cli/clikit/errors.go` frames the error. The change goes
   through [the command checklist](../docs/contributing/command-checklist.md), and docs
   pages that show this output under a `console` prompt change with it.
 - **Docs site.** `zensical.toml` takes its palette from the export's tokens.
+
+## 2026-12-08: the finished viewer, reviewed end to end
+
+Settled while reviewing the finished viewer and picker as a whole
+([EXC-2560](https://linear.app/macintacos/issue/EXC-2560/review-the-finished-viewer-end-to-end)).
+The conventions are in `patterns.md` § [Screen](patterns.md#screen) and §
+[Detail](patterns.md#detail).
+
+- **Reviewed:** the viewer on inc-7314-checkout alone and on `--overlay inc-7314-all`,
+  with emoji and with Nerd Font glyphs, at 60×20, 80×24 and 120×36: the list, an expanded
+  event, the full key list, the overview, the filter prompt, a search and the strip
+  hidden; and the picker's list, filter and key list at each size. Every ANSI slot the
+  screens paint clears the 4.5:1 floor of
+  [contrast floors in the viewer](#2026-12-08-contrast-floors-in-the-viewer) on Catppuccin
+  Mocha and GitHub Light, and the cursor carries `›` as well as reverse video. The real
+  binary at 80×24 matched the in-process screens line for line. The tutorial and the
+  how-to matched the viewer as it ships.
+- **Fixed:**
+  - The picker's full key list now keeps the window's height once the list splits into
+    pages (seen at 120×36).
+  - Header line 2 drops whole facts, the refs as one and then the span, instead of cutting
+    the line from the right, so the `(i)` hint stays unless the count and the filters
+    alone fill the line; such a line is cut from the right, the hint first. Chosen over
+    dropping refs one at a time, as the key bar drops its hints, which leaves a lone
+    `INC-7314` reading as the only ref, and over cutting the filters to keep the hint,
+    since the filters say why the list is short. This replaces the "cut from the right"
+    sentence of [overview and header](#2026-12-08-overview-and-header) and the 80-column
+    header note of [copies folded](#2026-12-08-copies-folded).
+  - An expanded event's over-wide meta item, such as a combined view's timeline and title,
+    breaks between words, and each icon stays with its text.
+- **Kept: no strip at 60×20,** since [`patterns.md`](patterns.md#strip) shows the strip
+  only at 24 rows or more.
+- **Kept: no lanes at 80×24,** since lanes draw only while the list keeps 15 rows.
+- **Kept: a break after a hyphen** in the overview and an expanded event (`db-` /
+  `ledger-1`), standard line breaking that keeps the hyphen and loses nothing.
+- **Kept: badges pack left,** as [icons and pills](#2026-12-08-icons-and-pills) decided.
+- **Kept: the picker's last-event date (`last 2026-11-24`)** for a day-precision event
+  where rows read `all day`, since the picker has no day header to file the date under.
+- **Kept: header line 1 cuts the title** at 60 columns, as
+  [overview and header](#2026-12-08-overview-and-header) decided.
+- **Filed:**
+  [EXC-2573](https://linear.app/macintacos/issue/EXC-2573/fit-the-full-key-list-at-60-columns)
+  (the full key list at 60 columns),
+  [EXC-2574](https://linear.app/macintacos/issue/EXC-2574/decide-whether-the-strip-follows-the-list-under-a-filter)
+  (the strip under a filter),
+  [EXC-2575](https://linear.app/macintacos/issue/EXC-2575/tell-timelines-apart-in-the-legend-at-60-columns)
+  (`led…` twice in the legend at 60 columns),
+  [EXC-2576](https://linear.app/macintacos/issue/EXC-2576/complete-overlay-names-for-overlay)
+  (shell completion for `--overlay`),
+  [EXC-2577](https://linear.app/macintacos/issue/EXC-2577/tidy-the-viewer-internals-the-redesign-deferred)
+  (viewer internals) and
+  [EXC-2578](https://linear.app/macintacos/issue/EXC-2578/line-up-an-expanded-events-meta-lines)
+  (a wrapped meta line starts one cell off the line above).
 
 ## 2026-12-08: strip lanes
 
