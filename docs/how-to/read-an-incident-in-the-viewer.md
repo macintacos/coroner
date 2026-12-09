@@ -713,6 +713,23 @@ The cursor starts on the current timeline, and `↑`/`k` and `↓`/`j` move it.
 When `CORONER_TIMELINE` is set, a notice above the list says it selects the timeline
 commands act on, and choosing another warns that the variable still wins.
 
+## Glyphs or emoji
+
+coroner draws its icons as Nerd Font glyphs in Ghostty and WezTerm, which bundle the
+symbols, and as emoji everywhere else, including inside tmux, screen and Zellij and over
+SSH. The screens on this page show the emoji. The viewer and the forms both follow the
+choice, and a column of icons sizes itself to the set in use.
+
+To force either set, set `icons = "glyphs"` or `icons = "emoji"` in the
+[config file](../reference/configuration.md), or `CORONER_ICONS` for one run, which wins
+over the file:
+
+```sh
+CORONER_ICONS=glyphs coroner timeline view
+```
+
+Any other value fails with an error naming it.
+
 ## Read without a terminal
 
 The viewer and the picker open only when stdin and stdout are a terminal, `TERM` is not

@@ -2,10 +2,12 @@
 // they mark has a Nerd Font glyph and an emoji.
 package icons
 
+import "strings"
+
 // Kind is a kind of thing coroner marks with an icon.
 type Kind int
 
-// The kinds: the forms' fields, and the evidence, comments and links the viewer counts.
+// The kinds: the forms' fields and marks, and the evidence, comments and links the viewer counts.
 const (
 	Timeline Kind = iota
 	Text
@@ -27,6 +29,11 @@ const (
 	Evidence
 	Comment
 	Link
+	Suggestion
+	More
+	Another
+	New
+	Existing
 	kindCount
 )
 
@@ -39,6 +46,47 @@ const (
 	// Glyphs are Nerd Font glyphs, one cell wide, for a terminal coroner can tell draws them.
 	Glyphs
 )
+
+// String is s's name: glyphs or emoji.
+func (s Set) String() string {
+	if s == Glyphs {
+		return "glyphs"
+	}
+
+	return "emoji"
+}
+
+// ParseSet is the set name names, or false when name is neither glyphs nor emoji.
+func ParseSet(name string) (Set, bool) {
+	switch name {
+	case "glyphs":
+		return Glyphs, true
+	case "emoji":
+		return Emoji, true
+	}
+
+	return Emoji, false
+}
+
+// Detect returns the set the terminal lookupEnv describes draws, from environment hints alone:
+// Glyphs only where TERM_PROGRAM names a terminal that bundles the Nerd Font symbols, outside a
+// multiplexer, which keeps its own TERM_PROGRAM or its parent's and may be reattached elsewhere.
+func Detect(lookupEnv func(string) (string, bool)) Set {
+	env := func(key string) string {
+		value, _ := lookupEnv(key)
+		return value
+	}
+	term, program := env("TERM"), env("TERM_PROGRAM")
+	switch {
+	case env("TMUX") != "", env("STY") != "", env("ZELLIJ") != "",
+		strings.HasPrefix(term, "tmux"), strings.HasPrefix(term, "screen"):
+		return Emoji
+	case program == "ghostty", program == "WezTerm":
+		return Glyphs
+	}
+
+	return Emoji
+}
 
 // Kinds is every kind, in the order declared.
 func Kinds() []Kind {
@@ -95,5 +143,10 @@ func table() [kindCount]icon {
 		Evidence:       {emoji: "🧾", glyph: "\uf0f6"},
 		Comment:        {emoji: "💬", glyph: "\uf075"},
 		Link:           {emoji: "🔀", glyph: "\uf0ec"},
+		Suggestion:     {emoji: "💡", glyph: "\uf0eb"},
+		More:           {emoji: "🔧", glyph: "\uf0ad"},
+		Another:        {emoji: "➕", glyph: "\uf067"},
+		New:            {emoji: "✨", glyph: "\uf0d0"},
+		Existing:       {emoji: "✅", glyph: "\uf058"},
 	}
 }

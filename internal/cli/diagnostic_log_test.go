@@ -331,8 +331,8 @@ var _ = Describe("diagnostic log", func() {
 		Expect(errOut.String()).NotTo(ContainSubstring("level="))
 	})
 
-	It("logs where the database path, config file and default time zone came from under --debug", func(ctx SpecContext) {
-		h.Config = "default_timezone = \"America/New_York\"\n"
+	It("logs where the database path, config file, default time zone and icon set came from under --debug", func(ctx SpecContext) {
+		h.Config = "default_timezone = \"America/New_York\"\nicons = \"glyphs\"\n"
 
 		Expect(run(ctx, h.App("timeline", "create", "u", "--debug"))).To(Equal(0))
 
@@ -349,7 +349,16 @@ var _ = Describe("diagnostic log", func() {
 			HaveKeyWithValue("by", "default"))))
 		Expect(linesWith("default time zone resolved")).To(HaveExactElements(And(HaveKeyWithValue("level", "DEBUG"),
 			HaveKeyWithValue("zone", "America/New_York"), HaveKeyWithValue("by", "file"))))
+		Expect(linesWith("icons resolved")).To(HaveExactElements(And(HaveKeyWithValue("level", "DEBUG"),
+			HaveKeyWithValue("icons", "glyphs"), HaveKeyWithValue("by", "file"))))
 		Expect(linesWith("time zone resolved")).To(BeEmpty())
+	})
+
+	It("logs the icon set it detects when nothing forces one under --debug", func(ctx SpecContext) {
+		Expect(run(ctx, h.App("timeline", "create", "u", "--debug"))).To(Equal(0))
+
+		Expect(logLines(logPath)).To(ContainElement(And(HaveKeyWithValue("msg", "icons resolved"),
+			HaveKeyWithValue("level", "DEBUG"), HaveKeyWithValue("icons", "emoji"), HaveKeyWithValue("by", "default"))))
 	})
 
 	It("logs the zone --tz names under --debug", func(ctx SpecContext) {

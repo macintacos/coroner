@@ -36,8 +36,9 @@
    terminal's theme picks shades for.
 5. **The screen is pinned by goldens:** `testdata/*.golden` hold `View()` in
    America/New_York, with a fixed clock and escape sequences stripped, at 80×20, or at
-   80×24 for the strip's `strip*.golden`, or at 120×24 for `pills.golden`. Rewrite them
-   only with `go test ./internal/viewer -update`, and read the diff before committing it.
+   80×24 for the strip's `strip*.golden`, or at 120×24 for `pills.golden`, or at 60×20 and
+   80×24 for `icons-*.golden`, the INC-7314 checkout screen in each set. Rewrite them only
+   with `go test ./internal/viewer -update`, and read the diff before committing it.
 6. **Images leave only through `tea.Raw`, and only once the terminal has answered:** the
    renderer drops escape sequences in `View()`. `graphics.Transmit` and `graphics.Place`
    go out through `tea.Raw`, and the image then shows through `graphics.Cells`,

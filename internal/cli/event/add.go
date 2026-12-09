@@ -19,6 +19,7 @@ import (
 	"github.com/macintacos/coroner/internal/cli/clikit"
 	"github.com/macintacos/coroner/internal/cli/merge"
 	"github.com/macintacos/coroner/internal/config"
+	"github.com/macintacos/coroner/internal/icons"
 	"github.com/macintacos/coroner/internal/store"
 	"github.com/macintacos/coroner/internal/timeline"
 	"github.com/macintacos/coroner/internal/timeparse"
@@ -71,7 +72,7 @@ func newEventAddCommand(ctx context.Context, app clikit.App, newTimeline clikit.
 			"  $ coroner event add --interactive --source mongod",
 	}
 
-	AddForm(newTimeline).Attach(ctx, cmd, app, clikit.TerminalForms(app, "📝 New event"))
+	AddForm(newTimeline).Attach(ctx, cmd, app, clikit.TerminalForms(app, icons.Text, "New event"))
 	cmd.Flags().String("from-file", "", fromFileUsage)
 	// A file of records needs no form, so --from-file branches before the form gate and stays
 	// outside the definition.

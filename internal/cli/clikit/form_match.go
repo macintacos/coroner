@@ -9,6 +9,8 @@ import (
 	"charm.land/bubbles/v2/textinput"
 	tea "charm.land/bubbletea/v2"
 	"charm.land/huh/v2"
+
+	"github.com/macintacos/coroner/internal/icons"
 )
 
 // matchRow is the row of suggestions a field shows beside huh's inline one: with nothing typed the
@@ -21,10 +23,11 @@ type matchRow struct {
 	// current mirrors textinput's current suggestion: reset when the matches change, else moved by
 	// its NextSuggestion and PrevSuggestion keys.
 	current int
+	icons   icons.Set
 }
 
-func newMatchRow(suggestions []string, typed string) *matchRow {
-	r := &matchRow{suggestions: suggestions}
+func newMatchRow(suggestions []string, typed string, set icons.Set) *matchRow {
+	r := &matchRow{suggestions: suggestions, icons: set}
 	r.follow(tea.KeyPressMsg{}, typed)
 
 	return r
@@ -74,11 +77,14 @@ func (r *matchRow) line() string {
 		labels[i] = PickerLabel(value)
 	}
 
-	return SuggestionsLabel + strings.Join(labels, " · ")
+	return SuggestionsLabel(r.icons) + strings.Join(labels, " · ")
 }
 
-// SuggestionsLabel heads a match row, so its values never read as ones a field holds.
-const SuggestionsLabel = "💡 Suggestions: "
+// SuggestionsLabel heads a match row drawn in set, so its values never read as ones a field
+// holds.
+func SuggestionsLabel(set icons.Set) string {
+	return IconTitle(set, icons.Suggestion, "Suggestions: ")
+}
 
 func cycleKeys() []key.Binding {
 	return []key.Binding{
@@ -97,8 +103,8 @@ type matchingInput struct {
 	row      *matchRow
 }
 
-func newMatchingInput(input *huh.Input, describe func() string, suggestions []string) matchingInput {
-	m := matchingInput{Input: input, describe: describe, row: newMatchRow(suggestions, fmt.Sprint(input.GetValue()))}
+func newMatchingInput(input *huh.Input, describe func() string, suggestions []string, set icons.Set) matchingInput {
+	m := matchingInput{Input: input, describe: describe, row: newMatchRow(suggestions, fmt.Sprint(input.GetValue()), set)}
 	m.describeRow()
 
 	return m

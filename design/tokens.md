@@ -74,9 +74,10 @@ terminal uses the user's own font.
 
 ## Icons
 
-`internal/icons` holds every icon the forms' fields, a form frame's timeline mark and the
-viewer draw, each kind with a Nerd Font glyph and an emoji: `Set.Icon` and `Set.Caps`, the
-pill's rounded caps, in [`internal/icons/icons.go`](../internal/icons/icons.go).
+`internal/icons` holds every icon the forms' fields, marks and titles, a form frame's
+timeline mark and the viewer draw, each kind with a Nerd Font glyph and an emoji:
+`Set.Icon` and `Set.Caps`, the pill's rounded caps, in
+[`internal/icons/icons.go`](../internal/icons/icons.go).
 
 - The forms' field icons: `FieldIcon()` in
   [`internal/cli/clikit/form.go`](../internal/cli/clikit/form.go) maps a field to its
@@ -84,6 +85,9 @@ pill's rounded caps, in [`internal/icons/icons.go`](../internal/icons/icons.go).
 - The timeline mark in a form's frame: `FormFrame.Edges()` in
   [`internal/cli/clikit/add_form.go`](../internal/cli/clikit/add_form.go).
 - The viewer takes its set through `viewer.Options.Icons`.
-- Still literals: the suggestions mark, `SuggestionsLabel` in
-  [`internal/cli/clikit/form_match.go`](../internal/cli/clikit/form_match.go), and the
-  emoji in form titles.
+- The forms' marks and titles: `SuggestionsLabel` in
+  [`internal/cli/clikit/form_match.go`](../internal/cli/clikit/form_match.go), the More
+  options confirm, Add another, New and Existing, and each form's title.
+- Which set draws: `config.Resolve` in
+  [`internal/config/config.go`](../internal/config/config.go) takes `CORONER_ICONS`, else
+  the `icons` config key, else `icons.Detect`.

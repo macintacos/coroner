@@ -30,15 +30,18 @@ before each field's title. The frame's top edge names the timeline the event goe
 - **When:** the time it happened, in any form `coroner help time-input` lists. The form
   previews the time it reads as you type. Leave it empty to mean now.
 - **Source:** the system, service or person it came from. As you type, the form marks the
-  name ✅ Existing source when coroner already has that source, or ✨ New source when the
-  event would create it. `annotation add`'s form marks its Source field the same way.
+  name Existing source when coroner already has that source, or New source when the event
+  would create it. `annotation add`'s form marks its Source field the same way.
 - **Tags:** keywords such as `phase:detect`, added one at a time with `enter`. As you
-  type, the form marks the tag ✅ Existing tag when coroner already has that tag, or ✨
-  New tag when it does not, and each tag the field holds that is new keeps ✨ New tag
-  beside it.
+  type, the form marks the tag Existing tag when coroner already has that tag, or New tag
+  when it does not, and each tag the field holds that is new keeps New tag beside it.
 - **Files:** files to attach, such as screenshots, one path at a time.
 
-Source and Tags show a `💡 Suggestions:` row of the values on the timeline's latest events
+Each mark and title starts with an icon: emoji, or Nerd Font glyphs where the terminal
+draws them (see the `icons` key in the
+[configuration reference](../reference/configuration.md)).
+
+Source and Tags show a `Suggestions:` row of the values on the timeline's latest events
 first, then every other one, while the values a field already holds are each marked `✓`.
 Once you type, the row shows the ones that start with what you typed, beside the inline
 suggestion `ctrl+e` takes.
@@ -87,12 +90,12 @@ the flags of those names. The form never asks for an id; an `--id` given with
 ## Switch the timeline
 
 Press `ctrl+t` on any page of an entry to pick the timeline it goes to. The picker lists
-every timeline, with the cursor on the entry's own, after ✨ New timeline:
+every timeline, with the cursor on the entry's own, after New timeline:
 
 - Pick a timeline, and the entry reopens on it with what you typed, suggesting that
   timeline's sources and tags. Each later entry's command names it with `-t`.
-- Pick ✨ New timeline to create one in `coroner timeline create`'s own form, titled 📒
-  New timeline, which prints what that command prints. A name already taken offers the
+- Pick New timeline to create one in `coroner timeline create`'s own form, titled New
+  timeline, which prints what that command prints. A name already taken offers the
   existing timeline. The entry then reopens on the timeline created or used, which does
   not become current.
 - Press `esc` to go back to the entry on its own timeline.

@@ -28,6 +28,8 @@ type FormChoices struct {
 	Thumbnails map[string]func(value string) (string, tea.Cmd)
 	// Paths turn what is typed into a list field into the value it adds.
 	Paths map[string]func(typed string) string
+	// Icons is the set the fields' headings, match rows and New/Existing marks draw.
+	Icons icons.Set
 	// placeholders are shown in an empty Input and are not its value.
 	placeholders map[string]string
 }
@@ -50,7 +52,7 @@ func (d Definition) FormValues(fields []huh.Field) FieldValues {
 // when no field is marked more, else the unmarked fields closed by a More options confirm, then
 // the marked fields, skipped while it is No. It opens Yes when in gives a marked field, so no
 // such value applies unseen.
-func (d Definition) FormGroups(fields []huh.Field, in FieldValues) []FormGroup {
+func (d Definition) FormGroups(fields []huh.Field, in FieldValues, set icons.Set) []FormGroup {
 	var shown, behind []huh.Field
 	var titles []string
 	open := false
@@ -66,7 +68,7 @@ func (d Definition) FormGroups(fields []huh.Field, in FieldValues) []FormGroup {
 	if len(behind) == 0 {
 		return []FormGroup{{Fields: fields}}
 	}
-	confirm := huh.NewConfirm().Key("more-options").Title("🔧 More options?").
+	confirm := huh.NewConfirm().Key("more-options").Title(IconTitle(set, icons.More, "More options?")).
 		Description(strings.Join(titles, ", ")).Value(&open)
 	// Value can rebind the confirm, so read what it holds.
 	hide := func() bool {
@@ -193,7 +195,7 @@ func typedZone(env CheckEnv, d Definition, fields []huh.Field) CheckEnv {
 func (f Field) formField(bound *string, bindings []*string, form fieldForm) huh.Field {
 	// As pflag.UnquoteUsage prints it: the first `placeholder` loses its backquotes.
 	help := strings.Replace(f.Usage, "`", "", 2)
-	title := f.formHeading()
+	title := f.formHeading(form.choices.Icons)
 	if f.Required {
 		title += " (required)"
 	}
@@ -222,7 +224,7 @@ func (f Field) formField(bound *string, bindings []*string, form fieldForm) huh.
 			return f.description(help, fmt.Sprint(selectField.GetValue()), form.env())
 		}, bindings)
 	case f.Typ == StringsField && f.List:
-		return newListField(huh.NewInput().Key(f.Name).Title(title), help, form.in.Values(f.Name), check).
+		return newListField(huh.NewInput().Key(f.Name).Title(title), help, form.in.Values(f.Name), check, form.choices.Icons).
 			withSuggestions(form.choices.Suggestions[f.Name]).withCompletions(form.choices.Completions[f.Name]).
 			withThumbnail(form.choices.Thumbnails[f.Name]).withPath(form.choices.Paths[f.Name]).withPreview(f.Preview, form.env)
 	case f.Typ == StringsField:
@@ -241,20 +243,26 @@ func (f Field) formField(bound *string, bindings []*string, form fieldForm) huh.
 	case f.Suggest != nil:
 		return suggestingInput{Input: input.DescriptionFunc(describe, bindings), bound: bound, suggest: f.Suggest}
 	case len(suggestions) > 0:
-		return newMatchingInput(input, describe, suggestions)
+		return newMatchingInput(input, describe, suggestions, form.choices.Icons)
 	}
 
 	return input.DescriptionFunc(describe, bindings)
 }
 
 // formHeading returns what a form shows over f: its icon, when it has one, then its title.
-func (f Field) formHeading() string {
-	return strings.TrimSpace(FieldIcon(f.Name) + " " + f.FormTitle())
+func (f Field) formHeading(set icons.Set) string {
+	return strings.TrimSpace(FieldIcon(set, f.Name) + " " + f.FormTitle())
 }
 
-// FieldIcon returns the icon a form shows before the title of the field called name, or "" for
-// none. Each is an emoji, two cells wide, so the titles line up.
-func FieldIcon(name string) string {
+// IconTitle returns words after set's icon for k: how a form's title, confirm or mark puts an
+// icon before words.
+func IconTitle(set icons.Set, k icons.Kind, words string) string {
+	return set.Icon(k) + " " + words
+}
+
+// FieldIcon returns the icon of set a form shows before the title of the field called name, or
+// "" for none. Within a set every icon is as wide as the others, so the titles line up.
+func FieldIcon(set icons.Set, name string) string {
 	kind, ok := map[string]icons.Kind{
 		"timeline": icons.Timeline, "text": icons.Text, "body": icons.Text, "at": icons.Time,
 		"ended": icons.End, "approximate": icons.Approximate, "tz": icons.Zone, "source": icons.Source,
@@ -266,7 +274,7 @@ func FieldIcon(name string) string {
 		return ""
 	}
 
-	return icons.Emoji.Icon(kind)
+	return set.Icon(kind)
 }
 
 // suggestingInput is an Input that ctrl+e sets to the valid value suggest offers for what it holds.

@@ -21,6 +21,7 @@ missing.
 db               = "/Users/sam/incidents/coroner.db"
 default_timezone = "America/New_York"
 author           = "sam"
+icons            = "glyphs"
 ```
 
 ## Keys
@@ -30,9 +31,10 @@ author           = "sam"
 | `db` | string | `$XDG_DATA_HOME/coroner/coroner.db`, or `~/.local/share/coroner/coroner.db` | The database file. It must be an absolute path. |
 | `default_timezone` | string | `UTC` | The zone a typed time without an offset is read in, and text output shows times in: an IANA zone such as `America/New_York`, or `local` for the zone `TZ` sets. |
 | `author` | string | the value of `USER` | The author of an event or annotation added without `--author`. |
+| `icons` | string | read from the terminal: `glyphs` in Ghostty and WezTerm outside a multiplexer, else `emoji` | The icons the forms and the viewer draw: `glyphs` for Nerd Font glyphs, which need a font that has them, or `emoji`. |
 
-The file holds only these keys: coroner rejects a file with any other key, or with a
-relative `db`, naming the file and the key.
+The file holds only these keys: coroner rejects a file with any other key, a relative
+`db`, or an `icons` other than `glyphs` or `emoji`, naming the file and the key.
 
 ## Precedence
 
@@ -44,6 +46,7 @@ and the config file over the default:
 | Database | `--db` | `CORONER_DB` | `db` |
 | Time zone | `--tz` | | `default_timezone` |
 | Author | `--author` | | `author` |
+| Icons | | `CORONER_ICONS` | `icons` |
 
 `USER` does not rank above the config file: it only supplies the author used when `author`
 is unset, and `TZ` only sets the zone `local` names. An empty `CORONER_*` or `XDG_*`

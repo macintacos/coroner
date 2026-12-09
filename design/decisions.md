@@ -40,9 +40,6 @@ Open items first, then the log, newest first.
 - **Key list at 60 columns.** The full help takes 76 columns; at 60 bubbles' help cuts its
   third column (filters, tab, `?`, `q`, ctrl+c) with `…`. Whether it scrolls, as the
   overview does, or stacks its columns is undecided.
-- **Nerd Font glyphs ([EXC-2562](https://linear.app/macintacos/issue/EXC-2562)).** The
-  viewer's icons switch to Nerd Font glyphs together with the forms', as the Form icons
-  item below says.
 - **Folded copies ([EXC-2564](https://linear.app/macintacos/issue/EXC-2564)).** Copies at
   the same instant fold into one row, and `=` unfolds them.
 - **One timeline alone ([EXC-2565](https://linear.app/macintacos/issue/EXC-2565)).** `1`
@@ -50,18 +47,42 @@ Open items first, then the log, newest first.
 - **Strip lanes ([EXC-2566](https://linear.app/macintacos/issue/EXC-2566)).** With several
   timelines open, the strip gives each a lane while at most 8 timelines are open and the
   list keeps at least 15 rows.
-- **Form icons.** `FieldIcon()` and `FormFrame.Edges()` switch to Nerd Font glyphs where
-  coroner can tell the terminal draws them, once EXC-2562 replaces `icons.Emoji` in
-  `form.go` and `add_form.go` with the detected set; `SuggestionsLabel` and the forms'
-  titles, which the icon table does not cover, switch with them. How it tells is still to
-  decide: the terminals that bundle the symbols themselves, such as Ghostty and WezTerm,
-  are the likely start, and any rule needs a way to force either choice.
 - **Command output.** On a colour terminal, `Output.Notify()` in
   `internal/cli/clikit/output.go` marks each change with ✓ and each next command with →,
   and `WriteError()` in `internal/cli/clikit/errors.go` frames the error. The change goes
   through [the command checklist](../docs/contributing/command-checklist.md), and docs
   pages that show this output under a `console` prompt change with it.
 - **Docs site.** `zensical.toml` takes its palette from the export's tokens.
+
+## 2026-12-08: Nerd Font glyphs
+
+Settled while switching the forms and the viewer to Nerd Font glyphs where the terminal
+draws them
+([EXC-2562](https://linear.app/macintacos/issue/EXC-2562/show-nerd-font-glyphs-where-the-terminal-has-them)).
+The departure it narrows is in
+[`exceptions.md`](exceptions.md#emoji-where-nerd-font-glyphs-cant-be-confirmed).
+
+- **Detection:** `icons.Detect` picks glyphs only where `TERM_PROGRAM` is `ghostty` or
+  `WezTerm` and neither `TMUX`, `STY` nor `ZELLIJ` is set and `TERM` names no tmux or
+  screen; emoji everywhere else. Chosen over trusting `TERM`'s terminal name, such as
+  `xterm-ghostty`, which ssh passes on to a host whose terminal may differ, and over
+  terminals such as iTerm2 whose symbols depend on a font the user installs, since a wrong
+  guess draws every glyph as an empty box.
+- **Override:** the config key `icons` and the variable `CORONER_ICONS`, each `glyphs` or
+  `emoji`, force the choice; the variable wins over the key, and the key over detection.
+  Any other value fails as an unknown config key does, quoting the value with its control
+  characters escaped.
+- **Stability:** the key and the variable are on the stable track, not experimental.
+- **Form marks:** five kinds of their own in the table: Suggestion (`💡`,
+  `nf-fa-lightbulb_o` U+F0EB), More (`🔧`, `nf-fa-wrench` U+F0AD), Another (`➕`,
+  `nf-fa-plus` U+F067), New (`✨`, `nf-fa-magic` U+F0D0) and Existing (`✅`,
+  `nf-fa-check_circle` U+F058).
+- **Form titles:** take the Text icon (new event), the Comment icon (new annotation) and
+  the Timeline icon (creating or editing a timeline). Chosen over a title kind per form.
+- **EXC-2561's glyph picks:** kept as they are. The `icons-*` goldens in
+  `internal/viewer/testdata/` pin width and alignment at 60 and 80 columns, and that each
+  kind draws its own table glyph; whether each glyph reads as its kind in a real Nerd Font
+  is a reviewer's hand check in Ghostty and WezTerm.
 
 ## 2026-12-08: opening attachments
 

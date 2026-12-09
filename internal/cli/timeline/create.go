@@ -11,6 +11,7 @@ import (
 
 	"github.com/macintacos/coroner/internal/cli/clikit"
 	"github.com/macintacos/coroner/internal/config"
+	"github.com/macintacos/coroner/internal/icons"
 	"github.com/macintacos/coroner/internal/store"
 	"github.com/macintacos/coroner/internal/timeline"
 )
@@ -33,10 +34,10 @@ func newTimelineCreateCommand(ctx context.Context, app clikit.App) *cobra.Comman
 			"  $ coroner timeline create --interactive",
 	}
 
-	return CreateForm(ctx, app).Attach(cmd, app, clikit.TerminalForms(app, timelineCreateTitle))
+	return CreateForm(ctx, app).Attach(cmd, app, clikit.TerminalForms(app, icons.Timeline, timelineCreateTitle))
 }
 
-const timelineCreateTitle = "📒 New timeline"
+const timelineCreateTitle = "New timeline"
 
 // CreateForm is timeline create with its form, which opens on a terminal when the name is
 // missing.
@@ -258,7 +259,7 @@ func (c Created) Render(o clikit.Output) error {
 // AskCreate asks for a timeline through timeline create's own form, framed as s frames its asks
 // under that form's title, and returns its name, and whether one was created or used.
 func AskCreate(ctx context.Context, s clikit.FormSession) (string, bool, error) {
-	s.Frame.Title = timelineCreateTitle
+	s.Frame.Title = clikit.IconTitle(s.Inv.Cfg.Icons, icons.Timeline, timelineCreateTitle)
 	t, created, err := askTimelineCreate(ctx, s, timelineCreateWrite(), clikit.FieldValues{})
 
 	return t.Name, created, err

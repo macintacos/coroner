@@ -7,6 +7,7 @@ import (
 	. "github.com/onsi/gomega"
 
 	"github.com/macintacos/coroner/internal/config"
+	"github.com/macintacos/coroner/internal/icons"
 )
 
 func env(vars map[string]string) func(string) (string, bool) {
@@ -143,6 +144,7 @@ var _ = Describe("Resolve", func() {
 				DefaultTimezone: "UTC",
 				Layers: config.Layers{
 					DBPath: config.LayerDefault, ConfigPath: config.LayerDefault, DefaultTimezone: config.LayerDefault,
+					Icons: config.LayerDefault,
 				},
 			}),
 		Entry("the file sets default_timezone and author",
@@ -159,8 +161,45 @@ var _ = Describe("Resolve", func() {
 				Author:          "ada",
 				Layers: config.Layers{
 					DBPath: config.LayerDefault, ConfigPath: config.LayerDefault, DefaultTimezone: config.LayerFile,
+					Icons: config.LayerDefault,
 				},
 			}),
+	)
+
+	DescribeTable("Icons",
+		func(in input, want icons.Set, layer config.Layer) {
+			cfg, err := resolve(in)
+			Expect(err).NotTo(HaveOccurred())
+			Expect(cfg.Icons).To(Equal(want))
+			Expect(cfg.Layers.Icons).To(Equal(layer))
+		},
+		Entry("the file sets icons",
+			input{env: map[string]string{"HOME": home}, files: map[string]string{userConfig: `icons = "glyphs"`}},
+			icons.Glyphs, config.LayerFile),
+		Entry("CORONER_ICONS beats the file's icons",
+			input{
+				env:   map[string]string{"HOME": home, "CORONER_ICONS": "emoji"},
+				files: map[string]string{userConfig: `icons = "glyphs"`},
+			},
+			icons.Emoji, config.LayerEnv),
+		Entry("an empty CORONER_ICONS counts as unset",
+			input{
+				env:   map[string]string{"HOME": home, "CORONER_ICONS": ""},
+				files: map[string]string{userConfig: `icons = "glyphs"`},
+			},
+			icons.Glyphs, config.LayerFile),
+		Entry("a terminal that draws glyphs, with nothing forcing a set",
+			input{env: map[string]string{"HOME": home, "TERM_PROGRAM": "ghostty"}},
+			icons.Glyphs, config.LayerDefault),
+		Entry("that terminal inside tmux",
+			input{env: map[string]string{"HOME": home, "TERM_PROGRAM": "ghostty", "TMUX": "/tmp/tmux"}},
+			icons.Emoji, config.LayerDefault),
+		Entry("CORONER_ICONS forcing glyphs in a terminal that draws emoji",
+			input{env: map[string]string{"HOME": home, "CORONER_ICONS": "glyphs", "TERM_PROGRAM": "Apple_Terminal"}},
+			icons.Glyphs, config.LayerEnv),
+		Entry("no terminal named and nothing forcing a set",
+			input{env: map[string]string{"HOME": home}},
+			icons.Emoji, config.LayerDefault),
 	)
 
 	DescribeTable("Layers",
@@ -171,41 +210,41 @@ var _ = Describe("Resolve", func() {
 		},
 		Entry("--db",
 			input{flags: config.Flags{DBPath: new("flag.db")}, env: map[string]string{"HOME": home}},
-			config.Layers{DBPath: config.LayerFlag, ConfigPath: config.LayerDefault, DefaultTimezone: config.LayerDefault}),
+			config.Layers{DBPath: config.LayerFlag, ConfigPath: config.LayerDefault, DefaultTimezone: config.LayerDefault, Icons: config.LayerDefault}),
 		Entry("CORONER_DB",
 			input{env: map[string]string{"HOME": home, "CORONER_DB": "/env.db"}},
-			config.Layers{DBPath: config.LayerEnv, ConfigPath: config.LayerDefault, DefaultTimezone: config.LayerDefault}),
+			config.Layers{DBPath: config.LayerEnv, ConfigPath: config.LayerDefault, DefaultTimezone: config.LayerDefault, Icons: config.LayerDefault}),
 		Entry("the file's db",
 			input{env: map[string]string{"HOME": home}, files: map[string]string{userConfig: `db = "/file.db"`}},
-			config.Layers{DBPath: config.LayerFile, ConfigPath: config.LayerDefault, DefaultTimezone: config.LayerDefault}),
+			config.Layers{DBPath: config.LayerFile, ConfigPath: config.LayerDefault, DefaultTimezone: config.LayerDefault, Icons: config.LayerDefault}),
 		Entry("an empty CORONER_DB counts as unset",
 			input{
 				env:   map[string]string{"HOME": home, "CORONER_DB": ""},
 				files: map[string]string{userConfig: `db = "/file.db"`},
 			},
-			config.Layers{DBPath: config.LayerFile, ConfigPath: config.LayerDefault, DefaultTimezone: config.LayerDefault}),
+			config.Layers{DBPath: config.LayerFile, ConfigPath: config.LayerDefault, DefaultTimezone: config.LayerDefault, Icons: config.LayerDefault}),
 		Entry("--config",
 			input{
 				flags: config.Flags{ConfigPath: new("/flag.toml")},
 				env:   map[string]string{"HOME": home},
 				files: map[string]string{"/flag.toml": ""},
 			},
-			config.Layers{DBPath: config.LayerDefault, ConfigPath: config.LayerFlag, DefaultTimezone: config.LayerDefault}),
+			config.Layers{DBPath: config.LayerDefault, ConfigPath: config.LayerFlag, DefaultTimezone: config.LayerDefault, Icons: config.LayerDefault}),
 		Entry("CORONER_CONFIG",
 			input{
 				env:   map[string]string{"HOME": home, "CORONER_CONFIG": "/env.toml"},
 				files: map[string]string{"/env.toml": ""},
 			},
-			config.Layers{DBPath: config.LayerDefault, ConfigPath: config.LayerEnv, DefaultTimezone: config.LayerDefault}),
+			config.Layers{DBPath: config.LayerDefault, ConfigPath: config.LayerEnv, DefaultTimezone: config.LayerDefault, Icons: config.LayerDefault}),
 		Entry("the file's default_timezone",
 			input{
 				env:   map[string]string{"HOME": home},
 				files: map[string]string{userConfig: `default_timezone = "America/New_York"`},
 			},
-			config.Layers{DBPath: config.LayerDefault, ConfigPath: config.LayerDefault, DefaultTimezone: config.LayerFile}),
+			config.Layers{DBPath: config.LayerDefault, ConfigPath: config.LayerDefault, DefaultTimezone: config.LayerFile, Icons: config.LayerDefault}),
 		Entry("nothing set",
 			input{env: map[string]string{"HOME": home}},
-			config.Layers{DBPath: config.LayerDefault, ConfigPath: config.LayerDefault, DefaultTimezone: config.LayerDefault}),
+			config.Layers{DBPath: config.LayerDefault, ConfigPath: config.LayerDefault, DefaultTimezone: config.LayerDefault, Icons: config.LayerDefault}),
 	)
 
 	DescribeTable("errors",
@@ -249,6 +288,24 @@ var _ = Describe("Resolve", func() {
 				files: map[string]string{userConfig: `db = "~/coroner.db"`},
 			},
 			[]string{"db", userConfig}),
+		Entry("an icons in the file other than glyphs or emoji",
+			input{env: map[string]string{"HOME": home}, files: map[string]string{userConfig: `icons = "sparkly"`}},
+			[]string{userConfig, `icons must be glyphs or emoji, got "sparkly"`}),
+		Entry("a CORONER_ICONS other than glyphs or emoji",
+			input{env: map[string]string{"HOME": home, "CORONER_ICONS": "sparkly"}},
+			[]string{`CORONER_ICONS must be glyphs or emoji, got "sparkly"`}),
+		Entry("a CORONER_ICONS holding control characters, escaped",
+			input{env: map[string]string{"HOME": home, "CORONER_ICONS": "\x1b[2J"}},
+			[]string{`got "\x1b[2J"`}),
+		Entry("a CORONER_ICONS in another case",
+			input{env: map[string]string{"HOME": home, "CORONER_ICONS": "Glyphs"}},
+			[]string{`got "Glyphs"`}),
+		Entry("a bad icons in the file under a valid CORONER_ICONS",
+			input{
+				env:   map[string]string{"HOME": home, "CORONER_ICONS": "emoji"},
+				files: map[string]string{userConfig: `icons = "sparkly"`},
+			},
+			[]string{userConfig, `got "sparkly"`}),
 		Entry("no HOME and no XDG directories",
 			input{},
 			[]string{"HOME"}),
@@ -267,6 +324,7 @@ var _ = Describe("Resolve", func() {
 			DefaultTimezone: "UTC",
 			Layers: config.Layers{
 				DBPath: config.LayerFlag, ConfigPath: config.LayerFlag, DefaultTimezone: config.LayerDefault,
+				Icons: config.LayerDefault,
 			},
 		}))
 	})

@@ -36,7 +36,8 @@ type Invocation struct {
 // resolves no zone. A command reads its own flags first, then the invocation, unless a check needs
 // it. Never call it from agent skill, version, shell completion or ErrorStyleFor, so a malformed
 // config file cannot break them. It logs, at debug, where the database path, config file and
-// default time zone came from, and the zone --tz names, so a command calls it once.
+// default time zone came from, the zone --tz names, and where the icon set came from, so a command
+// calls it once.
 func ReadInvocation(cmd *cobra.Command, app App) (Invocation, error) {
 	o, err := newOutput(cmd, app)
 	if err != nil {
@@ -81,12 +82,13 @@ func ReadInvocationInZone(cmd *cobra.Command, app App) (Invocation, Zone, error)
 	return inv, z, err
 }
 
-// logConfig logs where the database path, config file and default time zone came from, and the
-// zone --tz names when tz, the flag's value, is not nil.
+// logConfig logs where the database path, config file, default time zone and icon set came from,
+// and the zone --tz names when tz, the flag's value, is not nil.
 func logConfig(logger *slog.Logger, cfg config.Config, tz *string) {
 	logger.Debug("database path resolved", "path", cfg.DBPath, "by", cfg.Layers.DBPath)
 	logger.Debug("config file resolved", "path", cfg.ConfigPath, "by", cfg.Layers.ConfigPath)
 	logger.Debug("default time zone resolved", "zone", cfg.DefaultTimezone, "by", cfg.Layers.DefaultTimezone)
+	logger.Debug("icons resolved", "icons", cfg.Icons.String(), "by", cfg.Layers.Icons)
 	if tz != nil {
 		logger.Debug("time zone resolved", "zone", *tz, "by", "flag")
 	}

@@ -29,6 +29,7 @@ import (
 	timelinecmd "github.com/macintacos/coroner/internal/cli/timeline"
 	"github.com/macintacos/coroner/internal/config"
 	"github.com/macintacos/coroner/internal/graphics"
+	"github.com/macintacos/coroner/internal/icons"
 	"github.com/macintacos/coroner/internal/store"
 	"github.com/macintacos/coroner/internal/timeline"
 )
@@ -188,7 +189,7 @@ var _ = Describe("add forms", func() {
 			return choices.Options["event"]
 		}
 
-		answers := func(answers ...func([]huh.Field) (bool, error)) func(bool, graphics.Protocol) clikit.AskFunc {
+		answers := func(answers ...func([]huh.Field) (bool, error)) func(bool, graphics.Protocol, icons.Set) clikit.AskFunc {
 			return clitest.ScriptedForms(&asked, &framed, answers...)
 		}
 
@@ -208,13 +209,13 @@ var _ = Describe("add forms", func() {
 		addCommand := func() *cobra.Command {
 			return &cobra.Command{Use: "add", Annotations: map[string]string{clikit.FormatsAnnotation: "text,json"}}
 		}
-		eventAdd := func(ctx SpecContext, forms func(bool, graphics.Protocol) clikit.AskFunc) *cobra.Command {
+		eventAdd := func(ctx SpecContext, forms func(bool, graphics.Protocol, icons.Set) clikit.AskFunc) *cobra.Command {
 			events := &cobra.Command{Use: "event"}
 			clikit.AddTimelineFlag(events.PersistentFlags())
 			events.AddCommand(event.AddForm(timelinecmd.AskCreate).Attach(ctx, addCommand(), app, forms))
 			return events
 		}
-		annotationAdd := func(ctx SpecContext, forms func(bool, graphics.Protocol) clikit.AskFunc) *cobra.Command {
+		annotationAdd := func(ctx SpecContext, forms func(bool, graphics.Protocol, icons.Set) clikit.AskFunc) *cobra.Command {
 			annotations := &cobra.Command{Use: "annotation"}
 			annotations.AddCommand(annotation.AddForm(timelinecmd.AskCreate).Attach(ctx, addCommand(), app, forms))
 			return annotations
@@ -230,6 +231,46 @@ var _ = Describe("add forms", func() {
 			clitest.WriteMigratedDatabase(db)
 
 			Expect(run(ctx, "timeline", "create", "mongo-outage")).To(Equal(0), errOut.String())
+		})
+
+		It("draw every form, frame and held tag of a session in the icon set the environment picks", func(ctx SpecContext) {
+			clitest.WithEnv(&app, map[string]string{"CORONER_ICONS": "glyphs"})
+			Expect(run(ctx, "event", "add", "Election", "-t", "mongo-outage", "--tag", "election")).To(Equal(0), errOut.String())
+			Expect(run(ctx, "timeline", "use", "mongo-outage")).To(Equal(0), errOut.String())
+			var handed []icons.Set
+			var tagView string
+			holdTags := func(fields []huh.Field) (bool, error) {
+				tag := clitest.NamedField(fields, "tag")
+				tag.WithKeyMap(huh.NewDefaultKeyMap())
+				tag.Focus()
+				clitest.Enter(tag, "election")
+				clitest.Enter(tag, "phase:detect")
+				tagView = clitest.FieldView(tag)
+				return clitest.Submit(map[string]string{"text": "Migration paused"})(fields)
+			}
+			scripted := answers(
+				clitest.CtrlT(nil), clitest.Submit(map[string]string{"timeline": ""}),
+				clitest.Submit(map[string]string{"name": "db-migration"}),
+				holdTags, clitest.Confirm(true), clitest.Cancel,
+			)
+			command := eventAdd(ctx, func(color bool, p graphics.Protocol, set icons.Set) clikit.AskFunc {
+				handed = append(handed, set)
+				return scripted(color, p, set)
+			})
+
+			Expect(runForm(ctx, command, "event", "add")).To(Succeed())
+
+			Expect(handed).To(HaveEach(icons.Glyphs))
+			Expect(tagView).To(ContainSubstring("✓ phase:detect  " + icons.Glyphs.Icon(icons.New) + " New tag"))
+			for i, fields := range asked {
+				for _, k := range icons.Kinds() {
+					emoji := icons.Emoji.Icon(k)
+					Expect(framed[i].Title).NotTo(ContainSubstring(emoji))
+					for _, f := range fields {
+						Expect(clitest.FieldView(f)).NotTo(ContainSubstring(emoji))
+					}
+				}
+			}
 		})
 
 		When("a timeline is in use", func() {
@@ -756,7 +797,7 @@ var _ = Describe("add forms", func() {
 
 				Expect(runForm(ctx, command, "annotation", "add")).To(Succeed())
 
-				Expect(view).To(ContainSubstring(clikit.SuggestionsLabel + "files/p99.png"))
+				Expect(view).To(ContainSubstring(clikit.SuggestionsLabel(icons.Emoji) + "files/p99.png"))
 			})
 
 			It("reject an attach path that does not exist as --attach does", func(ctx SpecContext) {
@@ -808,7 +849,7 @@ var _ = Describe("add forms", func() {
 				source.WithKeyMap(huh.NewDefaultKeyMap())
 				source.Focus()
 				clitest.TypeText(source, "c")
-				Expect(clitest.FieldView(source)).To(ContainSubstring(clikit.SuggestionsLabel + "cassandra · cloudflare"))
+				Expect(clitest.FieldView(source)).To(ContainSubstring(clikit.SuggestionsLabel(icons.Emoji) + "cassandra · cloudflare"))
 			})
 
 			It("mark the source typed as one already stored, or as a new one submitting creates", func(ctx SpecContext) {

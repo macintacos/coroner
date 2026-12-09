@@ -11,6 +11,7 @@ import (
 	"github.com/macintacos/coroner/internal/cli"
 	"github.com/macintacos/coroner/internal/cli/clikit"
 	"github.com/macintacos/coroner/internal/cli/clitest"
+	"github.com/macintacos/coroner/internal/icons"
 	"github.com/macintacos/coroner/internal/store"
 )
 
@@ -104,6 +105,20 @@ var _ = Describe("invocation", func() {
 		Entry("stdin not a terminal", clitest.WithTTY(invocationApp(map[string]string{}, ""), false, true, true), nil, false, false),
 		Entry("stdout not a terminal", clitest.WithTTY(invocationApp(map[string]string{}, ""), true, false, true), nil, false, false),
 		Entry("TERM=dumb", invocationApp(map[string]string{"TERM": "dumb"}, ""), nil, false, false),
+	)
+
+	DescribeTable("picks the icon set the settings force, else the one the terminal draws",
+		func(ctx SpecContext, env map[string]string, configFile string, want icons.Set) {
+			Expect(read(ctx, invocationApp(env, configFile)).Cfg.Icons).To(Equal(want))
+		},
+		Entry("Ghostty", map[string]string{"TERM_PROGRAM": "ghostty"}, "", icons.Glyphs),
+		Entry("WezTerm", map[string]string{"TERM_PROGRAM": "WezTerm"}, "", icons.Glyphs),
+		Entry("Terminal.app", map[string]string{"TERM_PROGRAM": "Apple_Terminal"}, "", icons.Emoji),
+		Entry("tmux in Ghostty", map[string]string{"TERM_PROGRAM": "ghostty", "TMUX": "/tmp/tmux-501/default,1,0"}, "", icons.Emoji),
+		Entry("the file's emoji in Ghostty", map[string]string{"TERM_PROGRAM": "ghostty"}, `icons = "emoji"`, icons.Emoji),
+		Entry("CORONER_ICONS=glyphs in Terminal.app",
+			map[string]string{"TERM_PROGRAM": "Apple_Terminal", "CORONER_ICONS": "glyphs"}, "", icons.Glyphs),
+		Entry("CORONER_ICONS=emoji over the file's glyphs", map[string]string{"CORONER_ICONS": "emoji"}, `icons = "glyphs"`, icons.Emoji),
 	)
 
 	DescribeTable("colours each stream",

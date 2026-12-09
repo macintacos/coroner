@@ -18,6 +18,7 @@ import (
 	"github.com/macintacos/coroner/internal/cli/clitest"
 	"github.com/macintacos/coroner/internal/cli/event"
 	timelinecmd "github.com/macintacos/coroner/internal/cli/timeline"
+	"github.com/macintacos/coroner/internal/icons"
 )
 
 var _ = Describe("form fields", func() {
@@ -89,19 +90,69 @@ var _ = Describe("form fields", func() {
 		}
 	})
 
-	It("head each field of the form commands with an icon before its title", func() {
-		forms := []clikit.Definition{
-			clikit.WithoutField(event.AddDefinition(), "id"), annotation.AddDefinition(),
-			clikit.WithoutField(timelinecmd.CreateDefinition(), "if-not-exists"), timelinecmd.EditFormDefinition(nil),
-		}
-		for _, def := range forms {
-			for i, formField := range def.FormFields(clitest.FormCheckEnv(), clikit.FieldValues{}, clikit.FormChoices{}) {
-				f := def.Fields[i]
-				Expect(clikit.FieldIcon(f.Name)).NotTo(BeEmpty(), f.Name)
-				Expect(clitest.FieldView(formField)).To(ContainSubstring(clikit.FieldIcon(f.Name)+" "+f.FormTitle()), f.Name)
+	DescribeTable("head each field of the form commands with an icon before its title",
+		func(set, other icons.Set) {
+			definitions := []clikit.Definition{
+				clikit.WithoutField(event.AddDefinition(), "id"), annotation.AddDefinition(),
+				clikit.WithoutField(timelinecmd.CreateDefinition(), "if-not-exists"), timelinecmd.EditFormDefinition(nil),
 			}
-		}
+			for _, def := range definitions {
+				for i, formField := range def.FormFields(clitest.FormCheckEnv(), clikit.FieldValues{}, clikit.FormChoices{Icons: set}) {
+					f := def.Fields[i]
+					Expect(clikit.FieldIcon(set, f.Name)).NotTo(BeEmpty(), f.Name)
+					view := clitest.FieldView(formField)
+					Expect(view).To(ContainSubstring(clikit.FieldIcon(set, f.Name)+" "+f.FormTitle()), f.Name)
+					for _, k := range icons.Kinds() {
+						Expect(view).NotTo(ContainSubstring(other.Icon(k)), f.Name)
+					}
+				}
+			}
+		},
+		Entry("in emoji", icons.Emoji, icons.Glyphs),
+		Entry("in glyphs", icons.Glyphs, icons.Emoji),
+	)
+
+	It("head a suggestions row with the set's icon", func() {
+		Expect(clikit.SuggestionsLabel(icons.Glyphs)).To(HavePrefix(icons.Glyphs.Icon(icons.Suggestion) + " "))
 	})
+
+	It("title More options with the set's icon", func() {
+		def := clikit.WithoutField(event.AddDefinition(), "id")
+		groups := def.FormGroups(def.FormFields(clitest.FormCheckEnv(), clikit.FieldValues{}, clikit.FormChoices{Icons: icons.Glyphs}), clikit.FieldValues{}, icons.Glyphs)
+
+		Expect(clitest.FieldView(clitest.NamedField(groups[0].Fields, "more-options"))).To(
+			ContainSubstring(icons.Glyphs.Icon(icons.More) + " More options?"))
+	})
+
+	It("draw the timeline in the frame's top edge with the set's icon", func() {
+		edges := clikit.FormFrame{Timeline: "inc-4821"}.Edges(icons.Glyphs, "New event")
+
+		Expect(clitest.Stripped(edges.Top)).To(Equal([]string{icons.Glyphs.Icon(icons.Timeline) + " inc-4821"}))
+	})
+
+	DescribeTable("keep event add's frame as wide as the terminal, its edge and headings drawn from the set",
+		func(set icons.Set, width int) {
+			def := clikit.WithoutField(event.AddDefinition(), "id")
+			fields := def.FormFields(clitest.FormCheckEnv(), clikit.FieldValues{}, clikit.FormChoices{Icons: set})
+			form := clikit.NewForm(
+				clikit.FormFrame{Timeline: "inc-4821", Entry: true}.Edges(set, clikit.IconTitle(set, icons.Text, "New event")),
+				clikit.FormGroup{Fields: fields},
+			)
+
+			form.Update(tea.WindowSizeMsg{Width: width, Height: 20})
+
+			lines := strings.Split(strings.TrimLeft(ansi.Strip(form.View().Content), "\n"), "\n")
+			for _, line := range lines {
+				Expect(ansi.StringWidth(line)).To(Equal(width), line)
+			}
+			Expect(lines[0]).To(SatisfyAll(ContainSubstring(set.Icon(icons.Text)), ContainSubstring(set.Icon(icons.Timeline))))
+			Expect(strings.Join(lines, "\n")).To(ContainSubstring(clikit.FieldIcon(set, def.Fields[0].Name) + " " + def.Fields[0].FormTitle()))
+		},
+		Entry("emoji at 60 columns", icons.Emoji, 60),
+		Entry("emoji at 80 columns", icons.Emoji, 80),
+		Entry("glyphs at 60 columns", icons.Glyphs, 60),
+		Entry("glyphs at 80 columns", icons.Glyphs, 80),
+	)
 
 	It("frame a form's view in a border as wide as asked, with its title set into the top edge and a blank row under it", func() {
 		lines := strings.Split(ansi.Strip(clikit.Frame(clikit.FrameEdges{Title: "📝 New event"}, "What happened\n> Primary stepped down", 40)), "\n")
@@ -157,7 +208,7 @@ var _ = Describe("form fields", func() {
 
 	DescribeTable("show an add session's timeline and the records it added in the edges of each form it asks",
 		func(f clikit.FormFrame, title string, top, bottom []string) {
-			edges := f.Edges("📝 New event")
+			edges := f.Edges(icons.Emoji, "📝 New event")
 
 			Expect(edges.Title).To(Equal(title))
 			Expect(clitest.Stripped(edges.Top)).To(Equal(top))
@@ -201,7 +252,7 @@ var _ = Describe("form fields", func() {
 	Describe("event add's groups", func() {
 		def := clikit.WithoutField(event.AddDefinition(), "id")
 		groupsFor := func(in clikit.FieldValues) []clikit.FormGroup {
-			return def.FormGroups(def.FormFields(clitest.FormCheckEnv(), in, clikit.FormChoices{}), in)
+			return def.FormGroups(def.FormFields(clitest.FormCheckEnv(), in, clikit.FormChoices{}), in, icons.Emoji)
 		}
 
 		It("show the fields most events use first, and the rest behind More options", func() {
@@ -235,7 +286,7 @@ var _ = Describe("form fields", func() {
 		for _, def := range []clikit.Definition{annotation.AddDefinition(), timelinecmd.CreateDefinition(), timelinecmd.EditDefinition()} {
 			fields := def.FormFields(clitest.FormCheckEnv(), clikit.FieldValues{}, clikit.FormChoices{})
 
-			groups := def.FormGroups(fields, clikit.FieldValues{})
+			groups := def.FormGroups(fields, clikit.FieldValues{}, icons.Emoji)
 
 			Expect(groups).To(HaveLen(1))
 			Expect(groups[0].Fields).To(Equal(fields))
@@ -520,7 +571,7 @@ var _ = Describe("form fields", func() {
 
 			clitest.TypeText(source, "MON")
 
-			Expect(clitest.FieldView(source)).To(SatisfyAll(ContainSubstring(clikit.SuggestionsLabel+"Mongod · mongos"), Not(ContainSubstring("slack"))))
+			Expect(clitest.FieldView(source)).To(SatisfyAll(ContainSubstring(clikit.SuggestionsLabel(icons.Emoji)+"Mongod · mongos"), Not(ContainSubstring("slack"))))
 		})
 
 		It("keeps the match up and down cycle to in its window", func() {
@@ -528,11 +579,11 @@ var _ = Describe("form fields", func() {
 			clitest.TypeText(source, "db")
 
 			clitest.Press(source, tea.KeyDown, tea.KeyDown, tea.KeyDown, tea.KeyDown, tea.KeyDown, tea.KeyDown)
-			Expect(clitest.FieldView(source)).To(ContainSubstring(clikit.SuggestionsLabel + "db-3 · db-4 · db-5 · db-6 · db-7"))
+			Expect(clitest.FieldView(source)).To(ContainSubstring(clikit.SuggestionsLabel(icons.Emoji) + "db-3 · db-4 · db-5 · db-6 · db-7"))
 			clitest.CtrlE(source)
 
 			Expect(source.GetValue()).To(Equal("db-7"))
-			Expect(clitest.FieldView(source)).To(ContainSubstring(clikit.SuggestionsLabel + "db-7"))
+			Expect(clitest.FieldView(source)).To(ContainSubstring(clikit.SuggestionsLabel(icons.Emoji) + "db-7"))
 		})
 
 		It("wraps up and down around the matches, as the inline suggestion does", func() {
@@ -545,7 +596,7 @@ var _ = Describe("form fields", func() {
 			up := sourceWith(seven...)
 			clitest.TypeText(up, "db")
 			clitest.Press(up, tea.KeyUp)
-			Expect(clitest.FieldView(up)).To(ContainSubstring(clikit.SuggestionsLabel + "db-3 · db-4 · db-5 · db-6 · db-7"))
+			Expect(clitest.FieldView(up)).To(ContainSubstring(clikit.SuggestionsLabel(icons.Emoji) + "db-3 · db-4 · db-5 · db-6 · db-7"))
 			clitest.CtrlE(up)
 			Expect(up.GetValue()).To(Equal("db-7"))
 		})
@@ -559,7 +610,7 @@ var _ = Describe("form fields", func() {
 
 			tag.Blur()
 
-			Expect(clitest.FieldView(tag)).To(ContainSubstring(clikit.SuggestionsLabel + "election · escalation · edge"))
+			Expect(clitest.FieldView(tag)).To(ContainSubstring(clikit.SuggestionsLabel(icons.Emoji) + "election · escalation · edge"))
 		})
 
 		It("matches what a paste leaves in a list field", func() {
@@ -597,7 +648,7 @@ var _ = Describe("form fields", func() {
 
 			clitest.TypeText(source, "zz")
 
-			Expect(clitest.FieldView(source)).NotTo(ContainSubstring(clikit.SuggestionsLabel))
+			Expect(clitest.FieldView(source)).NotTo(ContainSubstring(clikit.SuggestionsLabel(icons.Emoji)))
 		})
 
 		It("names the cycling keys in its help only while something matches", func() {
@@ -653,7 +704,7 @@ var _ = Describe("form fields", func() {
 
 			clitest.TypeText(path, "fi")
 
-			Expect(clitest.FieldView(path)).To(SatisfyAll(ContainSubstring(clikit.SuggestionsLabel+"files/"), ContainSubstring("> files/")))
+			Expect(clitest.FieldView(path)).To(SatisfyAll(ContainSubstring(clikit.SuggestionsLabel(icons.Emoji)+"files/"), ContainSubstring("> files/")))
 		})
 
 		It("completes what a paste leaves", func() {
@@ -699,7 +750,7 @@ var _ = Describe("form fields", func() {
 			clitest.CtrlE(path)
 
 			Expect(clitest.FieldView(path)).To(SatisfyAll(
-				ContainSubstring("> files/"), ContainSubstring(clikit.SuggestionsLabel+"files/p99.png · files/q01.png")))
+				ContainSubstring("> files/"), ContainSubstring(clikit.SuggestionsLabel(icons.Emoji)+"files/p99.png · files/q01.png")))
 		})
 
 		It("completes the empty input again after an add", func() {
@@ -709,7 +760,7 @@ var _ = Describe("form fields", func() {
 
 			clitest.TypeText(path, "d")
 
-			Expect(clitest.FieldView(path)).To(ContainSubstring(clikit.SuggestionsLabel + "docs/"))
+			Expect(clitest.FieldView(path)).To(ContainSubstring(clikit.SuggestionsLabel(icons.Emoji) + "docs/"))
 		})
 
 		It("ghosts nothing over the empty input after an add when nothing completes it", func() {
