@@ -150,4 +150,4 @@ that logs nothing does not. A new package adds its row.
 | `internal/timeline` | Nothing | Rule 8: pure domain types and validation; callers log ids and outcomes |
 | `internal/timeparse` | Nothing | Rule 8: pure; `internal/cli` logs each typed time and what it resolved to |
 | `internal/timetext` | Nothing | Rule 8: pure formatting of times for people |
-| `internal/viewer` | How it shows images; each reload, with what narrowed it, what it read and how long it took; and an image attachment it cannot show | It takes its logger as `Options.Log`, which `internal/cli` builds; the picker logs nothing, and its caller logs the timeline picked |
+| `internal/viewer` | How it shows images; each reload, with what narrowed it, what it read and how long it took; an image attachment it cannot show; and each attachment `o` opens, and one it cannot | It takes its logger as `Options.Log`, which `internal/cli` builds; the picker logs nothing, and its caller logs the timeline picked |

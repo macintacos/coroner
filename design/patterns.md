@@ -135,13 +135,13 @@ view were picked.
   events arrived, `3 new events`, and `· 2 hidden by the filter` when the filter hides
   some. The count adds up until the next key, and it never replaces another message. A
   change waits while a prompt is open.
-- The key bar shows the keys of what has the keyboard: the list's; an open jump, link or
-  search prompt's `enter <action> • esc close`; the key list's `esc close • q quit`; the
-  overview's `↑/↓ scroll • esc close • q quit`. The list's source, tag and text filter
-  keys share one `s/t/f filter` hint. From a submitted search until esc or a blank search
-  clears it, `n/N match` stands in for `/ search`. After `@ jump` the bar shows `l link`,
-  or `bksp back` in its place while there is a way back; at 80 columns there is room for
-  only one.
+- The key bar shows the keys of what has the keyboard: the list's; an open jump, link,
+  attachment or search prompt's `enter <action> • esc close`; the key list's
+  `esc close • q quit`; the overview's `↑/↓ scroll • esc close • q quit`. The list's
+  source, tag and text filter keys share one `s/t/f filter` hint. From a submitted search
+  until esc or a blank search clears it, `n/N match` stands in for `/ search`. After
+  `@ jump` the bar shows `l link`, or `bksp back` in its place while there is a way back;
+  at 80 columns there is room for only one.
 - A bar too wide for the window drops the hint before its last two until it fits, so
   `i overview` goes first and the list's `? keys • q quit` last.
 - The time zone shows once, in the header.
@@ -201,7 +201,9 @@ view were picked.
 
 - Enter opens the event under its row: the full text wrapped, a meta line, the tags with
   `cause:` and `phase:` first, as pills, the links, then each annotation under its own
-  head, `🧾 evidence  [📡 source]  👤 author`, then each attachment as `📎 name · size`.
+  head, `🧾 evidence  [📡 source]  👤 author`, then each attachment as `📎 name · size`,
+  numbered when the event has several, and ending in the hint `o open`, or `o export`
+  where `o` shows the export command instead.
 - The meta line holds, with several timelines open, the event's timeline in full and its
   title first; then the source pill, `👤 author`, `🔗 URL`, the end time and length, the
   seq and the exact time with milliseconds and own offset, where the event has them,
@@ -324,12 +326,8 @@ picker's bubbles list keys that `Pick()` sets in `internal/viewer/picker.go`; th
 prompt's current match or the status line's did-you-mean. On the list, ctrl+d and ctrl+u
 move half a page, `]` and `[` go to the next and previous loud gap, `}` and `{` to the
 next and previous day, and `E` expands or collapses every event. `?` describes every key
-in whole words and lists esc once, described as `clear`. Later children of
-[EXC-2050](https://linear.app/macintacos/issue/EXC-2050) add these:
-
-| Key | Where | Does | Lands in |
-| -- | -- | -- | -- |
-| `o` | list | open the cursor event's attachment | [EXC-2557](https://linear.app/macintacos/issue/EXC-2557/open-attachments-from-the-viewer) |
+in whole words and lists esc once, described as `clear`. `o` opens the cursor event's
+attachment; it stays out of the short key bar and `?` lists it as `o  open attachment`.
 
 Esc on the list clears the search first, then, with no search open, every filter
 (EXC-2551, EXC-2552).

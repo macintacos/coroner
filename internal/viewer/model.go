@@ -43,6 +43,7 @@ const (
 	containsPrompt
 	jumpPrompt
 	linkPrompt
+	attachmentPrompt
 	searchPrompt
 )
 
@@ -58,6 +59,8 @@ func (p prompt) label() string {
 		return "Jump to time: "
 	case linkPrompt:
 		return "Follow link: "
+	case attachmentPrompt:
+		return "Open attachment: "
 	case searchPrompt:
 		return "Search: "
 	case noPrompt:
@@ -76,7 +79,7 @@ func (p prompt) placeholder() string {
 	switch p {
 	case jumpPrompt:
 		return "such as 20:18, -2h or Nov 19 14:05"
-	case linkPrompt:
+	case linkPrompt, attachmentPrompt:
 		return "its number in the detail"
 	case noPrompt, sourcePrompt, tagPrompt, containsPrompt, searchPrompt:
 	}
@@ -93,6 +96,8 @@ func (p prompt) action() string {
 		return "follow"
 	case searchPrompt:
 		return "search"
+	case attachmentPrompt:
+		return "open"
 	case noPrompt, sourcePrompt, tagPrompt, containsPrompt:
 	}
 
@@ -171,6 +176,9 @@ type Model struct {
 	links map[string][]linkView
 	// attachments holds the snapshot's attachments by the id of their event or annotation.
 	attachments map[string][]timeline.Attachment
+	// attachmentNumbers holds the number each listed event's attachment shows by attachment id, ""
+	// for an event's only one; an overview line's attachment is absent.
+	attachmentNumbers map[string]string
 	// expanded holds the ids of the events whose detail shows.
 	expanded map[string]bool
 	// back holds the ids of the events l left, newest last.
@@ -263,6 +271,8 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		return m.checked(msg)
 	case imageMsg:
 		return m.imageRead(msg)
+	case openedMsg:
+		return m.opened(msg), nil
 	case tea.KeyPressMsg:
 		return m.keyPressed(msg)
 	}
@@ -371,6 +381,8 @@ func (m Model) listKey(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
 		return m.followCursor()
 	case key.Matches(msg, m.keys.back):
 		return m.goBack(), nil
+	case key.Matches(msg, m.keys.open):
+		return m.openCursor()
 	case key.Matches(msg, m.keys.help):
 		m.screen = keysScreen
 		return m, nil
@@ -597,6 +609,8 @@ func (m Model) submit(p prompt, value string) (Model, tea.Cmd) {
 		return m.jump(strings.TrimSpace(value)), nil
 	case linkPrompt:
 		return m.followNumber(strings.TrimSpace(value))
+	case attachmentPrompt:
+		return m.openNumber(strings.TrimSpace(value))
 	case searchPrompt:
 		return m.searchFor(value)
 	case noPrompt:
@@ -848,6 +862,7 @@ func (m Model) show(snapshot Snapshot, match Match) Model {
 		}
 		m.attachments[*owner] = append(m.attachments[*owner], a)
 	}
+	m.attachmentNumbers = m.eventAttachmentNumbers()
 
 	if cursorEvent != nil && len(snapshot.Events) > 0 {
 		m.cursor = slices.IndexFunc(snapshot.Events, func(e timeline.Event) bool { return e.ID == cursorEvent.ID })
@@ -970,17 +985,13 @@ func (m Model) readImages() (Model, tea.Cmd) {
 }
 
 // expandedAttachments are the attachments on each expanded event and its annotations, in the order
-// they show; keep in sync with detailLines.
+// they show.
 func (m Model) expandedAttachments() []timeline.Attachment {
 	var owned []timeline.Attachment
 	for _, e := range m.snapshot.Events {
-		if !m.expanded[e.ID] {
-			continue
+		if m.expanded[e.ID] {
+			owned = append(owned, m.eventAttachments(e.ID)...)
 		}
-		for _, a := range m.annotations[e.ID] {
-			owned = append(owned, m.attachments[a.ID]...)
-		}
-		owned = append(owned, m.attachments[e.ID]...)
 	}
 
 	return owned
@@ -989,7 +1000,7 @@ func (m Model) expandedAttachments() []timeline.Attachment {
 // readImage is the command reading a's image: decoded when protocol shows images, or only its size
 // in pixels otherwise.
 func (m Model) readImage(a timeline.Attachment) tea.Cmd {
-	read, protocol, log := m.opts.Image, m.images.protocol, m.opts.Log
+	read, protocol, log := m.opts.Read, m.images.protocol, m.opts.Log
 	return func() tea.Msg {
 		img, err := decodeImage(read, protocol, a)
 		if err != nil && log != nil {

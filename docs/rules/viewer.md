@@ -44,7 +44,7 @@
    placeholder text the renderer redraws like any other. Send nothing before the reply to
    the attributes query `Init` sends: until the terminal reads the first frame it is on
    its main screen, and an image sent there never shows on the alternate one. An image
-   attachment's bytes are read through `Options.Image` in a command, one at a time across
+   attachment's bytes are read through `Options.Read` in a command, one at a time across
    every expanded event, never while rendering, and the viewer decodes them for its own
    protocol in that command. An attachment that cannot be read or shown is its line, the
    attachment icon and `name · size`, never an error. Only `internal/graphics` decides
@@ -78,3 +78,14 @@
     draws a pill only through `pill`, or `label` for a row's pills without an icon, in
     `internal/viewer/render.go`, in reverse video of the default colours, never a colour
     slot as its ground.
+11. **An attachment leaves the viewer only through `Options.Open`:** `o` reads it through
+    `Options.Read` and hands it to `Options.Open` in a command, never while rendering.
+    `openable` in `internal/viewer/attachments.go` is the one allowlist of kinds `o`
+    opens, checked by extension and stored type together, and again against the type
+    sniffed from the content once read, since an import records whatever type its file
+    claims; `openName` is the one place a stored filename becomes a file's name. Any other
+    kind, or a nil `Open`, as over SSH or on Linux with no graphical display, gets the
+    `coroner attachment export` command, quoted with `shellQuote`. The `Open` that
+    `timeline view` builds writes into a directory only the user can read, opens the
+    file's absolute path with `open` or `xdg-open`, never through a shell, and removes the
+    directory when the viewer closes.

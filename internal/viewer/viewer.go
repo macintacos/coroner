@@ -96,11 +96,19 @@ type Options struct {
 	// Load reads the timeline again under a match. It validates the match, opens and closes
 	// the database itself, and returns errors whose text is ready to show.
 	Load func(Match) (Snapshot, error)
-	// Image reads an image attachment's content. The viewer calls it in a command, never while
-	// rendering, and shows an attachment it cannot read or decode as its placeholder.
-	Image func(timeline.Attachment) ([]byte, error)
-	// Log takes debug detail: each load, with what it read and how long it took, and why an image
-	// attachment is not shown; nil logs nothing.
+	// Read reads an attachment's content, an image's to show it or any attachment's to open it.
+	// The viewer calls it in a command, never while rendering, and shows an image it cannot read
+	// or decode as its placeholder.
+	Read func(timeline.Attachment) ([]byte, error)
+	// Open writes content to a new file called name, a single file name, in a directory only this
+	// user can read, and opens it in the system's default app. The viewer calls it in a command,
+	// never while rendering. nil where no app can open a file from this terminal: o then shows
+	// the command that exports the attachment. The viewer may call it again before an earlier
+	// call returns.
+	Open func(name string, content []byte) error
+	// Log takes each attachment o opens, at info, and at debug each load, with what it read and
+	// how long it took, why an image attachment is not shown and why one did not open; nil logs
+	// nothing.
 	Log *slog.Logger
 	// Location is the zone times show in, and typed times are read in.
 	Location  *time.Location

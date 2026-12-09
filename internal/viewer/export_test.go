@@ -116,3 +116,9 @@ func Watched(m tea.Model, snapshot Snapshot, err error) tea.Model {
 	next, _ := v.loaded(loadedMsg{snapshot: snapshot, match: v.pending, err: err, seq: v.seq, cause: watchedLoad})
 	return next
 }
+
+// FileName is fileName, for specs to pin the rule on names alone.
+func FileName(filename string) string { return fileName(filename) }
+
+// Openable is openable, for specs to pin the allowlist on names and types alone.
+func Openable(name, mediaType string) bool { return openable(name, mediaType) }

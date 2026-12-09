@@ -4,6 +4,7 @@ package clitest
 
 import (
 	"cmp"
+	"context"
 	"encoding/binary"
 	"encoding/json"
 	"errors"
@@ -83,6 +84,9 @@ func (h Harness) App(args ...string) clikit.App {
 		ReadDir:           os.ReadDir,
 		Stat:              os.Stat,
 		MkdirAll:          os.MkdirAll,
+		MkdirTemp:         os.MkdirTemp,
+		RemoveAll:         os.RemoveAll,
+		OpenWith:          OpenWith,
 		Now:               now,
 		NewID:             newID,
 		OpenStore:         store.OpenWithoutBlobSync,
@@ -157,6 +161,11 @@ func OpenFile(name string, flag int, perm os.FileMode) (io.WriteCloser, error) {
 // OpenRead is the App's Open seam over the real file system.
 func OpenRead(name string) (io.ReadCloser, error) {
 	return os.Open(filepath.Clean(name))
+}
+
+// OpenWith is the App's OpenWith seam, which opens no app.
+func OpenWith(context.Context, string, string) error {
+	return errors.New("tests open no apps")
 }
 
 // ReadFile returns the text of the file at path, failing the spec when it cannot be read.

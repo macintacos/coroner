@@ -253,7 +253,8 @@ func (m Model) cut(prefix, line string) string {
 }
 
 // attachmentLines are attachments, each after prefix as the attachment icon and its caption, an
-// image sent to the terminal with its placeholder cells above.
+// image sent to the terminal with its placeholder cells above. A listed event's attachment also
+// shows its number and ends in the o key's hint, which the caption is cut to make room for.
 func (m Model) attachmentLines(attachments []timeline.Attachment, prefix string) []string {
 	var lines []string
 	for _, a := range attachments {
@@ -266,7 +267,20 @@ func (m Model) attachmentLines(attachments []timeline.Attachment, prefix string)
 				lines = append(lines, m.fit(prefix+cells))
 			}
 		}
-		lines = append(lines, m.fit(prefix+m.icon(icons.Attachment)+" "+caption.String()))
+		line := m.icon(icons.Attachment) + " " + caption.String()
+		number, listed := m.attachmentNumbers[a.ID]
+		if !listed {
+			lines = append(lines, m.fit(prefix+line))
+			continue
+		}
+		if number != "" {
+			line = number + " " + line
+		}
+		hint := "  o export"
+		if m.unopened(a) == "" {
+			hint = "  o open"
+		}
+		lines = append(lines, ansi.Truncate(prefix+line, m.width-lipgloss.Width(hint), "…")+hint)
 	}
 
 	return lines

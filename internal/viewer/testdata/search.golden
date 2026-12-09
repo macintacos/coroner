@@ -13,7 +13,7 @@ inc-7314-checkout  Checkout 5xx storm during the Ear…  times in America/New_Yo
     ▌  Planning Time: 0.211 ms                                                  
     ▌  Execution Time: 3911.290 ms                                              
     ▌ (11 rows)                                                                 
-    ▌ 📎 explain-analyze.txt · 1 KB                                             
+    ▌ 📎 explain-analyze.txt · 1 KB  o open                                     
     💬 comment  👤 deshawn                                                      
     │ 11M rows, no index on order_id. Every checkout reads it twice: once for   
 match 1 of 1                                                                    

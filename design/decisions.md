@@ -37,11 +37,9 @@ Open items first, then the log, newest first.
   control's key on the control, hides the hints behind a setting and on touch screens.
 - **Strip under a filter.** The strip under a filter still labels the matches' silences,
   which the list no longer shows; whether it should follow the list is undecided.
-- **Key list at 60 columns.** The full help takes 75 columns; at 60 bubbles' help cuts its
+- **Key list at 60 columns.** The full help takes 76 columns; at 60 bubbles' help cuts its
   third column (filters, tab, `?`, `q`, ctrl+c) with `…`. Whether it scrolls, as the
   overview does, or stacks its columns is undecided.
-- **Attachments ([EXC-2557](https://linear.app/macintacos/issue/EXC-2557)).** `o` opens
-  the cursor event's attachment.
 - **Nerd Font glyphs ([EXC-2562](https://linear.app/macintacos/issue/EXC-2562)).** The
   viewer's icons switch to Nerd Font glyphs together with the forms', as the Form icons
   item below says.
@@ -64,6 +62,28 @@ Open items first, then the log, newest first.
   through [the command checklist](../docs/contributing/command-checklist.md), and docs
   pages that show this output under a `console` prompt change with it.
 - **Docs site.** `zensical.toml` takes its palette from the export's tokens.
+
+## 2026-12-08: opening attachments
+
+Settled while adding `o`, which opens the cursor event's attachment
+([EXC-2557](https://linear.app/macintacos/issue/EXC-2557)). The conventions are in
+[`patterns.md`](patterns.md#detail).
+
+- **Allowlist:** PNG, JPEG, GIF and WebP images, plain text, JSON, PDFs and logs, each
+  checked by its extension, its stored type and the type sniffed from its content
+  together, since the extension picks the app, an opener that reads the type may follow
+  it, and an import stores whatever type its file claims. Anything else, or a terminal
+  where no app opens files (SSH, or Linux with no graphical display), gets the
+  `coroner attachment export` command. Chosen over a denylist of executable kinds, which a
+  new kind slips past.
+- **Hint:** each attachment line on an event ends in `o open` or `o export`, and `o` stays
+  out of the short key bar. Chosen over a key bar slot, since at 80 columns the bar is
+  full and the hint shows `o` exactly where it applies.
+- **Private directory:** the opened copy goes into a directory only the user can read,
+  removed when the viewer closes. Chosen over keeping files until each app exits; an app
+  that reads the file after quit finds it gone.
+- **Prompt bar:** the number prompt reads `enter open • esc close`, as the link prompt's
+  does.
 
 ## 2026-12-08: movement keys and key bars
 

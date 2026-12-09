@@ -10,7 +10,7 @@ type keyMap struct {
 	expand, source, tag, contains, jump     key.Binding
 	search, nextMatch, previousMatch, clear key.Binding
 	clearFilters                            key.Binding
-	link, back, accept                      key.Binding
+	link, back, open, accept                key.Binding
 	strip                                   key.Binding
 	overview                                key.Binding
 	refresh, help, submit, cancel, quit     key.Binding
@@ -44,6 +44,7 @@ func newKeyMap() keyMap {
 		clearFilters:  key.NewBinding(key.WithKeys("x"), key.WithHelp("x", "clear filters")),
 		link:          key.NewBinding(key.WithKeys("l"), key.WithHelp("l", "link")),
 		back:          key.NewBinding(key.WithKeys("backspace"), key.WithHelp("bksp", "back")),
+		open:          key.NewBinding(key.WithKeys("o"), key.WithHelp("o", "open")),
 		accept:        key.NewBinding(key.WithKeys("tab"), key.WithHelp("tab", "accept")),
 		strip:         key.NewBinding(key.WithKeys("b"), key.WithHelp("b", "strip")),
 		overview:      key.NewBinding(key.WithKeys("i"), key.WithHelp("i", "overview")),
@@ -96,13 +97,14 @@ func (k keyMap) FullHelp() [][]key.Binding {
 	tag.SetHelp(tag.Help().Key, "filter by tag")
 	contains.SetHelp(contains.Help().Key, "filter by text")
 	jump.SetHelp(jump.Help().Key, "jump to time")
-	link, back := k.link, k.back
+	link, back, open := k.link, k.back, k.open
 	link.SetHelp(link.Help().Key, "follow link")
 	back.SetHelp(back.Help().Key, "go back")
+	open.SetHelp(open.Help().Key, "open attachment")
 
 	return [][]key.Binding{
 		{k.up, k.down, k.pageUp, k.pageDown, k.halfPageUp, k.halfPageDown, k.top, k.bottom, k.previousGap, k.nextGap, k.previousDay, k.nextDay},
-		{k.expand, k.expandAll, k.overview, jump, k.search, k.nextMatch, k.previousMatch, k.clear, link, back, k.strip, k.refresh},
+		{k.expand, k.expandAll, k.overview, jump, k.search, k.nextMatch, k.previousMatch, k.clear, link, back, open, k.strip, k.refresh},
 		{source, tag, contains, k.clearFilters, k.accept, k.help, k.quit, k.interrupt},
 	}
 }

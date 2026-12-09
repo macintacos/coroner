@@ -8,11 +8,11 @@ mongo-outage  Primary election storm                   times in America/New_York
     🧾 evidence   📡 mongod   👤 julian                                         
     ▌ replSetStepDown called                                                    
     ▌ term 12 -> 13                                                             
-    ▌ 📎 grafana.png · 16×16 · 9 KB                                             
+    ▌ 1 📎 grafana.png · 16×16 · 9 KB  o open                                   
     💬 comment  👤 julian                                                       
     │ The heartbeat timeout looks too tight                                     
-    📎 p99.png · 40×30 · 184 KB                                                 
-    📎 mongod.log · 2 MB                                                        
+    2 📎 p99.png · 40×30 · 184 KB  o open                                       
+    3 📎 mongod.log · 2 MB  o open                                              
   ── Fri 2026-09-11 · 46m · nothing recorded ───────────────────────────────────
   ~00:01    Pager fires for db-2                          slack               #1
 ┆  00:10    ↦30m Replica lag above 30s                    mongod              #4

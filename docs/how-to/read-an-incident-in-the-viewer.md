@@ -287,8 +287,11 @@ where it was on screen. Under the row, an expanded event shows, in order:
 - its annotations, oldest first, each under a head of its kind's icon and kind, its source
   pill and `👤` its author: a comment, marked `│`, wrapped and in italic, and evidence,
   marked `▌`, keeping its lines and indentation, a line too wide for the screen cut and
-  ending in `…→`;
-- its attachments, each as `📎 name · size`.
+  ending in `…→`, then its attachments;
+- its own attachments, each as `📎 name · size`, numbered across the event's and its
+  annotations' when there are several, and ending in `o open` when `o` can open it or
+  `o export` when `o` shows the command that saves it instead
+  ([Open an attachment](#open-an-attachment)).
 
 ```text
 ›  20:18:30 ↦1h36m pg_stat_statements: the to…  root    slack    🧾1 💬1 📎1 #22
@@ -305,7 +308,7 @@ where it was on screen. Under the row, an expanded event shows, in order:
     │ Seq-scan cost tracks the table's growth, about 1.1M rows an hour since the
     │ 10:05 promotion, which matches the p99 slope in checkout-p99.png from
     │ 19:03.
-    📎 p99.png · 184 KB
+    📎 p99.png · 184 KB  o open
 ```
 
 A control character or escape sequence stored in text, a URL or a name shows as text, such
@@ -319,6 +322,44 @@ copies it out.
 When an expanded event is taller than the screen, `↑` and `↓` scroll it a line at a time
 before moving to the next event. Annotations on the whole timeline show in the overview
 ([Read the overview](#read-the-overview)).
+
+## Open an attachment
+
+`o` opens the cursor event's attachment in your system's default app, with `open` on macOS
+and `xdg-open` on Linux. The event's attachments include those on its annotations. When it
+has several, `o` expands the event and asks for the number its line shows:
+
+```text
+›  23:14:07 Primary stepped down                          mongod  🧾1 💬1 📎2 #2
+    Primary stepped down
+     📡 mongod   #2  2026-09-10 23:14:07 EDT
+     🔖 phase:detect   🔖 election
+    🧾 evidence   📡 mongod   👤 julian
+    ▌ replSetStepDown called
+    ▌ term 12 -> 13
+    ▌ 1 📎 grafana.png · 16×16 · 9 KB  o open
+    💬 comment  👤 julian
+    │ The heartbeat timeout looks too tight
+    2 📎 p99.png · 40×30 · 184 KB  o open
+    3 📎 mongod.log · 2 MB  o open
+  ── Fri 2026-09-11 · 46m · nothing recorded ───────────────────────────────────
+  ~00:01    Pager fires for db-2                          slack               #1
+┆  00:10    ↦30m Replica lag above 30s                    mongod              #4
+Open attachment: its number in the detail
+enter open • esc close
+```
+
+`o` opens only PNG, JPEG, GIF and WebP images, plain text, JSON, PDFs and logs, whose
+name, recorded file type and content agree, since other kinds may run code when opened.
+The viewer writes the copy it opens into a directory only you can read, and removes it
+when you quit. An app still reading the file then finds it gone.
+
+For any other kind, and where no app can open a file from the terminal, as on Windows,
+over SSH or on Linux with no graphical display, `o` opens nothing, and the attachment's
+line ends in `o export`. The status line gives the
+[`coroner attachment export`](../reference/cli/coroner_attachment_export.md) command that
+saves the attachment instead, ready to copy. On an event with no attachments, the status
+line says so.
 
 ## Read the overview
 
@@ -460,7 +501,7 @@ inc-7314-checkout  Checkout 5xx storm during the Ear…  times in America/New_Yo
     ▌  Planning Time: 0.211 ms
     ▌  Execution Time: 3911.290 ms
     ▌ (11 rows)
-    ▌ 📎 explain-analyze.txt · 1 KB
+    ▌ 📎 explain-analyze.txt · 1 KB  o open
     💬 comment  👤 deshawn
     │ 11M rows, no index on order_id. Every checkout reads it twice: once for
 match 1 of 1
@@ -566,6 +607,7 @@ the search and its matches, and the way back from `l` stay as they were.
 | `@`            | Jump to a time.                                                      |
 | `l`            | Follow the cursor event's link; asks which when there are several.   |
 | `backspace`    | Go back to where `l` left.                                           |
+| `o`            | Open the cursor event's attachment; asks which when it has several.  |
 | `i`            | Show the overview; `i` or `esc` closes it, and `q` quits from it.    |
 | `b`            | Show or hide the time strip.                                         |
 | `r`            | Refresh.                                                             |
@@ -579,18 +621,19 @@ the search and its matches, and the way back from `l` stay as they were.
 ```text
 Keys
 
-↑/k    up                   enter expand            s      filter by source
-↓/j    down                 E     expand all        t      filter by tag
-pgup   page up              i     overview          f      filter by text
-pgdn   page down            @     jump to time      x      clear filters
-ctrl+u half page up         /     search            tab    accept
-ctrl+d half page down       n     next match        ?      keys
-g/home first                N     previous match    q      quit
-G/end  last                 esc   clear             ctrl+c interrupt
+↑/k    up                   enter expand             s      filter by source
+↓/j    down                 E     expand all         t      filter by tag
+pgup   page up              i     overview           f      filter by text
+pgdn   page down            @     jump to time       x      clear filters
+ctrl+u half page up         /     search             tab    accept
+ctrl+d half page down       n     next match         ?      keys
+g/home first                N     previous match     q      quit
+G/end  last                 esc   clear              ctrl+c interrupt
 [      previous loud gap    l     follow link
 ]      next loud gap        bksp  go back
-{      previous day         b     strip
-}      next day             r     refresh
+{      previous day         o     open attachment
+}      next day             b     strip
+                            r     refresh
 ```
 
 The footer lists the most used:
@@ -599,10 +642,11 @@ The footer lists the most used:
 enter expand • s/t/f filter • / search • @ jump • l link • ? keys • q quit
 ```
 
-While something else has the keyboard, the bar shows its keys instead: the jump, link and
-search prompts `enter jump`, `enter follow` or `enter search`, then `esc close`, the key
-list `esc close • q quit`, and the overview `↑/↓ scroll • esc close • q quit`. The source,
-tag and text filter prompts show their matches in its place.
+While something else has the keyboard, the bar shows its keys instead: the jump, link,
+attachment and search prompts `enter jump`, `enter follow`, `enter open` or
+`enter search`, then `esc close`, the key list `esc close • q quit`, and the overview
+`↑/↓ scroll • esc close • q quit`. The source, tag and text filter prompts show their
+matches in its place.
 
 A window too narrow for every hint drops the hint just before `? keys`, one at a time, so
 the bar always ends `? keys • q quit`. At 60 columns it reads:
