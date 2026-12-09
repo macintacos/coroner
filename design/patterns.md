@@ -128,8 +128,9 @@ view were picked.
   shared width, then drop, then the counts drop.
 - The strip takes 3 lines, or 2 and a line per lane, shown when the terminal has at least
   24 rows. With several timelines open it gives each shown timeline a lane only while at
-  most 8 timelines are shown and the list keeps at least 15 rows, so a timeline shown
-  alone always gets its lane; otherwise all timelines share one strip (§ Strip).
+  most 8 timelines are shown and the list and the pane together keep at least 15 rows, so
+  a timeline shown alone always gets its lane; otherwise all timelines share one strip (§
+  Strip).
 - While a source, tag or text prompt is open, the key bar's line lists its matches,
   `tab ›current · other · …`, the current one marked `›` and `…` ending them while more
   lie past the row. Its keys fall back to `esc close` where they do not fit. With nothing
@@ -158,7 +159,7 @@ view were picked.
 - A bar too wide for the window drops the hint before its last two until it fits, so
   `i overview` goes first and the list's `? keys • q quit` last.
 - The time zone shows once, in the header.
-- The screen works down to 60×20, where the list keeps at least 12 rows.
+- The screen works down to 60×20, where the list keeps at least 8 rows over the pane.
 
 ### Strip
 
@@ -178,8 +179,8 @@ view were picked.
   to the axis.
 - The strip shows the events loaded, so under a filter it shows the matches
   ([EXC-2546](https://linear.app/macintacos/issue/EXC-2546/add-a-time-strip-along-the-bottom-edge)).
-- Lanes show only while the list keeps at least 15 rows and there are at most 8 timelines
-  shown; otherwise the strip is EXC-2546's single row
+- Lanes show only while the list and the pane together keep at least 15 rows and there are
+  at most 8 timelines shown; otherwise the strip is EXC-2546's single row
   ([EXC-2566](https://linear.app/macintacos/issue/EXC-2566/give-each-timeline-a-lane-in-the-time-strip)).
 - Lanes: the day row and the marker row shift right by the rows' timeline column, and a
   lane per timeline takes the count row's place, headed by its `▍` and short name cut to
@@ -224,6 +225,18 @@ view were picked.
 
 ### Detail
 
+- From 110 columns the pane sits beside the list, taking half the width, with one blank
+  column between them. Below 110 it sits under the list at a fixed height: half the region
+  the list and pane share, at least 3 rows, and always leaving the list a row. Where that
+  leaves the pane fewer than its two edge rows, no pane is drawn and the list takes the
+  whole region.
+- The frame's top edge holds `#seq · time`; its bottom edge holds the non-zero annotation,
+  link and file counts, then `↓ more` while lines remain below. `↓ more` is never dropped:
+  on a narrow edge the counts make room for it, the last count dropping first, then the
+  first cut with `…`.
+- The pane returns to its top whenever its event changes. Before the `l` or `o` prompt
+  opens, the pane scrolls to the numbered link or attachment lines, as many as fit, from
+  the first.
 - The detail pane shows the event under the cursor and follows the cursor: the full text
   wrapped, a meta line, the tags with `cause:` and `phase:` first, as pills, the links,
   then each annotation under its own head, `🧾 evidence  [📡 source]  👤 author`, then

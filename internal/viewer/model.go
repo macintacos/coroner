@@ -195,12 +195,11 @@ type Model struct {
 	blocks  []block
 	widths  widths
 	columns columns
-	// listWidth and paneWidth are the event list's and the detail pane's widths, in cells, and
-	// paneBeside whether the pane sits beside the list rather than under it.
-	listWidth, paneWidth int
-	paneBeside           bool
-	// pane holds the cursor's event's detail.
-	pane viewport.Model
+	// split is how the list and the pane share the region, as scroll last measured it.
+	split split
+	// paneEvent is the id of the event the pane shows, to put the pane back at its top when it
+	// changes.
+	paneEvent string
 	// strip is the time strip for the snapshot on its axis, rebuilt only when the snapshot or its
 	// axis width changes, when lanes come or go, or when = changes the rows.
 	strip *strip
@@ -216,11 +215,13 @@ type Model struct {
 	input       textinput.Model
 	screen      screen
 	// overview holds the overview's lines, rebuilt by render only while it shows.
-	overview      viewport.Model
-	status        statusMessage
-	keys          keyMap
-	help          help.Model
-	body          viewport.Model
+	overview viewport.Model
+	status   statusMessage
+	keys     keyMap
+	help     help.Model
+	body     viewport.Model
+	// pane holds the cursor's event's detail.
+	pane          viewport.Model
 	width, height int
 	styles        styles
 }
@@ -237,11 +238,11 @@ func New(opts Options) Model {
 	m := Model{
 		opts:     opts,
 		images:   inlineImages{shown: map[string]shownImage{}},
-		pane:     viewport.New(),
 		input:    input,
 		keys:     newKeyMap(),
 		help:     h,
 		body:     viewport.New(),
+		pane:     viewport.New(),
 		overview: viewport.New(),
 		width:    80,
 		height:   24,
@@ -344,6 +345,7 @@ func (m Model) overviewKey(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
 		return m, tea.Quit
 	case key.Matches(msg, m.keys.overview, m.keys.cancel):
 		m.screen = listScreen
+		// The detail cache's width follows the screen.
 		return m.render(), nil
 	case key.Matches(msg, m.keys.top):
 		m.overview.GotoTop()
@@ -779,8 +781,8 @@ func logLoad(log *slog.Logger, msg loadedMsg, took time.Duration) {
 	log.Debug("timelines reloaded", "filter", msg.match, "counts", msg.snapshot.Counts(), "duration", took)
 }
 
-// loaded shows the snapshot the newest load read, and reads the images the pane gained. A reload of the watched files that lands behind a prompt is dropped, to run again once
-// the prompt closes.
+// loaded shows the snapshot the newest load read, and reads the images the pane gained. A reload
+// of the watched files that lands behind a prompt is dropped, to run again once the prompt closes.
 func (m Model) loaded(msg loadedMsg) (Model, tea.Cmd) {
 	if msg.seq != m.seq {
 		return m, nil
@@ -921,33 +923,35 @@ func nearest(events []timeline.Event, e timeline.Event) int {
 	return i
 }
 
-// render keeps the cursor on an event, rebuilds the event list's columns and lines and, while it is
-// open, the overview's; rebuilds the strip only when the snapshot or its axis width changed or
-// lanes came or went, and the detail cache only when the snapshot or the width changed.
+// render keeps the cursor on an event, lays out the list and the pane, rebuilds the list's columns
+// and lines and the pane's, and the overview's while it is open; rebuilds the strip only when the
+// snapshot or its axis width changed or lanes came or went, and the detail cache only when the
+// snapshot or the shown screen's detail width changed.
 func (m Model) render() Model {
 	m.cursor = max(min(m.cursor, len(m.list.rows)-1), 0)
 	m.widths = m.measure(m.snapshot.allEvents())
-	m.paneBeside = m.width >= paneBesideWidth
-	m.listWidth, m.paneWidth = m.width, m.paneOuterWidth()
-	if m.paneBeside {
-		m.listWidth = m.width - m.paneWidth - 1
-	}
-	m.widths.timeline = timelineWidth(m.shortNames, m.listWidth)
-	m.columns = m.widths.fit(m.listWidth)
+	m.split = splitFor(m.width, m.regionHeight())
+	m.widths.timeline = timelineWidth(m.shortNames, m.split.listWidth)
+	m.columns = m.widths.fit(m.split.listWidth)
 	if len(m.snapshot.Timelines) > 1 {
 		m.legendText = m.legend()
 	}
-	detailWidth := m.paneWidth - 3
-	if m.screen == overviewScreen {
-		detailWidth = m.width
+	cacheWidth := m.split.innerWidth()
+	switch {
+	case m.screen == overviewScreen:
+		cacheWidth = m.width
+	case m.split.paneRows == 0:
+		// No pane fits; its lines still wrap, for images and search, as a pane as wide as the window.
+		cacheWidth = m.width - paneFrameCols
 	}
-	if m.details == nil || m.details.width != detailWidth {
-		m.details = newDetailCache(detailWidth)
+	if m.details == nil || m.details.width != cacheWidth {
+		m.details = newDetailCache(cacheWidth)
 	}
 	m.lines, m.blocks = m.bodyLines()
-	m.pane.SetContentLines(m.paneLines())
 	if m.screen == overviewScreen {
 		m.overview.SetContentLines(m.overviewLines())
+	} else {
+		m = m.fillPane()
 	}
 	laned, gutter := m.lanesFit(), 0
 	if laned {
@@ -965,7 +969,8 @@ func (m Model) render() Model {
 }
 
 // moveTo puts the cursor on row i of the list, or the nearest row there is, redrawing only the
-// two rows that change.
+// two rows that change and filling the pane from the detail cache, back at its top when its event
+// changed.
 func (m Model) moveTo(i int) Model {
 	i = max(min(i, len(m.list.rows)-1), 0)
 	if i == m.cursor {
@@ -977,26 +982,24 @@ func (m Model) moveTo(i int) Model {
 	m.lines[m.blocks[m.cursor].row] = m.row(m.list.rows[m.cursor], false)
 	m.cursor = i
 	m.lines[m.blocks[i].row] = m.row(m.list.rows[i], true)
-	m.pane.SetContentLines(m.paneLines())
-	m.pane.GotoTop()
+	m = m.fillPane()
 
 	return m.scroll()
 }
 
 // scroll sizes the event list, the pane and the overview to the region between the header and
-// the strip or footer, the list less the pane when the pane sits under it, and scrolls the list
-// so the cursor row and the lines above it show, or, when they do not fit, the row alone.
+// the strip or footer, shared as splitFor shares it, and scrolls the list so the cursor row and
+// the lines above it show, or, when they do not fit, the row alone.
 func (m Model) scroll() Model {
-	region, paneHeight := m.bodyHeight(), m.paneHeight()
-	listHeight := region
-	if !m.paneBeside {
-		listHeight = region - paneHeight
-	}
-	m.body.SetWidth(m.listWidth)
-	m.body.SetHeight(max(listHeight, 1))
+	region := m.regionHeight()
+	m.split = splitFor(m.width, region)
+	m.body.SetWidth(m.split.listWidth)
+	m.body.SetHeight(max(m.split.listRows, 1))
 	m.body.SetContentLines(m.lines)
-	m.pane.SetWidth(m.paneWidth - 3)
-	m.pane.SetHeight(max(paneHeight-2, 0))
+	m.pane.SetWidth(m.split.innerWidth())
+	m.pane.SetHeight(m.split.innerRows())
+	// SetContentLines clamped the offset to the old height; a taller pane may now show more.
+	m.pane.SetYOffset(m.pane.YOffset())
 	m.overview.SetWidth(m.width)
 	m.overview.SetHeight(region)
 
@@ -1010,25 +1013,26 @@ func (m Model) scroll() Model {
 	return m
 }
 
-// bodyHeight is how many lines the event list and the pane share in the window.
-func (m Model) bodyHeight() int {
+// regionHeight is how many lines the event list and the pane share in the window.
+func (m Model) regionHeight() int {
 	stripHeight := 0
 	if m.stripShows() {
 		stripHeight = m.stripHeight()
 	}
 
-	return max(m.listRows(stripHeight), 1)
+	return max(m.regionRows(stripHeight), 1)
 }
 
-// listRows is how many lines the event list gets above a strip of stripLines lines.
-func (m Model) listRows(stripLines int) int {
+// regionRows is how many lines the list and the pane share above a strip of stripLines lines.
+func (m Model) regionRows(stripLines int) int {
 	return m.height - lipgloss.Height(m.header()) - lipgloss.Height(m.footer()) - stripLines
 }
 
 // readImages queues each image attachment the pane shows that has not been read yet, and starts
 // reading the first unless a read is in flight.
 func (m Model) readImages() (Model, tea.Cmd) {
-	images, a, ok := m.images.toRead(m.paneAttachments())
+	attachments := m.paneAttachments()
+	images, a, ok := m.images.keep(attachments).toRead(attachments)
 	m.images = images
 	if !ok {
 		return m, nil
@@ -1104,7 +1108,8 @@ func (m Model) placeImages() (Model, tea.Cmd) {
 // gridFor is the grid attachment a shows img in: as wide as the pane leaves beside its lines'
 // indent, and no taller than half the pane, so it shows whole with the lines around it.
 func (m Model) gridFor(a timeline.Attachment, img graphics.Image) graphics.Grid {
-	bounds := graphics.Grid{Cols: m.paneOuterWidth() - 3 - attachmentIndentWidth(a), Rows: max((m.paneHeight()-2)/2, 1)}
+	s := splitFor(m.width, m.regionHeight())
+	bounds := graphics.Grid{Cols: s.innerWidth() - attachmentIndentWidth(a), Rows: max(s.innerRows()/2, 1)}
 	return graphics.Fit(img, bounds, m.images.cell)
 }
 
@@ -1114,9 +1119,13 @@ func (m Model) View() tea.View {
 	var body string
 	switch m.screen {
 	case listScreen:
-		body = m.body.View() + "\n" + m.paneView()
-		if m.paneBeside {
-			body = lipgloss.JoinHorizontal(lipgloss.Top, m.body.View(), " ", m.paneView())
+		body = m.body.View()
+		switch {
+		case m.split.paneRows == 0:
+		case m.split.beside:
+			body = lipgloss.JoinHorizontal(lipgloss.Top, body, paneGap, m.paneView())
+		default:
+			body += "\n" + m.paneView()
 		}
 	case keysScreen:
 		body = m.keyHelp()

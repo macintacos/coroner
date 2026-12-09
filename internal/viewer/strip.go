@@ -24,8 +24,8 @@ const (
 	countLevels = "▁▂▃▄▅▆▇█"
 	// maxLanes is the most timelines the strip gives a lane each.
 	maxLanes = 8
-	// minLaneListRows is the fewest rows the event list keeps under lanes.
-	minLaneListRows = 15
+	// minLaneRegionRows is the fewest rows the region the list and the pane share keeps under lanes.
+	minLaneRegionRows = 15
 )
 
 // strip is the time strip for one snapshot on an axis width columns wide: its day row, then its
@@ -265,16 +265,16 @@ func (m Model) stripShows() bool {
 }
 
 // lanesFit says whether the strip gives each shown timeline a lane: several timelines open, at
-// most maxLanes shown, the list keeping minLaneListRows rows under them, and the axis 2 columns
-// beside the lanes' heads. Counting only the timelines shown means a timeline shown alone always
-// gets its lane. It measures the footer at rest, so a passing status message never
-// switches the mode.
+// most maxLanes shown, the region the list and the pane share keeping minLaneRegionRows rows above
+// them, and the axis 2 columns beside the lanes' heads. Counting only the timelines shown means a
+// timeline shown alone always gets its lane. It measures the footer at rest, so a passing status
+// message never switches the mode.
 func (m Model) lanesFit() bool {
 	shown := m.shownCount()
 	rest := m
 	rest.status = statusMessage{}
 
-	return len(m.snapshot.Timelines) >= 2 && shown <= maxLanes && rest.listRows(shown+2) >= minLaneListRows && m.width-m.columns.timelineCells() >= 2
+	return len(m.snapshot.Timelines) >= 2 && shown <= maxLanes && rest.regionRows(shown+2) >= minLaneRegionRows && m.width-m.columns.timelineCells() >= 2
 }
 
 // shownCount is how many of the snapshot's timelines are shown.

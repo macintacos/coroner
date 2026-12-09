@@ -237,7 +237,7 @@ var _ = Describe("the viewer's attachments", func() {
 		Expect(cmd()).To(BeAssignableToTypeOf(viewer.ImageMsg{}))
 	})
 
-	It("reads the images of an event expanded while another's are read only after them", func() {
+	It("reads only the pane event's images once the cursor moves on, finishing the read in flight", func() {
 		s := withAttachments()
 		pager := s.Events[1].ID
 		s.Attachments[1] = timeline.Attachment{
@@ -250,7 +250,7 @@ var _ = Describe("the viewer's attachments", func() {
 		Expect(second).To(BeNil())
 
 		m, _ = drainMsgs(m, first)
-		Expect(b.reads()).To(Equal([]string{grafanaSHA, pngSHA, logSHA}))
+		Expect(b.reads()).To(Equal([]string{grafanaSHA, logSHA}))
 		Expect(screen(m)).To(ContainSubstring("📎 pager.png · 8×8 · 3 KB"))
 	})
 
@@ -556,7 +556,21 @@ var _ = Describe("opening an attachment", func() {
 	})
 
 	Describe("on an event with several attachments", func() {
-		It("expands the event and asks which, numbering its attachment lines", func() {
+		It("scrolls each numbered attachment line into the pane when o asks which", func() {
+			m, cmd := press(sized(viewOf(withAttachments()), 80), "J", "J", "J", "J", "J", "J", "J", "J", "o")
+			m, _ = drainMsgs(m, cmd)
+
+			var numbers []string
+			for _, line := range paneBody(m) {
+				if before, _, ok := strings.Cut(line, "📎"); ok {
+					f := strings.Fields(before)
+					numbers = append(numbers, f[len(f)-1])
+				}
+			}
+			Expect(numbers).To(ContainElements("1", "2", "3"))
+		})
+
+		It("asks which, numbering its attachment lines in the pane", func() {
 			m, cmd := press(sized(viewOf(withAttachments()), 80), "o")
 			m, _ = drainMsgs(m, cmd)
 

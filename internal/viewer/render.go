@@ -192,7 +192,7 @@ func (m Model) fit(line string) string {
 
 // fitList cuts line to the event list's width.
 func (m Model) fitList(line string) string {
-	return ansi.Truncate(line, m.listWidth, "…")
+	return ansi.Truncate(line, m.split.listWidth, "…")
 }
 
 // fitDetail cuts line to the detail's width.

@@ -643,7 +643,7 @@ var _ = Describe("the viewer", func() {
 			iconScreens,
 		)
 
-		DescribeTable("draws the checkout incident with #22 expanded in either set",
+		DescribeTable("draws the checkout incident with #22 under the cursor in either set",
 			func(set icons.Set, w, h int) {
 				m := select22(resize(openIcons(demoOverlay("inc-7314-checkout"), l, set), w, h))
 
@@ -690,7 +690,7 @@ var _ = Describe("the viewer", func() {
 			}
 		})
 
-		It("matches the INC-7314 checkout screen with #22 expanded at 120 columns", func() {
+		It("matches the INC-7314 checkout screen with #22 under the cursor at 120 columns", func() {
 			m := select22(resize(open(demoOverlay("inc-7314-checkout"), viewer.Match{}, l), 120, 24))
 
 			matchGolden("pills", screen(m))
@@ -1275,13 +1275,14 @@ var _ = Describe("the viewer", func() {
 			func(width int) {
 				body := "The ledger primary spent most of the hour in recovery while checkout kept retrying writes " +
 					"that could never land before the deadline"
-				m := opened(commented(body), width, 40)
-				shown := screen(m)
+				s := commented(body)
+				lines := detailOf(opened(s, width, 40), s.Annotations[0].ID)
+				inner := viewer.SplitFor(width, 40).PaneWidth - 3
 
-				for _, line := range eventRows(m, "│") {
-					Expect(lipgloss.Width(line)).To(BeNumerically("<=", width), line)
+				for _, line := range lines {
+					Expect(lipgloss.Width(line)).To(BeNumerically("<=", inner), line)
 				}
-				words := strings.Fields(shown)
+				words := strings.Fields(ansi.Strip(strings.Join(lines, "\n")))
 				for word := range strings.FieldsSeq(body) {
 					Expect(words).To(ContainElement(word))
 				}
@@ -2323,10 +2324,10 @@ var _ = Describe("the viewer", func() {
 				s.Timelines[0].Name = "inc-7314-checkout" + control
 				s.Timelines[0].Title = "Checkout" + control
 				overview, _ := press(resize(open(s, viewer.Match{}, l), 120, 400), "i")
-				expanded := select22(resize(open(s, viewer.Match{}, l), 120, 20))
+				selected := select22(resize(open(s, viewer.Match{}, l), 120, 20))
 
 				expectShownVisibly(overview, []string{"checkout", "Checkout"}, visible, raw)
-				expectShownVisibly(expanded, []string{"checkout", "Checkout"}, visible, raw)
+				expectShownVisibly(selected, []string{"checkout", "Checkout"}, visible, raw)
 			},
 			controlCharacters,
 		)

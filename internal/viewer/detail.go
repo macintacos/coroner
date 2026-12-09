@@ -102,12 +102,16 @@ func (m Model) metaItems(e timeline.Event) []string {
 		items = append(items, "until "+end+" ("+intervalLength(e.EndedAt.Sub(e.OccurredAt))+")")
 	}
 
-	start := partText(r.Start, "")
+	return append(items, seqText(e), startText(r))
+}
+
+// startText is r's start, marked ~ when it is approximate.
+func startText(r timetext.Reading) string {
 	if r.Approximate {
-		start = "~" + start
+		return "~" + partText(r.Start, "")
 	}
 
-	return append(items, seqText(e), start)
+	return partText(r.Start, "")
 }
 
 // partText is p's date where it differs from after or p is a day, then its clock and zone label,

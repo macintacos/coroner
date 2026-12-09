@@ -11,7 +11,7 @@ type keyMap struct {
 	halfPageUp, halfPageDown                key.Binding
 	nextGap, previousGap, nextDay           key.Binding
 	previousDay, fold                       key.Binding
-	detailDown, detailUp                    key.Binding
+	detailDown, detailUp, detail            key.Binding
 	source, tag, contains, jump             key.Binding
 	search, nextMatch, previousMatch, clear key.Binding
 	clearFilters, solo, all                 key.Binding
@@ -37,8 +37,9 @@ func newKeyMap() keyMap {
 		nextDay:       key.NewBinding(key.WithKeys("}"), key.WithHelp("}", "next day")),
 		previousDay:   key.NewBinding(key.WithKeys("{"), key.WithHelp("{", "previous day")),
 		fold:          key.NewBinding(key.WithKeys("="), key.WithHelp("=", "unfold")),
-		detailDown:    key.NewBinding(key.WithKeys("J"), key.WithHelp("J", "detail down")),
-		detailUp:      key.NewBinding(key.WithKeys("K"), key.WithHelp("K", "detail up")),
+		detailDown:    key.NewBinding(key.WithKeys("J")),
+		detailUp:      key.NewBinding(key.WithKeys("K")),
+		detail:        key.NewBinding(key.WithKeys("J", "K"), key.WithHelp("J/K", "detail")),
 		source:        key.NewBinding(key.WithKeys("s"), key.WithHelp("s", "source")),
 		tag:           key.NewBinding(key.WithKeys("t"), key.WithHelp("t", "tag")),
 		contains:      key.NewBinding(key.WithKeys("f"), key.WithHelp("f", "text")),
@@ -95,14 +96,7 @@ func (k keyMap) OverviewHelp() []key.Binding {
 // not fit; keyBar drops i first where the bar does not fit.
 func (k keyMap) bar(searchHint key.Binding) []key.Binding {
 	filters := key.NewBinding(key.WithKeys("s", "t", "f"), key.WithHelp("s/t/f", "filter"))
-	return []key.Binding{k.detail(), k.solo, k.all, k.fold, filters, searchHint, k.jump, k.link, k.back, k.overview, k.help, k.quit}
-}
-
-// detail is J and K as one hint, on while J is.
-func (k keyMap) detail() key.Binding {
-	b := key.NewBinding(key.WithKeys("J", "K"), key.WithHelp("J/K", "detail"))
-	b.SetEnabled(k.detailDown.Enabled())
-	return b
+	return []key.Binding{k.detail, k.solo, k.all, k.fold, filters, searchHint, k.jump, k.link, k.back, k.overview, k.help, k.quit}
 }
 
 // numbered is k with the timeline keys taking 1 to n, and on only when n > 1.
@@ -137,9 +131,8 @@ func (k keyMap) FullHelp() [][]key.Binding {
 	solo, all := k.solo, k.all
 	solo.SetHelp(solo.Help().Key, "show one timeline")
 	all.SetHelp(all.Help().Key, "show every timeline")
-	detail := k.detail()
+	detail := k.detail
 	detail.SetHelp(detail.Help().Key, "scroll detail")
-	detail.SetEnabled(true)
 
 	return [][]key.Binding{
 		{k.up, k.down, k.pageUp, k.pageDown, k.halfPageUp, k.halfPageDown, k.top, k.bottom, k.previousGap, k.nextGap, k.previousDay, k.nextDay},

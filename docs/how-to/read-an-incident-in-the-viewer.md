@@ -363,13 +363,13 @@ J/K detail • s/t/f filter • / search • @ jump • l link • ? keys • q 
   bracket. With several timelines open, the label names the timeline by its short name, as
   the rows do.
 
-With several timelines open, while the list keeps at least 15 rows and at most 8 timelines
-are shown, the count row gives way to a lane per timeline shown, starting with its `▍` and
-short name. `•` marks a column holding its events and `━` runs across an interval; `│`
-marks the cursor's column in each lane with nothing there. Lanes draw no silence lengths:
-a blank stretch in a lane is that timeline's quiet. Otherwise the timelines share the
-single row. A timeline shown alone (`1`–`9`) always gets its own lane, since one lane
-takes no more lines than the single row.
+With several timelines open, while the list and the pane together keep at least 15 rows
+and at most 8 timelines are shown, the count row gives way to a lane per timeline shown,
+starting with its `▍` and short name. `•` marks a column holding its events and `━` runs
+across an interval; `│` marks the cursor's column in each lane with nothing there. Lanes
+draw no silence lengths: a blank stretch in a lane is that timeline's quiet. Otherwise the
+timelines share the single row. A timeline shown alone (`1`–`9`) always gets its own lane,
+since one lane takes no more lines than the single row.
 
 ```text
                        Nov 10 Nov 13 Nov 18                       Nov 20  Nov 23
@@ -393,8 +393,10 @@ hides or shows it.
 A framed detail pane always shows the event under the cursor, and follows the cursor as it
 moves. From 110 columns it sits beside the list, taking half the window, with one blank
 column between them; below 110 it sits under the list, taking half the room the events
-have. Its top edge names the event's `#seq` and exact time, and its bottom edge counts its
-annotations, links and files. The pane shows, in order:
+have. In a window too short for the pane's frame, no pane shows and the list takes the
+room. Each new event shows from its top. Its top edge names the event's `#seq` and exact
+time, and its bottom edge counts its annotations, links and files. The pane shows, in
+order:
 
 - its whole text, wrapped on word boundaries;
 - a meta line: with several timelines open, the event's timeline in full and its title,
@@ -489,7 +491,8 @@ out.
 
 `o` opens the cursor event's attachment in your system's default app, with `open` on macOS
 and `xdg-open` on Linux. The event's attachments include those on its annotations. When it
-has several, `o` asks for the number its line in the detail pane shows:
+has several, the pane scrolls to the numbered attachment lines, as many as fit, from the
+first, and `o` asks for the number its line in the detail pane shows:
 
 ```text
 ╭─ #2 · 2026-09-10 23:14:07 EDT ───────────────────────────────────────────────╮
@@ -613,12 +616,13 @@ J/K detail • 1–2 solo • = fold • s/t/f filter • / search • ? keys �
 Unfolded, ledger-db #16 names its twin, `≡ checkout#22`, with its `root` cause behind
 `+1`.
 
-When the event has several links, the detail numbers them and `l` asks `Follow link:` for
-a number. While the prompt is open, the key bar reads `enter follow • esc close`.
-Backspace goes back, as many steps as you followed, and the key bar shows `bksp back` in
-place of `l link` while it can. With several timelines open, `1–n solo`, `0 all` while a
-timeline is hidden, and `=` with copies to fold take their room at 80 columns, so neither
-shows there; both return at 120 columns, and `?` lists every key.
+When the event has several links, the detail numbers them, scrolls the pane to the
+numbered links, as many as fit, from the first, and `l` asks `Follow link:` for a number.
+While the prompt is open, the key bar reads `enter follow • esc close`. Backspace goes
+back, as many steps as you followed, and the key bar shows `bksp back` in place of
+`l link` while it can. With several timelines open, `1–n solo`, `0 all` while a timeline
+is hidden, and `=` with copies to fold take their room at 80 columns, so neither shows
+there; both return at 120 columns, and `?` lists every key.
 
 A link into a timeline that is not open moves nothing: the status line names the other
 event and the command that opens both timelines, such as:

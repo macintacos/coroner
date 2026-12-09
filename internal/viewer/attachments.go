@@ -12,7 +12,9 @@ import (
 	"unicode"
 
 	tea "charm.land/bubbletea/v2"
+	"github.com/charmbracelet/x/ansi"
 
+	"github.com/macintacos/coroner/internal/icons"
 	"github.com/macintacos/coroner/internal/timeline"
 )
 
@@ -142,6 +144,8 @@ func (m Model) openCursor() (tea.Model, tea.Cmd) {
 		return m.open(attachments[0])
 	}
 
+	icon := ansi.Strip(m.icon(icons.Attachment))
+	m = m.scrollPaneTo(func(l string) bool { return numberedLine(l, icon) })
 	return m.openPrompt(attachmentPrompt, "")
 }
 

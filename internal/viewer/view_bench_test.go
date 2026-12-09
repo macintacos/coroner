@@ -72,6 +72,7 @@ func BenchmarkView(b *testing.B) {
 // viewer with an empty detail cache, drawing the list and the pane at each. Run it alone with
 // `go test -run '^$' -bench Pane ./internal/viewer`.
 func BenchmarkPane(b *testing.B) {
+	// demoOverlay asserts with Gomega, which needs a fail handler outside a spec.
 	gomega.RegisterTestingT(b)
 	snapshot := demoOverlay(incAll()...)
 

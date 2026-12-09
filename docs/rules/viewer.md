@@ -57,10 +57,11 @@
    attachment's bytes are read through `Options.Read` in a command, one at a time across
    the pane's event, the cursor row's event with its annotations and its folded copies,
    never while rendering, and the viewer decodes them for its own protocol in that
-   command. An attachment that cannot be read or shown is its line, the attachment icon
-   and `name · size`, never an error. Only `internal/graphics` decides which terminals and
-   which attachments show images; `Terminal` turns them off without color, so a caller
-   never repeats that rule.
+   command. A queued read for an event the cursor has left is dropped, and a revisit
+   queues it again. An attachment that cannot be read or shown is its line, the attachment
+   icon and `name · size`, never an error. Only `internal/graphics` decides which
+   terminals and which attachments show images; `Terminal` turns them off without color,
+   so a caller never repeats that rule.
 7. **Stored text is shown, never sent:** every stored free-text string — event and
    annotation text, URLs, authors, timeline titles, refs, attachment filenames — reaches
    the screen through `printable`, `oneLine` or `graphics.Caption.String()`, which show
@@ -75,11 +76,12 @@
    and overview show; and the meta line escapes the full name.
 8. **The detail wraps once per width:** `detailCache` holds the pane's events' and
    annotations' wrapped lines at the pane's inner width, or the overview's at the
-   window's, rebuilt when the snapshot or that width changes. A cursor move takes the
-   pane's lines from the cache. Never wrap in `View()` or on a cursor move. The overview's
-   lines are rebuilt in `render()` only, and its annotations on the whole timeline wrap
-   through the same `detailCache`. Search marks are laid over the cached lines when the
-   list is built, never written into the cache.
+   window's, rebuilt when the snapshot or that width changes. Each event wraps at most
+   once per detail width, the first time the pane or the overview shows it, and later
+   cursor moves read the cache. Never wrap in `View()`, and never pre-wrap every event.
+   The overview's lines are rebuilt in `render()` only, and its annotations on the whole
+   timeline wrap through the same `detailCache`. Search marks are laid over the cached
+   lines when the pane's or the overview's lines are built, never written into the cache.
 9. **A link reads through `linkLabel`:** `Snapshot.Links` holds each link once with both
    its ends, read in `Load`'s transaction, and `linkLabel` in `internal/viewer/links.go`
    is the only place a link's relation and its target's short name become text. The detail

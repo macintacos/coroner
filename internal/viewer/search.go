@@ -86,23 +86,9 @@ func (m Model) marked(lines []string) []string {
 	return out
 }
 
-// showMatch scrolls the pane, when its first marked line is outside it, so that line sits
-// mid-pane.
+// showMatch scrolls the pane to its marked lines, centred when they fit, else from the first.
 func (m Model) showMatch() Model {
-	at := slices.IndexFunc(m.paneLines(), func(l string) bool {
-		return strings.HasPrefix(ansi.Strip(l), " "+matchMark)
-	})
-	if at < 0 {
-		return m
-	}
-
-	top := m.pane.YOffset()
-	if at >= top && at < top+m.pane.Height() {
-		return m
-	}
-	m.pane.SetYOffset(at - m.pane.Height()/2)
-
-	return m
+	return m.scrollPaneTo(func(l string) bool { return strings.HasPrefix(l, " "+matchMark) })
 }
 
 // annotated reports whether one of annotations' bodies holds query.

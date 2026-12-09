@@ -259,7 +259,7 @@ var _ = Describe("folding copies", func() {
 		It("names the timelines a folded row's copies sit on, and offers = unfold", func() {
 			m := demo()
 
-			Expect(rowOf(resize(m, 241, 24), "checkout")).To(ContainSubstring("≡ customer-impact"))
+			Expect(rowOf(resize(m, listWide(120), 24), "checkout")).To(ContainSubstring("≡ customer-impact"))
 			Expect(keyBar(m)).To(ContainSubstring("= unfold"))
 			matchGolden("overlay-folded", screen(m))
 		})
@@ -267,13 +267,13 @@ var _ = Describe("folding copies", func() {
 		It("marks each copy with its twin once unfolded, and offers = fold", func() {
 			m, _ := press(demo(), "=")
 
-			Expect(rowOf(resize(m, 241, 24), "customer-impact")).To(ContainSubstring("⇠ checkout#7"))
-			Expect(rowOf(resize(m, 241, 24), "checkout")).To(ContainSubstring("⇢ customer-impact#4"))
+			Expect(rowOf(resize(m, listWide(120), 24), "customer-impact")).To(ContainSubstring("⇠ checkout#7"))
+			Expect(rowOf(resize(m, listWide(120), 24), "checkout")).To(ContainSubstring("⇢ customer-impact#4"))
 			Expect(keyBar(m)).To(ContainSubstring("= fold"))
 			matchGolden("overlay-unfolded", screen(m))
 		})
 
-		It("expands a folded row whose link leads to its own copy, leaving nothing to go back to", func() {
+		It("shows a folded row whose link leads to its own copy in the pane, leaving nothing to go back to", func() {
 			m, _ := press(resize(demo(), 200, 24), "@")
 			m, _ = press(typeText(m, "Nov 19 19:14:40"), "enter")
 			row := cursorLine(m)
@@ -292,7 +292,7 @@ var _ = Describe("folding copies", func() {
 			s.Events = slices.DeleteFunc(slices.Clone(s.Events), func(e timeline.Event) bool {
 				return e.TimelineID == ledger && e.Seq == 16
 			})
-			m := resize(openOverlay(s, l), 241, 400)
+			m := resize(openOverlay(s, l), listWide(120), 400)
 
 			Expect(lines(m)).To(ContainElement(ContainSubstring("≡ ledger-db#16")))
 		})

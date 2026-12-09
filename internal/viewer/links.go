@@ -7,6 +7,7 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 	"charm.land/lipgloss/v2"
+	"github.com/charmbracelet/x/ansi"
 
 	"github.com/macintacos/coroner/internal/icons"
 	"github.com/macintacos/coroner/internal/timeline"
@@ -157,6 +158,8 @@ func (m Model) followCursor() (tea.Model, tea.Cmd) {
 		return m.follow(views[0])
 	}
 
+	icon := ansi.Strip(m.icon(icons.Link))
+	m = m.scrollPaneTo(func(l string) bool { return numberedLine(l, icon) })
 	return m.openPrompt(linkPrompt, "")
 }
 

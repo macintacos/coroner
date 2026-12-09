@@ -275,7 +275,7 @@ func (m Model) modeKeys() []key.Binding {
 	keys.link.SetEnabled(len(m.back) == 0)
 	keys.back.SetEnabled(len(m.back) > 0)
 	keys.all.SetEnabled(keys.all.Enabled() && len(m.pending.Timelines) > 0)
-	keys.detailDown.SetEnabled(!m.paneFits())
+	keys.detail.SetEnabled(!m.paneFits())
 
 	// = shows only when it changes the list, named for what it will do.
 	keys.fold.SetEnabled(m.foldable)
@@ -308,7 +308,7 @@ func (m Model) keyHelp() string {
 	h := m.help
 	h.SetWidth(m.width)
 	lines := strings.Split("Keys\n\n"+h.FullHelpView(m.keys.FullHelp()), "\n")
-	height := m.bodyHeight()
+	height := m.regionHeight()
 	for len(lines) < height {
 		lines = append(lines, "")
 	}

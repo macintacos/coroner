@@ -10,11 +10,11 @@
   ▍checkout    19:00:04 Braze: Early Access email…  contribut…   🧾1 🔀1     #39
 › ▍checkout    19:03    Checkout traffic ramps to 3.1x baselin…  📎1 🔀2     #40
 ╭─ #40 · 2026-11-19 19:03 EST ─────────────────────────────────────────────────╮
-│    Checkout traffic ramps to 3.1x baseline (1,840 req/s)                     │
-│    inc-7314-checkout  Checkout 5xx storm during the Early Access email blast │
 │     📡 grafana   👤 lena  #40  2026-11-19 19:03 EST                          │
 │     🔖 phase:precursor   🔖 symptom   🔖 traffic                             │
 │    1  🔀 ⇠ led from customer-impact#2   Email blast sent: 2.4M recipients    │
-╰─ 2 links · 1 file · ↓ more ──────────────────────────────────────────────────╯
+│    2  🔀 ⇢ led to ledger-db#4           db-ledger-1 CPU crosses 90%          │
+│    📎 traffic-rps.png · 41 KB  o open                                        │
+╰─ 2 links · 1 file ───────────────────────────────────────────────────────────╯
 Follow link: its number in the detail                                           
 enter follow • esc close

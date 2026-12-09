@@ -66,7 +66,7 @@ func (m Model) gapMark() string {
 // label shows as its caller styled it.
 func (m Model) rule(label string, line lipgloss.Style) string {
 	head := indent + line.Render("──") + " " + label + " "
-	return m.fitList(head + line.Render(strings.Repeat("─", max(m.listWidth-lipgloss.Width(head), 2))))
+	return m.fitList(head + line.Render(strings.Repeat("─", max(m.split.listWidth-lipgloss.Width(head), 2))))
 }
 
 // formatGap renders d to the minute, as in 47m, 1h05m or 2d03h.

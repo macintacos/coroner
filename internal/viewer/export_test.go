@@ -107,6 +107,27 @@ func DetailLines(m Model, id string) []string {
 // DetailCacheLen is how many events and annotations m's detail cache holds lines for.
 func DetailCacheLen(m Model) int { return len(m.details.lines) }
 
+// PaneBesideWidth is the narrowest window that puts the pane beside the list.
+const PaneBesideWidth = paneBesideWidth
+
+// Split is split with its fields exported, for specs to compare.
+type Split struct {
+	Beside              bool
+	ListWidth, ListRows int
+	PaneWidth, PaneRows int
+}
+
+// SplitFor is splitFor, for specs to pin the layout on sizes alone.
+func SplitFor(width, region int) Split {
+	s := splitFor(width, region)
+	return Split{Beside: s.beside, ListWidth: s.listWidth, ListRows: s.listRows, PaneWidth: s.paneWidth, PaneRows: s.paneRows}
+}
+
+// PaneEdge is paneEdge, for specs to pin its packing.
+func PaneEdge(corner string, pieces []string, more bool, width int, end string) string {
+	return paneEdge(corner, pieces, more, width, end)
+}
+
 // ImageMsg is the message a read of an image attachment gives.
 type ImageMsg = imageMsg
 
