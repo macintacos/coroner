@@ -65,10 +65,10 @@ func (im inlineImages) toRead(attachments []timeline.Attachment) (inlineImages, 
 // queues it again. The read in flight goes on.
 func (im inlineImages) keep(attachments []timeline.Attachment) inlineImages {
 	im.shown = maps.Clone(im.shown)
-	im.queue = slices.DeleteFunc(slices.Clone(im.queue), func(q timeline.Attachment) bool {
-		gone := !slices.ContainsFunc(attachments, func(a timeline.Attachment) bool { return a.ID == q.ID })
+	im.queue = slices.DeleteFunc(slices.Clone(im.queue), func(queued timeline.Attachment) bool {
+		gone := !slices.ContainsFunc(attachments, func(a timeline.Attachment) bool { return a.ID == queued.ID })
 		if gone {
-			delete(im.shown, q.ID)
+			delete(im.shown, queued.ID)
 		}
 		return gone
 	})

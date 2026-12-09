@@ -37,16 +37,16 @@ func splitFor(width, region int) split {
 		if region < paneFrameRows {
 			return split{listWidth: width, listRows: region}
 		}
-		pane := width / 2
-		return split{beside: true, listWidth: width - pane - len(paneGap), listRows: region, paneWidth: pane, paneRows: region}
+		paneWidth := width / 2
+		return split{beside: true, listWidth: width - paneWidth - len(paneGap), listRows: region, paneWidth: paneWidth, paneRows: region}
 	}
 
-	rows := min(max(region/2, 3), region-1)
-	if rows < paneFrameRows {
+	paneRows := min(max(region/2, 3), region-1)
+	if paneRows < paneFrameRows {
 		return split{listWidth: width, listRows: region}
 	}
 
-	return split{listWidth: width, listRows: region - rows, paneWidth: width, paneRows: rows}
+	return split{listWidth: width, listRows: region - paneRows, paneWidth: width, paneRows: paneRows}
 }
 
 // innerWidth is the cells a pane line has inside the frame.
