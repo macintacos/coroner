@@ -1,0 +1,20 @@
+Timelines
+3 of 4 · 2 marked
+                                                                                
+  ◆   mongo-outage       Primary election storm                                 
+        5 events  last 2026-09-12             INC-4821, https://jira.example.co…
+                                                                                
+    * db-2-disk-full     -                                                      
+        0 events  -                           -                                 
+                                                                                
+› ◆   checkout-rollback  Checkout deploy rolled back                            
+        1 event   last 2026-09-11 ~00:01 EDT  INC-4830                          
+                                                                                
+      both               overlay of checkout-rollback, mongo-outage             
+        6 events  last 2026-09-12                                               
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                            
+enter use • v view • space mark • / filter • ? keys • q quit

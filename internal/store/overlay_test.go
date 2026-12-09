@@ -49,6 +49,10 @@ var _ = Describe("Overlays", func() {
 		Expect(s.TimelineOverlays(ctx, disk.ID)).To(Equal([]timeline.Overlay{storage}))
 	})
 
+	It("lists every overlay by name, each with its timelines in order", func(ctx SpecContext) {
+		Expect(s.Overlays(ctx)).To(Equal([]timeline.Overlay{checkout, storage}))
+	})
+
 	It("drops a deleted timeline from its overlays, keeping the others in order", func(ctx SpecContext) {
 		Expect(s.DeleteTimeline(ctx, failover.ID)).To(Succeed())
 

@@ -256,7 +256,6 @@ these:
 | tab | prompt | accept the suggestion or did-you-mean | [EXC-2552](https://linear.app/macintacos/issue/EXC-2552/make-filters-visible-and-easy-to-clear) |
 | `i` | list | the timeline overview | [EXC-2556](https://linear.app/macintacos/issue/EXC-2556/show-a-timelines-overview-and-refs) |
 | `o` | list | open the cursor event's attachment | [EXC-2557](https://linear.app/macintacos/issue/EXC-2557/open-attachments-from-the-viewer) |
-| `v`, space | picker | view; mark several to view together | [EXC-2558](https://linear.app/macintacos/issue/EXC-2558/view-timelines-from-the-picker) |
 
 Esc on the list clears the search first, then, with no search open, every filter
 (EXC-2551, EXC-2552).
@@ -271,8 +270,25 @@ With several timelines open, the list also takes these:
 
 ### Picker
 
-- The picker marks the page shown `•` and the others `·`, and sets each timeline's details
-  two cells in from its name.
+- The picker draws its own header, `Timelines`, and under it a status line: the cursor's
+  position, `2 of 4`, then `matching “<text>”` under a filter, or
+  `nothing matches “<text>”` alone, then `· <k> marked` while any row is marked. A message
+  such as `enter and space act on timelines, not overlays` replaces it until the next key.
+- The header, the status line and the key bar sit flush left, as the viewer's do; rows
+  keep a two-cell gutter.
+- Each row takes two lines. The first holds the mark cell, the `*` cell for the current
+  timeline, the name and the title, cut only at the window's edge; the second sets the
+  details two cells in from the name. A day-precision last event reads `last <date>`, its
+  own date rather than the day the zone files it under, then `–<end date>` when it spans
+  days, with `~` before the date when approximate.
+- The cursor row starts with `›` on its first line only, and both lines are reverse video.
+- A marked row shows `◆`, plain, in its own cell, a space before `*`.
+- Overlay rows follow the timelines in name order, with an empty mark cell and
+  `overlay of` and their members' short names as the title; the word `overlay` tells them
+  apart.
+- The key bar reads actions, then `?`, then `q`:
+  `enter use • v view • space mark • / filter • ? keys • q quit`. Under an applied filter
+  it adds `esc clear`.
 
 ## Docs site
 

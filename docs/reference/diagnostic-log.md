@@ -142,8 +142,12 @@ Under `--debug` or `CORONER_DEBUG`, debug lines are written too, such as:
   `counts`, how many records of each kind it read, such as `{"events":12}`; `filter`, what
   narrowed the events: the `sources` and `tags` given, `contains`, true when `--contains`
   was given (never its text), `order`, `desc` when `--order desc` reversed them, and
-  `limit`; and `event` or `attachment`, the id of the record `-e` or the argument named;
+  `limit`; and `event` or `attachment`, the id of the record `-e` or the argument named.
+  `timeline list` writes it a second time, with the viewed snapshot's counts, when its
+  picker's `v` opens the viewer;
 - `timeline picked`, with the `timeline` picked in `timeline list`'s picker;
+- `timelines picked to view`, with the `timeline_ids` marked, or under the cursor, when
+  `v` in `timeline list`'s picker opens the viewer;
 - `export decoded`, when `import` or `event add --from-file` reads an export, with its
   `path` (`-` for stdin), how many `lines` it held and the `format_versions` of its
   headers, in order;

@@ -65,6 +65,9 @@ inc-7314-checkout + inc-7314-ledger-db + ledger-v4.12-rollout + inc-7314-edge-t�
 enter expand • s source • t tag • / text • @ jump • l link • ? keys • q quit
 ```
 
+The picker opens several too: mark them with space and press `v`
+([Pick or view timelines](#pick-or-view-timelines)).
+
 ## Open it filtered
 
 ```sh
@@ -413,40 +416,63 @@ The footer lists the most used:
 enter expand • s source • t tag • / text • @ jump • l link • ? keys • q quit
 ```
 
-## Pick the current timeline
+## Pick or view timelines
 
 ```sh
 coroner timeline list
 ```
 
-On a terminal, `coroner timeline list` opens a picker titled `Timelines` with
-`N timelines`. With no timelines it prints how to create one instead. Each timeline takes
-two lines: `*` on the current one, its name and its title or `-`, then its event count,
-`last <date> <time>` or `-`, and its refs, such as issue keys or URLs, or `-`:
+On a terminal, `coroner timeline list` opens a picker, titled `Timelines`, that lists the
+timelines, then the saved overlays that hold at least one timeline. With no timelines it
+prints how to create one instead.
 
 ```text
-  Timelines
-  3 timelines
+Timelines
+2 of 4
 
-     mongo-outage       Primary election storm
-       5 events  last 2026-09-12 --:-- EDT   INC-4821, https://jira.example.com…
+      mongo-outage       Primary election storm
+        5 events  last 2026-09-12             INC-4821, https://jira.example.co…
 
-› *  db-2-disk-full     -
-›      0 events  -                           -
+›   * db-2-disk-full     -
+        0 events  -                           -
 
-     checkout-rollback  Checkout deploy rolled back
-       1 event   last 2026-09-11 ~00:01 EDT  INC-4830
+      checkout-rollback  Checkout deploy rolled back
+        1 event   last 2026-09-11 ~00:01 EDT  INC-4830
 
-  ↑/k up • ↓/j down • / filter • enter use • q quit • ? more
+      both               overlay of checkout-rollback, mongo-outage
+        6 events  last 2026-09-12
+
+enter use • v view • space mark • / filter • ? keys • q quit
 ```
 
-The cursor starts on the current timeline. `↑`/`k` and `↓`/`j` move, `/` filters, and
-`enter` makes the timeline under the cursor current, as `coroner timeline use` does, and
-prints its result. `q` or `esc` quits without changing anything, though `esc` first clears
-a filter, and `?` shows more keys. When `CORONER_TIMELINE` is set, a notice above the list
-says it selects the timeline commands act on, and choosing another warns that the variable
-still wins. Unless `CORONER_TIMELINE` is set, `coroner timeline view` then opens the
-chosen timeline.
+Each timeline takes two lines: `◆` when marked, `*` on the current one, its name and its
+title or `-`, then its event count, its last event or `-`, and its refs, such as issue
+keys or URLs, or `-`. A last event recorded to the day reads as its date alone. The cursor
+row starts with `›` and is highlighted. An overlay row reads `overlay of` and its
+timelines' short names, then their summed event count and the latest last event among
+them.
+
+The line under the title counts the cursor's row among the rows shown, as `2 of 4`. Under
+a filter it adds `matching “<text>”`, or reads `nothing matches “<text>”`, and with rows
+marked it ends `· 2 marked`.
+
+The cursor starts on the current timeline, and `↑`/`k` and `↓`/`j` move it.
+
+- `enter` makes the timeline under the cursor current, as `coroner timeline use` does, and
+  prints its result. Unless `CORONER_TIMELINE` is set, `coroner timeline view` then opens
+  it.
+- `v` opens the viewer on the marked timelines as one view, in list order, or, with none
+  marked, on the timeline or overlay under the cursor. Quitting the viewer exits to the
+  shell.
+- space marks the timeline under the cursor, or unmarks it.
+- `/` filters by name, title and, for an overlay, its timelines' names. While you type,
+  `v`, space and `q` go into the filter.
+- `q` quits without changing anything, as does `esc`, which first clears a filter.
+- `?` shows every key.
+
+`enter` and space act on timelines only: on an overlay row they change nothing and say so.
+When `CORONER_TIMELINE` is set, a notice above the list says it selects the timeline
+commands act on, and choosing another warns that the variable still wins.
 
 ## Read without a terminal
 

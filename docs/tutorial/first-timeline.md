@@ -117,6 +117,16 @@ the first event off screen.
 [Read an incident in the viewer](../how-to/read-an-incident-in-the-viewer.md) covers every
 key, the filters, and viewing several timelines at once.
 
+You can also open it from the list of your timelines:
+
+```sh
+coroner timeline list
+```
+
+The picker lists `checkout-latency`. Press `v` to open it in the viewer, then `q` to quit.
+[Pick or view timelines](../how-to/read-an-incident-in-the-viewer.md#pick-or-view-timelines)
+covers its other keys.
+
 To print the same timeline as plain text instead, add `--format text`:
 
 ```console

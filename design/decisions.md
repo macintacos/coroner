@@ -51,9 +51,6 @@ Open items first, then the log, newest first.
   overview with its refs and timeline-wide annotations.
 - **Attachments ([EXC-2557](https://linear.app/macintacos/issue/EXC-2557)).** `o` opens
   the cursor event's attachment.
-- **Picker ([EXC-2558](https://linear.app/macintacos/issue/EXC-2558)).** The picker in
-  `internal/viewer/picker.go` takes `v` to view a timeline, and space to mark several to
-  view together.
 - **Live refresh ([EXC-2559](https://linear.app/macintacos/issue/EXC-2559)).** The viewer
   reloads when the database changes, and the status line says when new events arrived.
 - **Icons and pills ([EXC-2561](https://linear.app/macintacos/issue/EXC-2561)).** Each
@@ -84,6 +81,35 @@ Open items first, then the log, newest first.
   through [the command checklist](../docs/contributing/command-checklist.md), and docs
   pages that show this output under a `console` prompt change with it.
 - **Docs site.** `zensical.toml` takes its palette from the export's tokens.
+
+## 2026-12-08: picker
+
+Settled while building `v` and marks in the picker
+([EXC-2558](https://linear.app/macintacos/issue/EXC-2558/view-timelines-from-the-picker)).
+The conventions are in [`patterns.md`](patterns.md#picker).
+
+- **Position:** the status line counts the cursor's row, `2 of 4`. Chosen over bubbles'
+  page dots, which said nothing about where the cursor was.
+- **Status wording:** `2 of 4 matching “mongo”`, or `nothing matches “mongo”`. Chosen over
+  bubbles' `4 timelines • 4 filtered`, which read as a count of rows dropped and showed
+  even with no filter.
+- **Mark glyph:** `◆`, plain, in its own cell, a space before `*` so the two never touch.
+  Chosen from the geometric shapes over a colour or a faint row, which `NO_COLOR` would
+  lose, and over reusing `›` or `*`.
+- **Overlay rows:** after the timelines, in name order, told apart by the word `overlay`
+  in the title column. Chosen over a colour or a separate list.
+- **Marks win over the cursor:** with any row marked, `v` views the marks, as in file
+  managers. Chosen over viewing the marks plus the cursor's row.
+- **Marked view order:** list order, oldest first, so a timeline's colour does not depend
+  on the order the marks were made. Chosen over mark order.
+- **Enter and space on an overlay row:** say
+  `enter and space act on timelines, not overlays` until the next key and change nothing.
+  Chosen over enter viewing an overlay, which would overload enter's "make current".
+- **Key bar:** the picker draws its own,
+  `enter use • v view • space mark • / filter • ? keys • q quit`, actions first, drawn
+  flush left like the viewer's so it fits 60 columns whole. Chosen over bubbles' short
+  help, which cannot drop the movement keys and cut `v view` at 60 columns, and its
+  one-word hints, `esc clear` and `? keys`, over bubbles' longer wordings.
 
 ## 2026-12-08: links
 
