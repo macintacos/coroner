@@ -84,7 +84,8 @@ the code behind each surface live in [`docs/rules/export.md`](../docs/rules/expo
 - A Nerd Font glyph sits beside each field's title, the frame's timeline and the
   suggestions. Where coroner can't tell that the terminal draws Nerd Font glyphs, they
   fall back to the emoji, which every terminal draws two cells wide.
-- Full-width box-drawing rules divide the viewer's days and its loud gaps.
+- Full-width box-drawing rules divide the viewer's days and its loud gaps, and set the
+  time strip apart from what sits above it.
 - The viewer's detail pane takes the forms' frame shape: rounded, with its head set into
   the top edge and its counts into the bottom edge.
 - Each key hint names its key beside a one-word action, as `J/K detail`.
@@ -163,7 +164,8 @@ view were picked.
 
 ### Strip
 
-- Row 1: day labels, each where its day's first event falls. The last day's is placed
+- Row 1: the strip's top edge, a `─` rule across the window, with day labels set into it a
+  space either side, each where its day's first event falls. The last day's is placed
   first, ending at the right edge if it would run past it. An earlier day's shows only
   where it clears the label before it and ends at least one space before the last day's; a
   label wider than the window never shows.
@@ -182,12 +184,13 @@ view were picked.
 - Lanes show only while the list and the pane together keep at least 15 rows and there are
   at most 8 timelines shown; otherwise the strip is EXC-2546's single row
   ([EXC-2566](https://linear.app/macintacos/issue/EXC-2566/give-each-timeline-a-lane-in-the-time-strip)).
-- Lanes: the day row and the marker row shift right by the rows' timeline column, and a
-  lane per timeline takes the count row's place, headed by its `▍` and short name cut to
-  that column. `•` marks a column holding its events and `━` runs across an interval, in
-  the timeline's colour; `│` marks the cursor's column in a lane with no mark there. With
-  no count row there are no silence labels. A timeline shown alone always gets its own
-  lane, even where every timeline's lanes did not fit.
+- Lanes: the day row's labels and the marker row shift right by the rows' timeline column,
+  and the day row's rule runs across that column too; a lane per timeline takes the count
+  row's place, headed by its `▍` and short name cut to that column. `•` marks a column
+  holding its events and `━` runs across an interval, in the timeline's colour; `│` marks
+  the cursor's column in a lane with no mark there. With no count row there are no silence
+  labels. A timeline shown alone always gets its own lane, even where every timeline's
+  lanes did not fit.
 - The lanes share one axis, which spaces events by the time between their starts and
   reserves no label room, so time one timeline's interval covers still shows another's
   quiet.
