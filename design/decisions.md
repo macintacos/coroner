@@ -35,9 +35,6 @@ Open items first, then the log, newest first.
   under reduced motion.
 - **Keys on the export page.** `viewer.js` gains `j`/`k`, `/`, `?` and `esc`, shows each
   control's key on the control, hides the hints behind a setting and on touch screens.
-- **Contrast floors ([EXC-2545](https://linear.app/macintacos/issue/EXC-2545)).**
-  `newStyles()` in `internal/viewer/render.go` takes faint off every text that carries
-  information, and bold off every style but the loud gap's.
 - **Time strip ([EXC-2546](https://linear.app/macintacos/issue/EXC-2546)).** The viewer
   draws strip 1 in 3 lines between the list and the status line, and `b` shows or hides
   it.
@@ -86,9 +83,10 @@ Open items first, then the log, newest first.
   viewer's icons switch to Nerd Font glyphs together with the forms', as the Form icons
   item below says.
 - **Timeline colours ([EXC-2563](https://linear.app/macintacos/issue/EXC-2563)).** Each
-  row starts with its timeline's `▍`, a numbered legend with counts is the header's third
-  line, and `newStyles()` gives timelines blue, magenta, cyan, green and yellow, where
-  today it uses red and the bright slots.
+  row starts with its timeline's `▍`, and the name beside it, which today carries the
+  colour, turns to the default foreground; a numbered legend with counts is the header's
+  third line, and `newStyles()` gives timelines blue, magenta, cyan, green and yellow,
+  where today it uses red and the bright slots.
 - **Folded copies ([EXC-2564](https://linear.app/macintacos/issue/EXC-2564)).** Copies at
   the same instant fold into one row, and `=` unfolds them.
 - **One timeline alone ([EXC-2565](https://linear.app/macintacos/issue/EXC-2565)).** `1`
@@ -111,6 +109,26 @@ Open items first, then the log, newest first.
   through [the command checklist](../docs/contributing/command-checklist.md), and docs
   pages that show this output under a `console` prompt change with it.
 - **Docs site.** `zensical.toml` takes its palette from the export's tokens.
+
+## 2026-12-08: contrast floors in the viewer
+
+Measured on `rex capture --format=vt` captures of the INC-7314 demo against Catppuccin
+Latte, GitHub Light Default and Catppuccin Mocha: words in the default foreground read at
+7.06:1, 15.80:1 and 11.34:1. The conventions are in
+[`patterns.md`](patterns.md#terminal).
+
+- **Words:** the terminal's default foreground, and colour marks only glyphs and rules.
+  Chosen over coloured sources, tags and labels, which read at whatever shade the theme
+  gives the slot: on Catppuccin Latte's `#eff1f5`, cyan at 3.31:1, magenta at 2.34:1 and
+  yellow at 2.31:1 ([EXC-2545](https://linear.app/macintacos/issue/EXC-2545)).
+- **Comments:** head and text in italic; evidence stays roman. Chosen over a faint italic
+  head.
+- **Picker:** the page shown `•` and the others `·`; details two cells in from the name.
+  Chosen over bold and faint, which the floors rule out.
+- **Prompt cursor:** reverse video of the default colours, which reads at the theme's own
+  foreground contrast. Chosen over the slot-7 block, 1.79–1.92:1 in light themes such as
+  Dayfox, Atom One Light, Ayu Light, Everforest Light Med, iTerm2 Solarized Light and
+  Tango Light.
 
 ## 2026-12-07: viewer redesign
 

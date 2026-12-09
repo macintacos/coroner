@@ -64,7 +64,7 @@ func (p prompt) placeholder() string {
 // statusMessage is the status line's newest message, which the next key clears.
 type statusMessage struct {
 	text string
-	// failed marks a failure, drawn in the failure style; any other message is plain.
+	// failed marks a failure, which the next successful load clears.
 	failed bool
 }
 
@@ -123,12 +123,14 @@ type Model struct {
 func New(opts Options) Model {
 	s := newStyles()
 	h := help.New()
-	h.Styles = helpStyles(s)
+	h.Styles = helpStyles()
+	input := textinput.New()
+	input.SetStyles(promptStyles())
 	m := Model{
 		opts:     opts,
 		expanded: map[string]bool{},
 		images:   inlineImages{shown: map[string]shownImage{}},
-		input:    promptInput(),
+		input:    input,
 		keys:     newKeyMap(),
 		help:     h,
 		body:     viewport.New(),
@@ -138,17 +140,6 @@ func New(opts Options) Model {
 	}
 
 	return m.show(opts.Snapshot, opts.Match)
-}
-
-// promptInput is the viewer's prompt, whose placeholder is italic in the terminal's own colours:
-// it carries the forms a prompt takes, so it is never faint.
-func promptInput() textinput.Model {
-	in := textinput.New()
-	s := in.Styles()
-	s.Focused.Placeholder = lipgloss.NewStyle().Italic(true)
-	in.SetStyles(s)
-
-	return in
 }
 
 // Init asks a terminal that shows images for its cell size and then its attributes, which every

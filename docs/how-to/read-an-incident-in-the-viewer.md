@@ -94,7 +94,7 @@ Each row reads, left to right:
 - the source, or `-`;
 - the tags joined with commas, or `-`;
 - the text on one line;
-- then, faint, `(N annotations, M attachments)` when the event has any.
+- then `(N annotations, M attachments)` when the event has any.
 
 The viewer cuts a row wider than the terminal with `…`. The cursor row starts with `›` and
 is highlighted.
@@ -118,13 +118,13 @@ date when that differs; a day interval dates both ends, as
 
 ## Spot the gaps and the days
 
-Gaps are the stretches the timeline does not explain yet. A gap row, a bold yellow rule
-such as `── 46m ───`, marks a silence of five minutes or more among the events shown. The
-silence starts where the earlier events end: at the latest end time, or the latest start
-for an event with no end. It stops at the next event's start. Durations read `46m`,
-`23h17m` or `2d03h`. The gap row sits above the event that ends the silence, before any
-day row. In the screen above, #4 runs to 00:40 and #3 starts at 00:42:30, so no gap row
-separates them.
+Gaps are the stretches the timeline does not explain yet. A gap row, a bold rule such as
+`── 46m ───`, its line drawn in yellow, marks a silence of five minutes or more among the
+events shown. The silence starts where the earlier events end: at the latest end time, or
+the latest start for an event with no end. It stops at the next event's start. Durations
+read `46m`, `23h17m` or `2d03h`. The gap row sits above the event that ends the silence,
+before any day row. In the screen above, #4 runs to 00:40 and #3 starts at 00:42:30, so no
+gap row separates them.
 
 A day row, such as `── Thu 2026-09-10 ───`, starts each day in the viewer's zone.
 
@@ -132,8 +132,9 @@ A day row, such as `── Thu 2026-09-10 ───`, starts each day in the vie
 
 `enter` expands the event under the cursor, and `enter` again collapses it. An expanded
 event shows its attachments, then its annotations oldest first: evidence marked
-`▌ evidence`, comments `│ comment`, each head followed by `(from <source>, by <author>)`
-where it has them, and each annotation's attachments under it:
+`▌ evidence`, comments `│ comment` with their text in italic, each head followed by
+`(from <source>, by <author>)` where it has them, and each annotation's attachments under
+it:
 
 ```text
 › #2   23:14:07 EDT     mongod  election,phase:detect  Primary stepped down  (2…
@@ -243,13 +244,13 @@ two lines: `*` on the current one, its name and its title or `-`, then its event
   3 timelines
 
      mongo-outage       Primary election storm
-     5 events  last 2026-09-12 --:-- EDT   INC-4821, https://jira.example.com/b…
+       5 events  last 2026-09-12 --:-- EDT   INC-4821, https://jira.example.com…
 
 › *  db-2-disk-full     -
-›    0 events  -                           -
+›      0 events  -                           -
 
      checkout-rollback  Checkout deploy rolled back
-     1 event   last 2026-09-11 ~00:01 EDT  INC-4830
+       1 event   last 2026-09-11 ~00:01 EDT  INC-4830
 
   ↑/k up • ↓/j down • / filter • enter use • q quit • ? more
 ```

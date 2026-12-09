@@ -1,10 +1,45 @@
 package viewer
 
 import (
+	"reflect"
+	"strconv"
 	"time"
 
+	"charm.land/lipgloss/v2"
 	"github.com/charmbracelet/colorprofile"
 )
+
+// Styles returns the styles newStyles and the list, help and prompt style builders set, keyed by
+// where each is set, and how many fields styles has, so a spec can tell when Styles misses one.
+func Styles() (map[string]lipgloss.Style, int) {
+	s := newStyles()
+	all := map[string]lipgloss.Style{"gap": s.gap, "evidence": s.evidence, "comment": s.comment, "selected": s.selected}
+	for i, t := range s.timelineStyles {
+		all["timelineStyles["+strconv.Itoa(i)+"]"] = t
+	}
+	addStyles(all, "list.Styles", reflect.ValueOf(listStyles()))
+	addStyles(all, "help.Styles", reflect.ValueOf(helpStyles()))
+	addStyles(all, "textinput.Styles", reflect.ValueOf(promptStyles()))
+
+	return all, reflect.TypeFor[styles]().NumField()
+}
+
+// addStyles adds v to all under path when it is a lipgloss.Style, or else each style among its
+// exported fields, nested structs included.
+func addStyles(all map[string]lipgloss.Style, path string, v reflect.Value) {
+	if s, ok := reflect.TypeAssert[lipgloss.Style](v); ok {
+		all[path] = s
+		return
+	}
+	if v.Kind() != reflect.Struct {
+		return
+	}
+	for i := range v.NumField() {
+		if f := v.Type().Field(i); f.IsExported() {
+			addStyles(all, path+"."+f.Name, v.Field(i))
+		}
+	}
+}
 
 // PickerColumns is pickerColumns with its fields exported, for specs to compare.
 type PickerColumns struct {

@@ -6,12 +6,15 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"image/color"
 	"io"
 	"regexp"
+	"slices"
 	"strings"
 	"time"
 
 	tea "charm.land/bubbletea/v2"
+	"charm.land/lipgloss/v2"
 	"github.com/charmbracelet/colorprofile"
 	. "github.com/onsi/ginkgo/v2"
 	. "github.com/onsi/gomega"
@@ -108,13 +111,33 @@ func overlay() viewer.Snapshot {
 }
 
 // sgrBefore returns the parameters of the SGR sequence that styles the last occurrence of text in
-// shown, or "" when none does.
+// shown, or "" when none does. It fails the spec when shown lacks text.
 func sgrBefore(shown, text string) string {
+	GinkgoHelper()
+	Expect(shown).To(ContainSubstring(text))
 	matches := regexp.MustCompile(`\x1b\[([0-9;]*)m[^\x1b\n]*`+regexp.QuoteMeta(text)).FindAllStringSubmatch(shown, -1)
 	if matches == nil {
 		return ""
 	}
 	return matches[len(matches)-1][1]
+}
+
+// expectFloors fails unless every SGR in shown keeps the contrast floors: nothing faint, bold only
+// on a gap rule's line and length, and a foreground colour only on a gap rule's line, evidence's ▌
+// or one of names.
+func expectFloors(shown string, names ...string) {
+	GinkgoHelper()
+	for _, sgr := range regexp.MustCompile(`\x1b\[([0-9;]*)m([^\x1b\n]*)`).FindAllStringSubmatch(shown, -1) {
+		params, text := strings.Split(sgr[1], ";"), sgr[2]
+		Expect(params).NotTo(ContainElement("2"), "faint before %q", text)
+		if slices.Contains(params, "1") {
+			Expect(text).To(MatchRegexp(`^(─+|[0-9][0-9dhms]*)$`), "bold before %q", text)
+		}
+		if slices.ContainsFunc(params, func(p string) bool { return regexp.MustCompile(`^(3[0-7]|9[0-7])$`).MatchString(p) }) {
+			Expect(text == "▌" || slices.Contains(names, strings.TrimSpace(text)) || regexp.MustCompile(`^─+$`).MatchString(text)).
+				To(BeTrue(), "foreground %v before %q", params, text)
+		}
+	}
 }
 
 // profiled is m's view as a terminal with profile shows it.
@@ -221,7 +244,103 @@ var _ = Describe("the viewer", func() {
 		l = &loader{next: fixture()}
 	})
 
+	Describe("its styles", func() {
+		It("keeps faint off every style, bold off all but the gap's, and colour on glyph styles alone", func() {
+			all, fieldCount := viewer.Styles()
+			glyphs := map[string]bool{"gap": true, "evidence": true} // the gap's ── line, evidence's ▌
+
+			Expect(fieldCount).To(Equal(5), "styles has a field Styles misses: add it to Styles in export_test.go")
+			for name, s := range all {
+				Expect(s.GetFaint()).To(BeFalse(), name)
+				Expect(s.GetBold()).To(Equal(name == "gap"), name)
+				// An overlay's names keep their tint until EXC-2563 moves it onto a ▍ bar.
+				tinted := glyphs[name] || strings.HasPrefix(name, "timelineStyles[")
+				if tinted {
+					Expect(s.GetForeground()).NotTo(Equal(color.Color(lipgloss.NoColor{})), name)
+				} else {
+					Expect(s.GetForeground()).To(Equal(color.Color(lipgloss.NoColor{})), name)
+				}
+			}
+		})
+	})
+
+	DescribeTable("keeps every screen to the contrast floors",
+		func(m func(l *loader) tea.Model, names ...string) {
+			expectFloors(profiled(m(l), colorprofile.ANSI), names...)
+		},
+		Entry("the list", func(l *loader) tea.Model { return open(fixture(), viewer.Match{}, l) }),
+		Entry("an expanded event", func(l *loader) tea.Model {
+			m, _ := press(open(fixture(), viewer.Match{}, l), "enter")
+			return m
+		}),
+		Entry("the @ prompt", func(l *loader) tea.Model {
+			m, _ := press(open(fixture(), viewer.Match{}, l), "@")
+			return m
+		}),
+		Entry("the ? keys", func(l *loader) tea.Model {
+			m, _ := press(open(fixture(), viewer.Match{}, l), "?")
+			return m
+		}),
+		Entry("an overlay", func(l *loader) tea.Model { return open(overlay(), viewer.Match{}, l) }, "mongo-failover", "checkout-latenc…"),
+		Entry("a failed load", func(l *loader) tea.Model {
+			l.err = errors.New("the database is busy")
+			m, cmd := press(open(fixture(), viewer.Match{}, l), "r")
+			return settle(m, cmd)
+		}),
+		Entry("a jump's message", func(l *loader) tea.Model {
+			m, _ := press(open(fixture(), viewer.Match{}, l), "@")
+			m, _ = press(typeText(m, "Sep 20"), "enter")
+			return m
+		}),
+		Entry("the picker", func(*loader) tea.Model { return openPicker("") }),
+		Entry("the picker with a notice", func(*loader) tea.Model {
+			return openPicker(`CORONER_TIMELINE="mongo-outage" selects the timeline commands act on`)
+		}),
+	)
+
 	Describe("its screen", func() {
+		foreground := `(^|;)(3[0-7]|9[0-7])(;|$)`
+
+		It("draws a gap's length and a day's date in the default foreground, and the gap's line in yellow", func() {
+			shown := profiled(open(fixture(), viewer.Match{}, l), colorprofile.ANSI)
+
+			Expect(sgrBefore(shown, "46m")).NotTo(MatchRegexp(foreground), shown)
+			Expect(sgrBefore(shown, "Thu 2026-09-10")).NotTo(MatchRegexp(foreground), shown)
+			gapLine := regexp.MustCompile(`.*23h17m.*`).FindString(shown)
+			Expect(sgrBefore(gapLine, "───")).To(MatchRegexp(`(^|;)33(;|$)`), shown)
+		})
+
+		It("draws a row's source and tags in the default foreground", func() {
+			shown := profiled(open(fixture(), viewer.Match{}, l), colorprofile.ANSI)
+
+			Expect(sgrBefore(regexp.MustCompile(".*#4 .*").FindString(shown), "mongod")).NotTo(MatchRegexp(foreground), shown)
+			Expect(sgrBefore(shown, "phase:review")).NotTo(MatchRegexp(foreground), shown)
+		})
+
+		It("draws a prompt's cursor in reverse video of the default colours", func() {
+			m, _ := press(open(fixture(), viewer.Match{}, l), "/")
+			shown := profiled(m, colorprofile.ANSI)
+
+			cursor := regexp.MustCompile(`\x1b\[([0-9;]*)m \x1b\[0?m`).FindStringSubmatch(shown)
+			Expect(cursor).NotTo(BeNil(), shown)
+			Expect(cursor[1]).To(MatchRegexp(`(^|;)7(;|$)`), shown)
+			Expect(cursor[1]).NotTo(MatchRegexp(foreground), shown)
+		})
+
+		It("marks evidence with a green ▌ and reads a comment in italic", func() {
+			m, _ := press(open(fixture(), viewer.Match{}, l), "enter")
+			shown := profiled(m, colorprofile.ANSI)
+
+			Expect(sgrBefore(shown, "▌")).To(MatchRegexp(`(^|;)32(;|$)`), shown)
+			Expect(sgrBefore(shown, "evidence")).NotTo(MatchRegexp(foreground), shown)
+			comment := sgrBefore(shown, "The heartbeat timeout looks too tight")
+			Expect(comment).To(MatchRegexp(`(^|;)3(;|$)`), shown)
+			Expect(comment).NotTo(MatchRegexp(foreground), shown)
+			evidence := sgrBefore(shown, "replSetStepDown called")
+			Expect(evidence).NotTo(MatchRegexp(`(^|;)3(;|$)`), shown)
+			Expect(evidence).NotTo(MatchRegexp(foreground), shown)
+		})
+
 		It("lists events with gaps, day breaks and zone-labelled times", func() {
 			matchGolden("list", screen(open(fixture(), viewer.Match{}, l)))
 		})

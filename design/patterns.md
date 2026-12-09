@@ -70,6 +70,8 @@ the code behind each surface live in [`docs/rules/export.md`](../docs/rules/expo
 - The viewer spends bold on one element: the loud gaps, silences of 20 minutes or more,
   which a plain log can't show.
 - No text in the viewer that carries information is faint.
+- Words in the viewer take the terminal's default foreground, the one colour every theme
+  draws at its own contrast; colour marks only glyphs and rules.
 - The cursor row is reverse video.
 - Without colour (`--no-color`, `NO_COLOR`, `TERM=dumb`, or output that is not a terminal)
   output is plain text.
@@ -151,6 +153,7 @@ view were picked.
   exact time with milliseconds and own offset, where the event has them.
 - A comment wraps. Evidence keeps its lines and indentation, and a line cut at the edge
   ends in `→`, so nothing is lost silently.
+- A comment's head and text read in italic; evidence stays roman.
 
 ### Gaps
 
@@ -234,6 +237,11 @@ With several timelines open, the list also takes these:
 | `1`–`9` | list | show that timeline alone | [EXC-2565](https://linear.app/macintacos/issue/EXC-2565/show-one-timeline-alone-in-a-combined-view) |
 | `0` | list | show every timeline | [EXC-2565](https://linear.app/macintacos/issue/EXC-2565/show-one-timeline-alone-in-a-combined-view) |
 | `=` | list | fold or unfold copies | [EXC-2564](https://linear.app/macintacos/issue/EXC-2564/fold-copies-across-timelines-into-one-row) |
+
+### Picker
+
+- The picker marks the page shown `•` and the others `·`, and sets each timeline's details
+  two cells in from its name.
 
 ## Docs site
 
